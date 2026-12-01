@@ -2263,6 +2263,12 @@ def guide_early_bird_timing():
     return _render_scheduled_guide('early-bird-timing')
 
 
+@portal_bp.route('/guide/large-vs-small-lounge')
+def guide_large_vs_small_lounge():
+    """Scheduled editorial data study comparing large flagship lounges (200+ peak) vs compact/medium stores (<120 peak)."""
+    return _render_scheduled_guide('large-vs-small-lounge')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""

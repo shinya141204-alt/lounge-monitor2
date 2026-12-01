@@ -376,6 +376,31 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "large-vs-small-lounge",
+        "path": "/guide/large-vs-small-lounge",
+        "template": "guide_large_vs_small_lounge.html",
+        "publish_at": "2026-12-02 19:00:00",
+        "publish_at_ja": "2026年12月2日(水) 19:00",
+        "lastmod": "2026-12-02",
+        "eyecatch_jpg": "/static/eyecatch-large-vs-small-lounge.jpg",
+        "eyecatch_webp": "/static/eyecatch-large-vs-small-lounge.webp",
+        "badge": "規模別×着席実測",
+        "read_time": "約6分で読める",
+        "tag_primary": ("tag-pink", "稼働49店舗・6.8万件実測"),
+        "tag_secondary": ("tag-cyan", "大箱vs中小型店の境目"),
+        "title": "相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜稼働49店舗・6.8万件の規模別データ",
+        "short_title": "大型店と中小型店、どちらが座りやすい？｜規模別実測",
+        "desc": "「大きい店は混んでそうだから、小さめの店のほうが落ち着いて座れそう」という直感は本当か。稼働49店舗・68,065件の営業時間中ログから、200名超の大型旗艦店（女性10名以上率80.5%）と120名未満の中小型店（36.4%）の席替え余白、深夜反転、ソロ入店ルールの違いを検証しました。",
+        "x_title": "相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測",
+        "x_main_text": (
+            "「大きい店は混んでるし、小さめの店の方が落ち着いて座れそう」\n"
+            "49店舗・6.8万件で比べると、実は逆でした。\n\n"
+            "女性10名以上率は大型旗艦店80.5%に対し、中小型店は36.4%（平日は23.6%）。\n"
+            "大箱が詰まる深夜の逃げ先と、ソロ入店の境界はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 

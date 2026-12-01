@@ -362,10 +362,16 @@ TIPS_LIST = [
         "5万人規模のドーム公演が終わった夜、ターミナル駅近くの相席ラウンジが動くのは終演60〜90分後。\n"
         "駅に着く10分前に男性先行の店舗を見ておくと、参戦帰りの女性ペアも受付待ちを抑えてすぐ座りやすい。"
     ),
+    # 81: 大型店（200名超）と中小型店（120名未満）の着席・席替え余白の違い
+    (
+        "「大きい店は混んでそうだから小さい店にしよう」と入ると、女性3組しかおらず席替えできずに止まる夜がある。\n"
+        "49店舗の実測では女性10名以上率が大箱80.5%・中小型36.4%。ただし中小型は全店ソロ入店OKという強みがある。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測", "/guide/large-vs-small-lounge"),
     ("早割18時入店は得か損か｜女性ゼロ74.8%と金土18:50・平日19:20の境目", "/guide/early-bird-timing"),
     ("「女40・男36」なのに30分待たされる理由｜男女比53%の罠と『余白＋10名』", "/guide/even-ratio-wait-trap"),
     ("「アプリ疲れ」の夜になぜ相席ラウンジへ人が戻るのか｜90日実測ログで見る2週間往復との違い", "/guide/app-fatigue-vs-lounge"),
@@ -542,6 +548,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("dome-live-after-surge"):
             return ("ドーム・アリーナ終演後の相席ラウンジ急増波｜参戦帰り第2波の実測検証", "/guide/dome-live-after-surge")
         return ("全国60店舗超 曜日・時間帯別の統計データ", "/stats")
+    if idx == 81:
+        import scheduled_articles
+        if scheduled_articles.is_published("large-vs-small-lounge"):
+            return ("相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測", "/guide/large-vs-small-lounge")
+        return ("相席ラウンジ実践コラム・記事一覧", "/columns")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -807,6 +818,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "early_bird_timing", "lens": "『20時まで早割で安いから』と18:00ジャストに入店しても4回に3回は女性0名で待機料金が進みやすく、実は金土18:50・平日19:20を境に景色が変わるという立ち上がりの差", "related_path": "/guide/early-bird-timing"},
     {"key": "app_fatigue_return_evening", "lens": "何週間も文面をやり取りして会うアプリに少し疲れた夜、予定調整なしでその日のうちに乾杯から話せる対面の気軽さ", "related_path": "/guide/app-fatigue-vs-lounge"},
     {"key": "dome_concert_after_surge", "lens": "ドームやアリーナの終演60〜90分後、余韻のまま主要駅の店舗へ流れてくるライブ帰り女性組の空気と混雑を避ける店選び", "related_path": "/guide/dome-live-after-surge"},
+    {"key": "large_vs_small_lounge", "lens": "『大きい店は混んでそうだから小さい店にしよう』と入ると思いのほか席替えが回らない理由と、大箱が0時に男性先行へ反転する境目・中小型店の全店ソロOKという強み", "related_path": "/guide/large-vs-small-lounge"},
 )
 
 

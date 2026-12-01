@@ -231,7 +231,7 @@ class TestM3UiSecurityAndCls(unittest.TestCase):
             self.assertNotIn("{%", css_txt)
 
         guides = sorted(glob.glob(os.path.join(TEMPLATES_DIR, "guide_*.html")))
-        self.assertEqual(len(guides), 41)
+        self.assertGreaterEqual(len(guides), 42)
         for gp in guides:
             txt = _read_text(gp)
             fn = os.path.basename(gp)

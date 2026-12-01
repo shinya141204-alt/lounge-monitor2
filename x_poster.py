@@ -541,6 +541,19 @@ def build_pinned_tweet_thread(app_url: str = "") -> tuple:
 
 COLUMN_PROMO_LIST = [
     {
+        "slug": "large-vs-small-lounge",
+        "path": "/guide/large-vs-small-lounge",
+        "eyecatch": "/static/eyecatch-large-vs-small-lounge.jpg",
+        "title": "相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗・6.8万件の規模別データ",
+        "main_text": (
+            "「大きい店は混んでるし、小さめの店の方が落ち着いて座れそう」\n"
+            "49店舗・6.8万件で比べると、実は逆でした。\n\n"
+            "女性10名以上率は大型旗艦店80.5%に対し、中小型店は36.4%（平日は23.6%）。\n"
+            "大箱が詰まる深夜の逃げ先と、ソロ入店の境界はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
+    {
         "slug": "early-bird-timing",
         "path": "/guide/early-bird-timing",
         "eyecatch": "/static/eyecatch-early-bird-timing.jpg",
