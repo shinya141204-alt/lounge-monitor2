@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark light">
 <meta name="google-site-verification" content="9kZaSJbaCuvn8QpGErUwI59w7Lf4N8ILhb_nWqDHI2s">
-    <title>{{ scheduled_item.title }}｜相席ナビ</title>
-    <meta name="description" content="{{ scheduled_item.desc }}">
+    <title>{{ scheduled_item.seo_title or scheduled_item.title }}｜相席ナビ</title>
+    <meta name="description" content="{{ scheduled_item.seo_desc or scheduled_item.desc }}">
     <meta name="keywords" content="{{ scheduled_item.keywords or '相席ラウンジ,オリエンタルラウンジ,ag,JIS,男女比,相席ナビ' }}">
     <link rel="canonical" href="https://aiseki-navi.com{{ scheduled_item.path }}">
     {% include '_head_llmo.html' %}
@@ -18,7 +18,7 @@
     {% endif %}
 
     <!-- OGP / SNS Card Settings -->
-    <meta property="og:title" content="{{ scheduled_item.title }}｜相席ナビ">
+    <meta property="og:title" content="{{ scheduled_item.seo_title or scheduled_item.title }}｜相席ナビ">
     <meta property="og:description" content="{{ scheduled_item.desc }}">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://aiseki-navi.com{{ scheduled_item.path }}">

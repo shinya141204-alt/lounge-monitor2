@@ -922,6 +922,248 @@ def store_detail_page(store_slug):
                 'summary': '最新の営業状況は公式サイトをご確認ください',
             })
 
+        _eng_alias = store_obj.get('title_alias') or ''
+        _seo_n = store_obj['seo_name']
+        _slug_v = store_obj['slug']
+        _area_lbl = store_obj['area_label']
+        if _slug_v == 'oriental-lounge-seoul-gangnam':
+            store_seo_title = f"{_seo_n}（韓国ソウル江南・カンナム）現在人数・男女比｜客層・日本の店舗との違い｜相席ナビ"
+            if tot > 0:
+                store_meta_description = (
+                    f"{_seo_n}（韓国・ソウル江南／カンナム）のいまの人数・男女比を会員登録なしで毎分更新（現在女性{women}名・男性{men}名／女性比{wpct}%）。"
+                    "日本のオリエンタルラウンジとの料金・システムの違い、パスポート等の身分証ルール、ソウル弘大（ホンデ）店との比較も解説。"
+                )
+            else:
+                store_meta_description = (
+                    f"{_seo_n}（韓国・ソウル江南／カンナム）のいまの人数・男女比を会員登録なしで毎分更新。"
+                    "日本のオリエンタルラウンジとの料金・システムの違い、パスポート等の顔写真付き身分証ルール、江南（カンナム）・弘大（ホンデ）2店舗の客層比較を実測データで解説します。"
+                )
+        elif 'ソウル' in sname:
+            store_seo_title = f"{_seo_n}（韓国ソウル弘大・ホンデ）現在人数・男女比｜営業時間・客層・韓国ソウルの入店条件｜相席ナビ"
+            if tot > 0:
+                store_meta_description = (
+                    f"{_seo_n}（{_area_lbl}・ホンデ）のリアルタイム男女人数・男女比を会員登録なしで毎分更新（現在女性{women}名・男性{men}名／女性比{wpct}%）。"
+                    "営業時間・定休日・客層（年齢層）・パスポート等の入店条件や江南（カンナム）店との比較も掲載。"
+                )
+            else:
+                store_meta_description = (
+                    f"{_seo_n}（{_area_lbl}・ホンデ）のリアルタイム男女人数・男女比を会員登録なしで毎分更新。"
+                    "営業時間・定休日・客層（年齢層）・パスポート等の顔写真付き身分証ルールや、江南（カンナム）・弘大2店舗の使い分けも実測データで解説。"
+                )
+        else:
+            if _eng_alias:
+                _title_alias_sfx = f"（{_eng_alias}）"
+            elif _slug_v == 'xix-okayama':
+                _title_alias_sfx = '（ジックス）'
+            elif _slug_v == 'clovers-hiroshima':
+                _title_alias_sfx = '（クローバーズ）'
+            elif _slug_v == 'alfa-hiroshima':
+                _title_alias_sfx = '（アルファ）'
+            else:
+                _title_alias_sfx = ''
+            _title_base = f"{_seo_n}{_title_alias_sfx}"
+            if _slug_v == 'oriental-lounge-fukuoka':
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・JIS比較・料金｜相席ナビ"
+            elif _slug_v == 'asobibar-shinjuku':
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・料金・新宿比較｜相席ナビ"
+            else:
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・料金・1人入店｜相席ナビ"
+            if len(store_seo_title) > 68:
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・料金｜相席ナビ"
+            if len(store_seo_title) > 68:
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜相席ナビ"
+
+            if _eng_alias:
+                _desc_alias = _eng_alias
+            elif _slug_v == 'xix-okayama':
+                _desc_alias = 'ジックス岡山'
+            elif _slug_v == 'clovers-hiroshima':
+                _desc_alias = 'クローバーズ広島'
+            elif _slug_v == 'alfa-hiroshima':
+                _desc_alias = 'アルファ広島'
+            else:
+                _rom = str(store_obj.get('romanized_name') or '').strip()
+                _desc_alias = _rom if (_rom and _rom != _seo_n) else ''
+            _desc_head = f"{_seo_n}{'（' + _desc_alias + '）' if _desc_alias else ''}（{_area_lbl}）"
+            _solo_rule_txt = (
+                str(self_prof.get('solo_rule') or '').strip()
+                if isinstance(self_prof, dict) else ''
+            )
+            _solo_desc_part = f"・1名入店{_solo_rule_txt}" if (_solo_rule_txt and _solo_rule_txt != 'None') else ''
+
+            def _safe_num_int(val, default=0):
+                try:
+                    if isinstance(val, bool) or val is None:
+                        return default
+                    import math as _m
+                    fv = float(val)
+                    return int(fv) if _m.isfinite(fv) else default
+                except (TypeError, ValueError):
+                    return default
+
+            def _is_finite_num(val):
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    return False
+                import math as _m
+                return _m.isfinite(float(val))
+
+            _m7w = _safe_num_int(store_analytics.get('max_7d_women')) if isinstance(store_analytics, dict) else 0
+            if _slug_v == 'oriental-lounge-oita':
+                _tail_focus = "現場レポートや大分・都町の客層・口コミ・レビュー評判傾向、時間帯別料金・単独待機料も掲載。"
+            elif _slug_v == 'oriental-lounge-fukuoka':
+                _tail_focus = "福岡・天神のJIS（ジス）福岡・ASOBIBAR（アソビバー）福岡天神との料金・客層・レビュー評判比較を掲載。"
+            elif _slug_v == 'asobibar-shinjuku':
+                _tail_focus = "歌舞伎町の10分課金なしカラーバンド制料金・1人入店・レビュー評判・新宿他店比較を掲載。"
+            else:
+                _tail_focus = f"実測データに基づく客層・レビュー評判傾向、料金{_solo_desc_part}・近隣店比較を掲載。"
+
+            if tot > 0:
+                store_meta_description = (
+                    f"{_desc_head}のいまの人数・男女比を毎分更新（ただいま女性{women}名・男性{men}名／女性比{wpct}%）。"
+                    f"{_tail_focus}"
+                )
+            elif _m7w > 0:
+                _bs_n = str(store_analytics.get('best_slot_name') or '').strip()
+                _bs_p = store_analytics.get('best_slot_pct')
+                if _bs_n and _bs_n != 'None' and _is_finite_num(_bs_p):
+                    _bs_seg = f"（狙い目{_bs_n}・平均女性比{_bs_p}%）"
+                elif _bs_n and _bs_n != 'None':
+                    _bs_seg = f"（狙い目{_bs_n}）"
+                else:
+                    _bs_seg = ''
+                store_meta_description = (
+                    f"{_desc_head}の営業状況・いまの人数を毎分更新。直近7日ピーク女性{_m7w}名{_bs_seg}。"
+                    f"{_tail_focus}"
+                )
+            else:
+                store_meta_description = (
+                    f"{_desc_head}の営業状況・いまの人数・男女比を毎分更新。"
+                    f"{_tail_focus}"
+                )
+            if len(store_meta_description) > 168:
+                _desc_head_short = f"{_seo_n}（{_area_lbl}）"
+                store_meta_description = store_meta_description.replace(_desc_head, _desc_head_short, 1)
+            if len(store_meta_description) > 168:
+                store_meta_description = store_meta_description[:166].rstrip('、。 ') + '。'
+
+        # Build verified 3-axis Review / Reputation Digest (AGENTS.md §1: measured data only)
+        def _dig_finite(val):
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                return False
+            import math as _m
+            return _m.isfinite(float(val))
+
+        def _dig_int(val, default=0):
+            try:
+                if isinstance(val, bool) or val is None:
+                    return default
+                import math as _m
+                fv = float(val)
+                return int(fv) if _m.isfinite(fv) else default
+            except (TypeError, ValueError):
+                return default
+
+        _wf_s = store_waveform_summary if isinstance(store_waveform_summary, dict) else None
+        _wf_days = _dig_int((_wf_s or {}).get('n_days'))
+        _wf_valid = bool(
+            _wf_s
+            and _wf_s.get('peak_label')
+            and str(_wf_s.get('peak_label')).strip() != 'None'
+            and _dig_finite(_wf_s.get('peak_avg_w'))
+            and _dig_finite(_wf_s.get('peak_avg_m'))
+            and _wf_days >= 3
+        )
+        _m7w_dig = _dig_int(store_analytics.get('max_7d_women')) if isinstance(store_analytics, dict) else 0
+        if _wf_valid:
+            _pw = _wf_s['peak_avg_w']
+            _pm = _wf_s['peak_avg_m']
+            _pp = _wf_s.get('peak_wpct')
+            _pp_s = f"（女性比{_pp}%）" if _dig_finite(_pp) else ""
+            _rd_peak_badge = f"実測{_wf_days}日集計"
+            _rd_peak_val = f"最多帯 {_wf_s['peak_label']}（平均 女性{_pw}名・男性{_pm}名）"
+            _rd_peak_sub = f"直近実測{_wf_days}営業日で最も人数が集まりやすい時間帯{_pp_s}です。"
+        elif _m7w_dig > 0:
+            _rd_peak_badge = "直近7日実測"
+            _rd_peak_val = f"直近7日ピーク 女性{_m7w_dig}名"
+            _bs_nd = str(store_analytics.get('best_slot_name') or '').strip()
+            _bs_pd = store_analytics.get('best_slot_pct')
+            if _bs_nd and _bs_nd != 'None' and _dig_finite(_bs_pd):
+                _rd_peak_sub = f"女性比率の狙い目帯は{_bs_nd}（平均女性比{_bs_pd}%）です。"
+            elif _bs_nd and _bs_nd != 'None':
+                _rd_peak_sub = f"狙い目の時間帯は{_bs_nd}です。"
+            else:
+                _rd_peak_sub = "営業時間中1分単位で男女人数・比率を計測しています。"
+        elif tot > 0:
+            _rd_peak_badge = "現在ライブ実測"
+            _rd_peak_val = f"現在 女性{women}名・男性{men}名（女性比{wpct}%）"
+            _rd_peak_sub = "リアルタイムの店舗在店人数を毎分更新で表示しています。"
+        else:
+            _rd_peak_badge = "統計蓄積中"
+            _rd_peak_val = "リアルタイム計測蓄積中"
+            _thl = str(store_obj.get('today_hours_label') or '').strip()
+            if '休' in _thl or not _thl or _thl == 'None':
+                _rd_peak_sub = "営業開始後の人数ログを1分単位で収集し、推移データを集計しています。"
+            else:
+                _rd_peak_sub = f"公式案内時間（{_thl}）の人数ログを1分単位で収集しています。"
+
+        _v_sm = _dig_int((store_votes or {}).get('smooth'))
+        _v_wt = _dig_int((store_votes or {}).get('waiting'))
+        _v_lv = _dig_int((store_votes or {}).get('lively'))
+        _v_tot = _v_sm + _v_wt + _v_lv
+        _dos_catch = (
+            str(store_dossier.get('catch') or '').strip()
+            if isinstance(store_dossier, dict) else ''
+        )
+        _dos_vibe = (
+            str(store_dossier.get('street_vibe') or '').strip()
+            if isinstance(store_dossier, dict) else ''
+        )
+        _rd_vibe_val = _dos_catch if (_dos_catch and _dos_catch != 'None') else f"{_area_lbl}・{brand_label}"
+        _first_sentence = ''
+        if _dos_vibe and _dos_vibe != 'None':
+            _first_sentence = _dos_vibe.split('。')[0].strip().rstrip('。')
+        if _v_tot >= 3 and 'ソウル' not in sname:
+            _rd_vibe_badge = f"現場レポート {_v_tot}件"
+            _rd_vibe_sub = f"直近4時間レポート：待ちなし{_v_sm} / 男性待ち{_v_wt} / 盛り上がり{_v_lv}。"
+            if _first_sentence:
+                _rd_vibe_sub = f"{_rd_vibe_sub} {_first_sentence}。"
+        elif _first_sentence:
+            _rd_vibe_badge = "立地・客層カラー"
+            _rd_vibe_sub = f"{_first_sentence}。"
+        elif 'ソウル' in sname:
+            _rd_vibe_badge = "客層モニタリング"
+            _rd_vibe_sub = "リアルタイムの男女人数推移とエリア立地から店内の雰囲気を把握できます。"
+        else:
+            _rd_vibe_badge = "客層モニタリング"
+            _rd_vibe_sub = "男女比率の推移と現場ワンタップレポートから店内の雰囲気を把握できます。"
+
+        _pr_val = str(store_obj.get('price_range') or '公式案内要確認').strip().rstrip('。')
+        if 'ソウル' in sname:
+            _rd_price_badge = "海外店舗規定"
+            _rd_price_val = _pr_val
+            _rd_price_sub = "韓国・ソウル所在店舗のため日本国内店と料金体系・パスポート等の身分証規定が異なります。公式サイトをご確認ください。"
+        elif isinstance(self_prof, dict):
+            _sr = str(self_prof.get('solo_rule') or '').strip().rstrip('。')
+            _wf_str = str(self_prof.get('wait_fee_str') or '').strip().rstrip('。')
+            _rd_price_badge = "公式・比較基準"
+            _rd_price_val = f"男性1名：{_sr}" if (_sr and _sr != 'None') else _pr_val
+            _wait_note = f"／単独待機 {_wf_str}" if (_wf_str and _wf_str != 'None') else ''
+            _rd_price_sub = f"{_pr_val}{_wait_note}。時間帯別の相席単価は下記比較表に掲載。"
+        else:
+            _rd_price_badge = "公式料金目安"
+            _rd_price_val = _pr_val
+            _rd_price_sub = "曜日・時間帯や特別営業日の料金は公式サイトをご確認ください。"
+
+        store_review_digest = {
+            'heading': f"{_seo_n}の実測レビュー・評判サマリー（統計・客層・料金）",
+            'lead': "相席ナビの毎分実測ログ・公式料金表・現場レポートをもとに、来店前に確認したい体験面のポイントを3軸で整理しています。",
+            'cards': [
+                {'label': '実測ピーク・男女比', 'badge': _rd_peak_badge, 'value': _rd_peak_val, 'sub': _rd_peak_sub},
+                {'label': '客層・評判の傾向', 'badge': _rd_vibe_badge, 'value': _rd_vibe_val, 'sub': _rd_vibe_sub},
+                {'label': '料金コスパ・1名入店', 'badge': _rd_price_badge, 'value': _rd_price_val, 'sub': _rd_price_sub},
+            ],
+        }
+
         import datetime as _dt
         now_og_jst = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
         og_bucket = f"{now_og_jst.strftime('%Y%m%d_%H')}{(now_og_jst.minute // 15) * 15:02d}"
@@ -930,6 +1172,9 @@ def store_detail_page(store_slug):
         return render_template(
             'store_detail.html',
             store=store_obj,
+            store_seo_title=store_seo_title,
+            store_meta_description=store_meta_description,
+            store_review_digest=store_review_digest,
             store_analytics=store_analytics,
             store_insight=store_insight,
             store_dossier=store_dossier,

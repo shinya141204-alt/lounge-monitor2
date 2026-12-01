@@ -91,7 +91,7 @@ class TestStaffAdminRedesign(unittest.TestCase):
             self.assertEqual(resp.status_code, 200, route)
             html = resp.get_data(as_text=True)
             resp.close()
-            self.assertIn("/static/staff_workspace.css?v=1", html, route)
+            self.assertIn("/static/staff_workspace.css?v=2", html, route)
             self.assertIn("/static/staff_workspace.js?v=1", html, route)
             self.assertIn('role="tablist"', html, route)
             self.assertIn('role="tabpanel"', html, route)

@@ -53,10 +53,10 @@ class MoshimoReelQueueTests(unittest.TestCase):
         import re
         import reel_generator
 
-        self.assertEqual(len(moshimo_reel_queue.MOSHIMO_EPISODES), 15)
+        self.assertEqual(len(moshimo_reel_queue.MOSHIMO_EPISODES), 20)
         st = moshimo_reel_queue.get_moshimo_queue_status(allow_blocking=False)
-        self.assertEqual(st["total_episodes"], 15)
-        self.assertEqual(st["remaining_count"], 15)
+        self.assertEqual(st["total_episodes"], 20)
+        self.assertEqual(st["remaining_count"], 20)
         self.assertEqual(st["posted_count"], 0)
         self.assertFalse(st["live_reel_fallback"])
         self.assertEqual(st["schedule_cadence"], "mon_sat_6x")
@@ -180,6 +180,10 @@ class MoshimoReelQueueTests(unittest.TestCase):
             week3_expected = [
                 (11, 30, "ep14_no_tokyo_friday"),
                 (12, 1, "ep15_no_live_count"),
+                (12, 2, "ep16_no_early_bird"),
+                (12, 3, "ep17_no_alcohol"),
+                (12, 4, "ep18_no_small_lounge"),
+                (12, 5, "ep19_no_wait_line"),
             ]
             for mon_num, day_num, exp_ep in week3_expected:
                 dt = datetime.datetime(2026, mon_num, day_num, 20, 10, tzinfo=JST)
@@ -187,42 +191,54 @@ class MoshimoReelQueueTests(unittest.TestCase):
                 self.assertEqual(r["status"], "success")
                 self.assertEqual(r["ep_id"], exp_ep)
 
-            self.assertEqual(mock_post_ig.call_count, 15)
+            # Sunday 2026-12-06 skips Moshimo schedule
+            sun3_20 = datetime.datetime(2026, 12, 6, 20, 10, tzinfo=JST)
+            self.assertIsNone(moshimo_reel_queue.select_due_moshimo_episode(sun3_20))
+            res_sun3 = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=sun3_20)
+            self.assertEqual(res_sun3["status"], "skipped")
+
+            # Monday 2026-12-07 posts Ep.20
+            mon4_20 = datetime.datetime(2026, 12, 7, 20, 10, tzinfo=JST)
+            res_ep20 = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=mon4_20)
+            self.assertEqual(res_ep20["status"], "success")
+            self.assertEqual(res_ep20["ep_id"], "ep20_no_second_venue")
+
+            self.assertEqual(mock_post_ig.call_count, 20)
             self.assertFalse(moshimo_reel_queue.any_unposted_moshimo_episodes())
 
-            # 9) Wed 2026-12-02 20:10 & 22:55 JST -> Moshimo-only mode skips live-headcount auto-reels!
-            wed_20 = datetime.datetime(2026, 12, 2, 20, 10, tzinfo=JST)
-            res_wed_off = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=wed_20)
-            self.assertEqual(res_wed_off["status"], "skipped")
-            self.assertIn("Moshimo-only", res_wed_off["reason"])
-            wed_2250 = datetime.datetime(2026, 12, 2, 22, 55, tzinfo=JST)
-            res_wed_late = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="22:50", now_jst=wed_2250)
-            self.assertEqual(res_wed_late["status"], "skipped")
-            self.assertIn("Moshimo-only", res_wed_late["reason"])
+            # 9) Tue 2026-12-08 20:10 & 22:55 JST -> Moshimo-only mode skips live-headcount auto-reels!
+            tue_20 = datetime.datetime(2026, 12, 8, 20, 10, tzinfo=JST)
+            res_tue_off = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=tue_20)
+            self.assertEqual(res_tue_off["status"], "skipped")
+            self.assertIn("Moshimo-only", res_tue_off["reason"])
+            tue_2250 = datetime.datetime(2026, 12, 8, 22, 55, tzinfo=JST)
+            res_tue_late = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="22:50", now_jst=tue_2250)
+            self.assertEqual(res_tue_late["status"], "skipped")
+            self.assertIn("Moshimo-only", res_tue_late["reason"])
             self.assertEqual(mock_live_fallback.call_count, 0)
 
-            # 10) Evergreen recycle ON in Moshimo-only mode:
-            #     - Mon 2026-12-07 (wrong weekday) -> skipped (no live Reel pollution)
-            #     - Tue 2026-12-08 (>=21d after 11/14) -> recycles ep1_vanished
+            # 10) Evergreen recycle ON in Moshimo-only mode (runs Tue/Thu/Sat):
             #     - Wed 2026-12-09 (wrong weekday) -> skipped (no live Reel pollution)
+            #     - Thu 2026-12-10 (>=21d after 11/14) -> recycles ep1_vanished
+            #     - Fri 2026-12-11 (wrong weekday) -> skipped (no live Reel pollution)
             moshimo_reel_queue.set_evergreen_recycle_enabled(True)
-            mon_skip = datetime.datetime(2026, 12, 7, 20, 10, tzinfo=JST)
-            res_mon = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=mon_skip)
-            self.assertEqual(res_mon["status"], "skipped")
-
-            tue_recycle = datetime.datetime(2026, 12, 8, 20, 10, tzinfo=JST)
-            res_rec = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=tue_recycle)
-            self.assertEqual(res_rec["status"], "success")
-            self.assertEqual(res_rec["ep_id"], "ep1_vanished")
-
             wed_skip = datetime.datetime(2026, 12, 9, 20, 10, tzinfo=JST)
             res_wed = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=wed_skip)
             self.assertEqual(res_wed["status"], "skipped")
+
+            thu_recycle = datetime.datetime(2026, 12, 10, 20, 10, tzinfo=JST)
+            res_rec = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=thu_recycle)
+            self.assertEqual(res_rec["status"], "success")
+            self.assertEqual(res_rec["ep_id"], "ep1_vanished")
+
+            fri_skip = datetime.datetime(2026, 12, 11, 20, 10, tzinfo=JST)
+            res_fri = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=fri_skip)
+            self.assertEqual(res_fri["status"], "skipped")
             self.assertEqual(mock_live_fallback.call_count, 0)
 
             # 11) Explicit opt-in (`set_live_reel_fallback_enabled(True)`) restores live fallback when desired
             moshimo_reel_queue.set_live_reel_fallback_enabled(True)
-            res_optin = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=wed_skip)
+            res_optin = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=fri_skip)
             self.assertEqual(res_optin["status"], "success")
             self.assertEqual(res_optin["reel_type"], "live_top5")
             self.assertEqual(mock_live_fallback.call_count, 1)

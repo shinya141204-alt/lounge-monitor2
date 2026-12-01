@@ -465,30 +465,36 @@ def search_aliases(store_name: str) -> list:
                 if _clean_disp:
                     _add(f"ag{_clean_disp}")
                     _add(f"ag {_clean_disp}")
+                    _add(f"アグ{_clean_disp}")
                     _add(f"アグ {_clean_disp}")
         elif brand == "JIS":
             if disp:
                 _clean_disp = disp[3:].strip() if disp.upper().startswith("JIS") else disp
                 if _clean_disp:
                     _add(f"JIS {_clean_disp}")
+                    _add(f"ジス{_clean_disp}")
                     _add(f"ジス {_clean_disp}")
         elif brand == "ASOBIBAR":
             if disp:
                 _clean_disp = disp[8:].strip() if disp.upper().startswith("ASOBIBAR") else disp
                 if _clean_disp:
+                    _add(f"アソビバー{_clean_disp}")
                     _add(f"アソビバー {_clean_disp}")
                     _add(f"ASOBIBAR {_clean_disp}")
         elif brand == "XIX":
             if disp:
+                _add(f"ジックス{disp}")
                 _add(f"ジックス {disp}")
                 _add(f"XIX（ジックス）{disp}")
         elif brand == "CLOVERS":
             if disp:
+                _add(f"クローバーズ{disp}")
                 _add(f"クローバーズ {disp}")
             if internal == "CLOVERS HIROSHIMA":
                 _add("CLOVERS 本店")
         elif brand == "ALFA":
             if disp:
+                _add(f"アルファ{disp}")
                 _add(f"アルファ {disp}")
                 _add(f"相席 アルファ {disp}")
         elif brand == "OLG":

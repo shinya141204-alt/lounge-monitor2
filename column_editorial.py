@@ -95,6 +95,7 @@ RESERVED_STATIC_SLUGS = {
     "early-bird-timing",
     "table-change-protocol",
     "thirties-lounge-guide",
+    "large-vs-small-lounge",
 }
 
 COLUMN_AI_CLICHES = (
@@ -563,6 +564,49 @@ def _load_dynamic_slugs(allow_blocking: bool = True) -> list:
     return []
 
 
+def _has_lounge_kw_in_head(text: str, limit: int = 28) -> bool:
+    head = str(text or "")[:limit]
+    if any(kw in head for kw in ("相席", "オリエンタル", "JIS", "ASOBIBAR", "ヤタコイ", "XIX", "CLOVERS", "ALFA")):
+        return True
+    return bool(re.search(r"(?<![A-Za-z])ag(?![A-Za-z])", head))
+
+
+def _build_dynamic_seo_title(raw_title: str) -> str:
+    """Normalize dynamic article <title> prefix to <=65 chars with lounge keyword within first 28 chars."""
+    t = re.sub(r"\s+", " ", str(raw_title or "")).strip()
+    if not t:
+        return "相席ラウンジのデータ検証コラム"
+    if not _has_lounge_kw_in_head(t):
+        stripped = re.sub(r"^【[^】]+】\s*", "", t).strip()
+        if stripped:
+            t = stripped
+    if not _has_lounge_kw_in_head(t):
+        t = f"相席ラウンジ｜{t}"
+    if len(t) > 65 and "——" in t:
+        head = t.split("——", 1)[0].strip("｜—・ ")
+        if len(head) >= 16:
+            t = head
+    if len(t) > 65:
+        cut = t[:63]
+        if cut.count("（") > cut.count("）"):
+            cut = cut[: cut.rfind("（")]
+        t = cut.rstrip("｜—・、 ") + "…"
+    return t
+
+
+def _build_dynamic_seo_desc(raw_desc: str) -> str:
+    """Clamp dynamic meta description at a clean clause boundary without mutating source desc."""
+    d = re.sub(r"\s+", " ", str(raw_desc or "")).strip()
+    if len(d) <= 172:
+        return d
+    chunk = d[:170]
+    for sep in ("。", "、"):
+        pos = chunk.rfind(sep)
+        if pos >= 70:
+            return chunk[:pos] + "。"
+    return chunk.rstrip("、。 ") + "…"
+
+
 def get_dynamic_scheduled_articles(allow_blocking: bool = True) -> list:
     """Return all dynamically created editorial columns stored in `job_state`."""
     slugs = _load_dynamic_slugs(allow_blocking=allow_blocking)
@@ -579,6 +623,8 @@ def get_dynamic_scheduled_articles(allow_blocking: bool = True) -> list:
                 item["is_dynamic"] = True
                 item.setdefault("path", f"/guide/{item['slug']}")
                 item.setdefault("template", "guide_dynamic_editorial.html")
+                item["seo_title"] = _build_dynamic_seo_title(item.get("seo_title") or item.get("title") or "")
+                item["seo_desc"] = _build_dynamic_seo_desc(item.get("seo_desc") or item.get("desc") or "")
                 articles.append(item)
         except Exception as e:
             logger.warning(f"[column_editorial] Failed decoding dynamic column {slug}: {e}")
