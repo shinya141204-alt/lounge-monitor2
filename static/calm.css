@@ -12396,19 +12396,19 @@ body:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-
 }
 
 body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .stats-group .stat.ladies .count {
-    color: var(--calm-text) !important;
+    color: var(--calm-women) !important;
 }
 
 body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .stats-group .stat.men .count {
-    color: var(--calm-sub) !important;
+    color: var(--calm-men) !important;
 }
 
 body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .stats-group .stat.ladies .count {
-    color: var(--calm-light-text) !important;
+    color: var(--calm-light-women) !important;
 }
 
 body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .stats-group .stat.men .count {
-    color: var(--calm-light-sub) !important;
+    color: var(--calm-light-men) !important;
 }
 
 body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .stats-group.is-zero-total .stat .count {
@@ -12441,18 +12441,18 @@ body:not(.staff-mode):is(.theme-list, .compact-mode) .slim-gap-chip .gap-pfx {
 }
 
 body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .slim-gap-chip.is-ok {
-    background: rgba(52, 211, 153, 0.13) !important;
-    color: #6ee7b7 !important;
+    background: rgba(255, 255, 255, 0.11) !important;
+    color: var(--calm-text) !important;
 }
 
 body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .slim-gap-chip:is(.is-warn, .is-neutral, .is-closed) {
-    background: rgba(255, 255, 255, 0.07) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
     color: var(--calm-sub) !important;
 }
 
 body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .slim-gap-chip.is-ok {
-    background: rgba(16, 185, 129, 0.11) !important;
-    color: #065f46 !important;
+    background: rgba(24, 24, 27, 0.08) !important;
+    color: var(--calm-light-text) !important;
 }
 
 body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .slim-gap-chip:is(.is-warn, .is-neutral, .is-closed) {
@@ -12464,7 +12464,7 @@ body:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-
     grid-area: bar !important;
     display: flex !important;
     align-items: center !important;
-    gap: 0 !important;
+    gap: 2px !important;
     position: relative !important;
     bottom: auto !important;
     left: auto !important;
@@ -12476,11 +12476,15 @@ body:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-
     overflow: hidden !important;
 }
 
-body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar {
+body:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar:not(.is-empty) {
+    background: transparent !important;
+}
+
+body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar.is-empty {
     background: rgba(255, 255, 255, 0.10) !important;
 }
 
-body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar {
+body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar.is-empty {
     background: rgba(24, 24, 27, 0.10) !important;
 }
 
@@ -12496,7 +12500,21 @@ body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:n
     opacity: 1 !important;
 }
 
-body:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar .bar-fill-men {
+body:not(.theme-light):not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar .bar-fill-men {
+    display: block !important;
+    background: rgba(147, 197, 253, 0.78) !important;
+    border-radius: 999px !important;
+    opacity: 1 !important;
+}
+
+body.theme-light:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar .bar-fill-men {
+    display: block !important;
+    background: rgba(29, 78, 216, 0.72) !important;
+    border-radius: 999px !important;
+    opacity: 1 !important;
+}
+
+body:not(.staff-mode):is(.theme-list, .compact-mode) .ranking-item:not(.pr-card-item) > .occupancy-bar :is(.bar-fill-ladies, .bar-fill-men):is([style*="width: 0%"], [style*="width:0%"]) {
     display: none !important;
 }
 
@@ -13405,20 +13423,26 @@ body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bent
 }
 
 body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group .stat.ladies .count {
-    color: var(--calm-text) !important;
+    color: var(--calm-women) !important;
 }
 
-body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group .stat.men .count,
-body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group.is-zero-total .stat.ladies .count {
+body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group .stat.men .count {
+    color: var(--calm-men) !important;
+}
+
+body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group.is-zero-total .stat .count {
     color: var(--calm-sub) !important;
 }
 
 body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group .stat.ladies .count {
-    color: var(--calm-light-text) !important;
+    color: var(--calm-light-women) !important;
 }
 
-body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group .stat.men .count,
-body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group.is-zero-total .stat.ladies .count {
+body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group .stat.men .count {
+    color: var(--calm-light-men) !important;
+}
+
+body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .stats-group.is-zero-total .stat .count {
     color: var(--calm-light-sub) !important;
 }
 
@@ -13510,14 +13534,14 @@ body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) .slim-gap-
     color: var(--calm-light-sub) !important;
 }
 
-/* 3px 上品ローズ1色＋ニュートラルグレートラック */
+/* 3px 男女2色比率バー（0:0時はニュートラルグレートラック） */
 body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .occupancy-bar {
     grid-area: bar !important;
     align-self: center !important;
     justify-self: stretch !important;
     display: flex !important;
     align-items: center !important;
-    gap: 0 !important;
+    gap: 2px !important;
     position: relative !important;
     bottom: auto !important;
     left: auto !important;
@@ -13529,11 +13553,15 @@ body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bent
     z-index: 1;
 }
 
-body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .occupancy-bar {
+body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .occupancy-bar:not(.is-empty) {
+    background: transparent !important;
+}
+
+body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .occupancy-bar.is-empty {
     background: rgba(255, 255, 255, 0.10) !important;
 }
 
-body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .occupancy-bar {
+body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card)) > .occupancy-bar.is-empty {
     background: rgba(24, 24, 27, 0.09) !important;
 }
 
@@ -13549,7 +13577,21 @@ body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-i
     border-radius: 999px;
 }
 
-body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item > .occupancy-bar .bar-fill-men {
+body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item > .occupancy-bar .bar-fill-men {
+    display: block !important;
+    background: rgba(147, 197, 253, 0.78) !important;
+    opacity: 1 !important;
+    border-radius: 999px;
+}
+
+body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item > .occupancy-bar .bar-fill-men {
+    display: block !important;
+    background: rgba(29, 78, 216, 0.72) !important;
+    opacity: 1 !important;
+    border-radius: 999px;
+}
+
+body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item > .occupancy-bar :is(.bar-fill-ladies, .bar-fill-men):is([style*="width: 0%"], [style*="width:0%"]) {
     display: none !important;
 }
 
