@@ -1002,10 +1002,8 @@ def build_deferred_card_pool(status, is_staff=False, start_idx=20):
         hl = s.get('human_line') or build_dynamic_human_line(s, is_women_view=False)
 
         ssr_rank = s.get('ssr_rank')
-        if not is_staff and ssr_rank:
+        if ssr_rank:
             rk = f"{int(ssr_rank):02d}"
-        elif ssr_rank:
-            rk = str(ssr_rank)
         else:
             rk = '-'
 

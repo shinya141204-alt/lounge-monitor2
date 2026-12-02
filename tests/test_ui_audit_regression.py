@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=60"
+        expected_calm = "/static/calm.css?v=61"
         expected_portal = "/static/portal.css?v=21"
         expected_guide_css = "/static/guide.css?v=1"
         expected_store_detail_css = "/static/store_detail.css?v=1"
-        expected_app_js = "/static/app.js?v=20261202_1"
+        expected_app_js = "/static/app.js?v=20261203_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=130"
-        expected_cache_name = "aiseki-navi-v130"
+        expected_sw_url = "/sw.js?v=131"
+        expected_cache_name = "aiseki-navi-v131"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -3437,6 +3437,8 @@ class UiAuditRegressionTests(unittest.TestCase):
                         const pbRect = clovers.querySelector('.pin-btn').getBoundingClientRect();
                         const barH = clovers.querySelector('.occupancy-bar').getBoundingClientRect().height;
                         const meterBg = getComputedStyle(clovers.querySelector('.stats-group')).backgroundColor;
+                        const chip = clovers.querySelector('.slim-gap-chip');
+                        const chipVisible = Boolean(chip && getComputedStyle(chip).display !== 'none' && chip.getBoundingClientRect().width > 0);
                         const wRect = clovers.querySelector('.stat.ladies .count').getBoundingClientRect();
                         const mRect = clovers.querySelector('.stat.men .count').getBoundingClientRect();
                         return {
@@ -3449,6 +3451,7 @@ class UiAuditRegressionTests(unittest.TestCase):
                             pinBtnW: Math.round(pbRect.width),
                             barH: Math.round(barH),
                             meterBg,
+                            chipVisible,
                             snW: Math.round(sn.width),
                             snH: Math.round(sn.height),
                             countsInsideCard: (wRect.left >= cr.left - 1) && (mRect.right <= cr.right + 1) && (wRect.width > 0) && (mRect.width > 0),
@@ -3462,12 +3465,47 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertEqual(staff_state["specDisp"], "none", "Consumer .store-spec-row must be hidden in staff-mode")
                     self.assertNotIn("¥", staff_state["subTxt"], f"Consumer pricing must not leak into staff subtitle: {staff_state}")
                     self.assertEqual(staff_state["pinBtnW"], 36)
-                    self.assertEqual(staff_state["barH"], 6)
-                    self.assertEqual(staff_state["meterBg"], "rgb(35, 35, 41)")
+                    self.assertEqual(staff_state["barH"], 3)
+                    self.assertEqual(staff_state["meterBg"], "rgba(0, 0, 0, 0)")
+                    self.assertTrue(staff_state["chipVisible"], f"Staff active card must render slim gap chip: {staff_state}")
                     self.assertGreaterEqual(staff_state["snW"], 140, f"CLOVERS store name must not be crushed: {staff_state}")
                     self.assertLessEqual(staff_state["snH"], 32, f"CLOVERS store name must stay 1 line, not wrap 4 chars: {staff_state}")
                     self.assertTrue(staff_state["countsInsideCard"], f"Staff card counts clipped outside card: {staff_state}")
                     self.assertLessEqual(staff_state["docOV"], 0)
+
+                    # Staff list view (theme-list) & opaque modal / hidden consumer blocks
+                    st.evaluate("document.body.classList.add('theme-list')")
+                    st.wait_for_timeout(80)
+                    staff_list_state = st.evaluate("""() => {
+                        const first = document.querySelector('#ranking-list .ranking-item:not(.pr-card-item)');
+                        return {
+                            rowH: first ? Math.round(first.getBoundingClientRect().height) : 0,
+                            barH: first ? Math.round(first.querySelector('.occupancy-bar').getBoundingClientRect().height) : 0,
+                            docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        };
+                    }""")
+                    self.assertGreater(staff_list_state["rowH"], 0)
+                    self.assertLessEqual(staff_list_state["rowH"], 72, f"Staff list row must be compact Stocks row: {staff_list_state}")
+                    self.assertEqual(staff_list_state["barH"], 3)
+                    self.assertLessEqual(staff_list_state["docOV"], 0)
+
+                    st.evaluate("document.body.classList.remove('theme-list')")
+                    st.wait_for_timeout(60)
+                    st.click('#ranking-list .ranking-item')
+                    st.wait_for_timeout(120)
+                    staff_modal_state = st.evaluate("""() => {
+                        const mc = document.querySelector('#analysis-modal .modal-content');
+                        const detLink = document.getElementById('modal-store-detail-link');
+                        const voteBox = document.getElementById('modal-crowd-vote-box');
+                        return {
+                            modalBg: mc ? getComputedStyle(mc).backgroundColor : '',
+                            detDisp: detLink ? getComputedStyle(detLink).display : 'none',
+                            voteDisp: voteBox ? getComputedStyle(voteBox).display : 'none',
+                        };
+                    }""")
+                    self.assertEqual(staff_modal_state["modalBg"], "rgb(26, 26, 30)", f"Staff modal must be opaque #1a1a1e: {staff_modal_state}")
+                    self.assertEqual(staff_modal_state["detDisp"], "none", "Consumer store page banner must hide in staff modal")
+                    self.assertEqual(staff_modal_state["voteDisp"], "none", "Consumer crowd vote box must hide in staff modal")
                     ctx_st.close()
                 finally:
                     browser.close()

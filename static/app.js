@@ -754,7 +754,7 @@
             } catch (e) {}
             applyStaffEventsState();
             if (typeof showRefreshToast === 'function') {
-                showRefreshToast(staffHideEvents ? '🔒 イベント非表示に設定しました（業務集中）' : '🎁 イベント表示をONにしました');
+                showRefreshToast(staffHideEvents ? 'イベント非表示に設定しました（業務集中）' : 'イベント表示をONにしました');
             }
             if (!staffHideEvents && !_eventsFetched) {
                 loadEvents();
@@ -784,13 +784,13 @@
                 if (staffHideEvents) {
                     toggleBtn.classList.remove('active');
                     toggleBtn.classList.add('events-hidden');
-                    if (toggleIcon) toggleIcon.textContent = '🔒';
-                    toggleLabel.textContent = 'イベント非表示: ON（業務集中モード）';
+                    if (toggleIcon) toggleIcon.textContent = '●';
+                    toggleLabel.textContent = 'イベント非表示: ON';
                 } else {
                     toggleBtn.classList.remove('events-hidden');
                     toggleBtn.classList.add('active');
-                    if (toggleIcon) toggleIcon.textContent = '🎁';
-                    toggleLabel.textContent = 'イベント表示中（タップで非表示切替）';
+                    if (toggleIcon) toggleIcon.textContent = '●';
+                    toggleLabel.textContent = 'イベント表示: ON';
                 }
             }
         }
@@ -835,6 +835,14 @@
             const quickLbl = document.getElementById('quick-daylight-label');
             if (quickLbl) {
                 quickLbl.textContent = themeName === 'light' ? 'ダーク' : 'ライト';
+            }
+            const compactBtn = document.getElementById('compact-btn');
+            const compactLbl = document.getElementById('compact-btn-label');
+            if (compactBtn) {
+                compactBtn.classList.toggle('active', themeName === 'list');
+            }
+            if (compactLbl) {
+                compactLbl.textContent = themeName === 'list' ? 'カード' : '表示切替';
             }
             const metaTheme = document.getElementById('meta-theme-color');
             if (metaTheme) {
@@ -2477,7 +2485,7 @@
             }
 
             if (refs.rankBadge) {
-                refs.rankBadge.textContent = (!IS_STAFF && typeof displayRank === 'number')
+                refs.rankBadge.textContent = (typeof displayRank === 'number')
                     ? String(displayRank).padStart(2, '0')
                     : displayRank;
             }

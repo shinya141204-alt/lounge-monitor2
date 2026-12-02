@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=60" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261202_1" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=61" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261203_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -407,7 +407,7 @@
                         </svg>
                         <span>系列比較</span>
                     </button>
-                    <button id="compact-btn" class="header-btn labeled-btn desktop-only" data-ui-click="toggleCompact" title="デザイン・表示モード切替">
+                    <button id="compact-btn" class="header-btn labeled-btn{% if not is_staff %} desktop-only{% endif %}" data-ui-click="toggleCompact" title="デザイン・表示モード切替">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
                         </svg>
@@ -728,7 +728,7 @@
                         <summary class="master-subpanel-head master-summary-toggle">
                             <span class="master-subpanel-title">SNS編集部（4役合議）最新採用プレビュー</span>
                             <span class="master-summary-right">
-                                <span class="master-status-pill ok">採用1位 {{ editorial_preview.winner.total_score }}点（{{ editorial_preview.winner.style_label }}）</span>
+                                <span class="master-status-pill ok">採用1位 {{ editorial_preview.winner.total_score }}点（{{ editorial_preview.winner.style_label | clean_badge | strip_emoji }}）</span>
                                 <span class="master-chevron" aria-hidden="true">▾</span>
                             </span>
                         </summary>
@@ -946,7 +946,7 @@
                                     <span class="bento-kicker-label">今夜全国ならここ一択</span>
                                     <span class="bento-verdict-pill {{ s.plan2_signal_cls or ('is-ok' if (ssr_tot_num == 0 and s.is_open_now) else ('is-wait' if (ssr_tot_num == 0 or ssr_wait_m > 0) else 'is-ok')) }}">{{ s.plan2_signal_text or ('営業中（0 : 0）' if (ssr_tot_num == 0 and s.is_open_now) else ('営業時間外' if ssr_tot_num == 0 else ('やや混雑（男性待ち約' ~ ssr_wait_m ~ '分）' if ssr_wait_m > 0 else ('いま待ち0組（公式POS実測）' if (s.source_kind == 'jis_pos' and s.jis_wait_m_grp is not none and s.jis_wait_m_grp == 0) else ('即相席圏（推定待ち0分）' if ssr_has_we else '入店人数を集計中'))))) }}</span>
                                 </div>
-                                <div class="rank-badge">{% if not is_staff and s.ssr_rank %}{{ '%02d'|format(s.ssr_rank) }}{% elif s.ssr_rank %}{{ s.ssr_rank }}{% else %}-{% endif %}</div>
+                                <div class="rank-badge">{% if s.ssr_rank %}{{ '%02d'|format(s.ssr_rank) }}{% else %}-{% endif %}</div>
                                 <div class="store-info">
                                     <div class="store-meta-row">
                                         <span class="brand-badge {{ s.ssr_brand_cls }}">{{ s.ssr_brand }}</span>
@@ -1065,7 +1065,7 @@
                                     <span class="plan2-footer-forecast">{{ s.plan2_forecast_text or '' }}</span>
                                     <span class="plan2-footer-actions">
                                         <a href="{{ '/store/' ~ ssr_slug if (ssr_slug and s.region != 'Korea') else '/price-comparison' }}" class="plan2-footer-price-link" data-cushion="1">料金を見る</a>
-                                        <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
+                                        <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
                                     </span>
                                 </div>
                             </div>
@@ -3320,7 +3320,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261202_1" defer></script>
+    <script src="/static/app.js?v=20261203_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
