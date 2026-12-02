@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=57" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261128_1" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=58" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261202_1" as="script">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Non-render-blocking web font (avoids waiting on Google Fonts at PWA cold launch) -->
@@ -884,6 +884,7 @@
                                 <span class="bento-ratio-caption">女性比</span>
                                 <div class="bento-ratio-main"><span class="bento-ratio-num">0</span><span class="bento-ratio-unit">%</span></div>
                             </div>
+                            <span class="slim-gap-chip is-neutral"><span class="gap-pfx">差 </span><span class="gap-val">±0名</span></span>
                         </div>
                         <!-- Gender ratio visual bar -->
                         <div class="occupancy-bar">
@@ -894,7 +895,7 @@
                             <span class="plan2-footer-forecast"></span>
                             <span class="plan2-footer-actions">
                                 <a href="/price-comparison" class="plan2-footer-price-link" data-cushion="1">料金を見る</a>
-                                <span class="plan2-footer-detail"><span>曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
+                                <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
                             </span>
                         </div>
                     </div>
@@ -1022,7 +1023,7 @@
                                         <span class="analysis-btn-label">分析</span>
                                     </button>
                                 </div>
-                                <div class="stats-group">
+                                <div class="stats-group{% if ssr_tot_num == 0 %} is-zero-total{% endif %}">
                                     <div class="stat ladies">
                                         <span class="label">女性</span>
                                         <div class="stat-num-row">
@@ -1059,6 +1060,7 @@
                                         <span class="bento-ratio-caption">{% if ssr_tot_num == 0 %}{{ '現在 0名' if s.is_open_now else '営業時間外' }}{% elif s.is_small_sample %}少人数のため参考値{% else %}女性比{% endif %}</span>
                                         <div class="bento-ratio-main"><span class="bento-ratio-num">{{ s.ssr_ladies_pct if ssr_tot_num > 0 else 0 }}</span><span class="bento-ratio-unit">%</span></div>
                                     </div>
+                                    <span class="slim-gap-chip {{ s.slim_gap_cls or 'is-neutral' }}"><span class="gap-pfx">{{ s.slim_gap_pfx or '' }}</span><span class="gap-val">{{ s.slim_gap_val or '0:0' }}</span></span>
                                 </div>
                                 <div class="occupancy-bar{% if ssr_tot_num == 0 %} is-empty{% endif %}">
                                     <div class="bar-fill-ladies" style="width: {{ s.ssr_ladies_pct if ssr_tot_num > 0 else 0 }}%"></div>
@@ -1068,7 +1070,7 @@
                                     <span class="plan2-footer-forecast">{{ s.plan2_forecast_text or '' }}</span>
                                     <span class="plan2-footer-actions">
                                         <a href="{{ '/store/' ~ ssr_slug if (ssr_slug and s.region != 'Korea') else '/price-comparison' }}" class="plan2-footer-price-link" data-cushion="1">料金を見る</a>
-                                        <span class="plan2-footer-detail"><span>曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
+                                        <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
                                     </span>
                                 </div>
                             </div>
@@ -1419,6 +1421,8 @@
                             var wNum = Number(d.w || 0);
                             var mNum = Number(d.m || 0);
                             var totNum = wNum + mNum;
+                            var sgEl = item.querySelector('.stats-group');
+                            if (sgEl) sgEl.classList.toggle('is-zero-total', totNum <= 0);
                             var bHero = item.querySelector('.bento-ratio-hero');
                             var bCap = item.querySelector('.bento-ratio-caption');
                             if (bHero) {
@@ -1428,6 +1432,18 @@
                             if (bCap) bCap.textContent = totNum <= 0 ? (d.io ? '現在 0名' : '営業時間外') : (d.ss ? '少人数のため参考値' : '女性比');
                             var brNum = item.querySelector('.bento-ratio-num');
                             if (brNum) brNum.textContent = String(totNum > 0 ? (d.wp || 0) : 0);
+                            var sgc = item.querySelector('.slim-gap-chip');
+                            if (sgc) {
+                                var defDiff = wNum - mNum;
+                                var gapPfx = d.sgp !== undefined ? d.sgp : (totNum > 0 ? '差 ' : '');
+                                var gapVal = d.sgv !== undefined ? d.sgv : (totNum > 0 ? (defDiff > 0 ? ('+' + defDiff + '名') : (defDiff < 0 ? (defDiff + '名') : '±0名')) : '0:0');
+                                var gapCls = d.sgc || (totNum <= 0 ? 'is-closed' : (defDiff >= 5 ? 'is-ok' : (defDiff > 0 ? 'is-warn' : 'is-neutral')));
+                                sgc.className = 'slim-gap-chip ' + gapCls;
+                                var pfxSpan = sgc.querySelector('.gap-pfx');
+                                var valSpan = sgc.querySelector('.gap-val');
+                                if (pfxSpan) pfxSpan.textContent = gapPfx;
+                                if (valSpan) valSpan.textContent = gapVal;
+                            }
                             var lc = item.querySelector('.stat.ladies .count');
                             if (lc) lc.textContent = String(wNum);
                             var ld = item.querySelector('.stat.ladies .stat-diff');
@@ -3309,7 +3325,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261128_1" defer></script>
+    <script src="/static/app.js?v=20261202_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

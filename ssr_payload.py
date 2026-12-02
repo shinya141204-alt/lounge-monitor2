@@ -19,6 +19,7 @@ CLIENT_STATUS_DROP_KEYS = (
     'ssr_title', 'ssr_brand', 'ssr_brand_cls', 'ssr_disp', 'ssr_is_dup', 'ssr_ladies_pct', 'ssr_men_pct',
     'seo_name', 'pos_telemetry',
     'plan2_signal_text', 'plan2_signal_cls', 'plan2_sub_text', 'plan2_staff_sub_text', 'plan2_forecast_text', 'plan2_needs_brand_pfx',
+    'slim_gap_pfx', 'slim_gap_val', 'slim_gap_cls',
 )
 CLIENT_STATUS_DROP_NESTED = {
     'forecast_60m': ('model_version',),
@@ -597,6 +598,26 @@ def attach_card_ux_metadata(
     item['plan2_signal_text'] = p2_sig_txt
     item['plan2_signal_cls'] = p2_sig_cls
 
+    # Slim 1 & Apple Stocks List shared gender gap pill/chip fields
+    if tot == 0:
+        sg_pfx, sg_val, sg_cls = '', '0:0', 'is-closed'
+    else:
+        diff_wm = w - m
+        sg_pfx = '差 '
+        sg_val = f'+{diff_wm}名' if diff_wm > 0 else (f'{diff_wm}名' if diff_wm < 0 else '±0名')
+        has_wait_warn = (is_jis_pos_measured and jis_wait_grp > 0) or (has_wait_est and est_wait_m > 0)
+        if has_wait_warn:
+            sg_cls = 'is-warn'
+        elif diff_wm >= 5 or (diff_wm >= 1 and ((is_jis_pos_measured and jis_wait_grp == 0) or (has_wait_est and est_wait_m == 0))):
+            sg_cls = 'is-ok'
+        elif diff_wm > 0:
+            sg_cls = 'is-warn'
+        else:
+            sg_cls = 'is-neutral'
+    item['slim_gap_pfx'] = sg_pfx
+    item['slim_gap_val'] = sg_val
+    item['slim_gap_cls'] = sg_cls
+
     concise_price = re.split(r'[（(｜|]', item['spec_price_short'])[0].strip() or item['spec_price_short']
     ssr_area_lbl = (item.get('ssr_area') or '').strip()
     sub_parts = []
@@ -1031,6 +1052,9 @@ def build_deferred_card_pool(status, is_staff=False, start_idx=20):
             'psb': (s.get('plan2_staff_sub_text') if is_staff else s.get('plan2_sub_text')) or '',
             'pfc': s.get('plan2_forecast_text') or '',
             'ndp': 1 if s.get('plan2_needs_brand_pfx') else 0,
+            'sgp': s.get('slim_gap_pfx') or '',
+            'sgv': s.get('slim_gap_val') or '0:0',
+            'sgc': s.get('slim_gap_cls') or 'is-neutral',
         }
         if s.get('ssr_is_dup'):
             entry['dup'] = 1

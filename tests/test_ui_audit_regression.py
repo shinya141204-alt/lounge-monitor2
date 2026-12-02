@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=57"
+        expected_calm = "/static/calm.css?v=58"
         expected_portal = "/static/portal.css?v=21"
         expected_guide_css = "/static/guide.css?v=1"
         expected_store_detail_css = "/static/store_detail.css?v=1"
-        expected_app_js = "/static/app.js?v=20261128_1"
+        expected_app_js = "/static/app.js?v=20261202_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=127"
-        expected_cache_name = "aiseki-navi-v127"
+        expected_sw_url = "/sw.js?v=128"
+        expected_cache_name = "aiseki-navi-v128"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -3304,6 +3304,9 @@ class UiAuditRegressionTests(unittest.TestCase):
                         const mLbl = pinCard.querySelector('.stat.men .label')?.innerText.trim();
                         const barH = pinCard.querySelector('.occupancy-bar').getBoundingClientRect().height;
                         const meterBg = getComputedStyle(pinCard.querySelector('.stats-group')).backgroundColor;
+                        const priceLnkDisp = getComputedStyle(pinCard.querySelector('.plan2-footer-price-link')).display;
+                        const gapEl = pinCard.querySelector('.slim-gap-chip');
+                        const gapVisible = Boolean(gapEl && getComputedStyle(gapEl).display !== 'none' && gapEl.textContent.trim().length > 0);
                         const miyazakiTitle = Array.from(pinCard2.querySelectorAll('.store-name > :not(.event-tag-badge)')).map(el => el.textContent).join('').trim() || '';
                         return {
                             cardW: Math.round(cr.width),
@@ -3324,6 +3327,8 @@ class UiAuditRegressionTests(unittest.TestCase):
                             mLbl,
                             barH: Math.round(barH),
                             meterBg,
+                            priceLnkDisp,
+                            gapVisible,
                             miyazakiTitle,
                         };
                     }""")
@@ -3345,12 +3350,14 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertTrue(pc_fav_state["searchIconLoaded"])
                     self.assertEqual(pc_fav_state["wLbl"], "女性")
                     self.assertEqual(pc_fav_state["mLbl"], "男性")
-                    self.assertEqual(pc_fav_state["barH"], 6)
-                    self.assertEqual(pc_fav_state["meterBg"], "rgb(35, 35, 41)")
+                    self.assertEqual(pc_fav_state["barH"], 3)
+                    self.assertEqual(pc_fav_state["meterBg"], "rgba(0, 0, 0, 0)")
+                    self.assertEqual(pc_fav_state["priceLnkDisp"], "none")
+                    self.assertTrue(pc_fav_state["gapVisible"])
                     self.assertEqual(pc_fav_state["miyazakiTitle"], "オリエンタルラウンジ 宮崎")
                     ctx_pc.close()
 
-                    # 2) Mobile Public (390x844) - Mobile Plan A (1-column Favorites)
+                    # 2) Mobile Public (390x844) - Mobile Slim1 Card + Apple Stocks List (案B)
                     ctx_sp = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
                     attach_router(ctx_sp, self.client)
                     sp = ctx_sp.new_page()
@@ -3365,17 +3372,44 @@ class UiAuditRegressionTests(unittest.TestCase):
                         const cr = pinCard.getBoundingClientRect();
                         const sn = pinCard.querySelector('.store-name');
                         const caDisp = getComputedStyle(pinCard.querySelector('.card-actions')).display;
+                        const rank1Card = document.querySelector('#ranking-list .ranking-item');
+                        const r1H = rank1Card ? Math.round(rank1Card.getBoundingClientRect().height) : 999;
+                        const r1PriceDisp = rank1Card ? getComputedStyle(rank1Card.querySelector('.plan2-footer-price-link')).display : '';
                         return {
                             cardW: Math.round(cr.width),
+                            cardH: Math.round(cr.height),
                             snH: Math.round(sn.getBoundingClientRect().height),
                             caDisp,
+                            r1H,
+                            r1PriceDisp,
                             docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                         };
                     }""")
                     self.assertGreaterEqual(sp_fav_state["cardW"], 340, f"Mobile Favorites must stay 1-column full width: {sp_fav_state}")
+                    self.assertLessEqual(sp_fav_state["cardH"], 145, f"Slim1 mobile pinned card height must stay <= 145px: {sp_fav_state}")
+                    self.assertLessEqual(sp_fav_state["r1H"], 145, f"Slim1 mobile ranking card height must stay <= 145px: {sp_fav_state}")
+                    self.assertEqual(sp_fav_state["r1PriceDisp"], "none", "Card footer price pill must stay hidden on Slim1 card surface")
                     self.assertLessEqual(sp_fav_state["snH"], 28, f"オリエンタルラウンジ 宮崎 must fit on 1 line on 390px: {sp_fav_state}")
                     self.assertEqual(sp_fav_state["caDisp"], "none")
                     self.assertLessEqual(sp_fav_state["docOV"], 0)
+
+                    sp.evaluate("setViewTheme('list', false)")
+                    sp.wait_for_timeout(80)
+                    sp_stocks_state = sp.evaluate("""() => {
+                        const row = document.querySelector('#ranking-list .ranking-item');
+                        const gap = row ? row.querySelector('.slim-gap-chip') : null;
+                        const bar = row ? row.querySelector('.occupancy-bar') : null;
+                        return {
+                            rowH: row ? Math.round(row.getBoundingClientRect().height) : 999,
+                            gapVisible: Boolean(gap && getComputedStyle(gap).display !== 'none' && gap.textContent.trim().length > 0),
+                            barH: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
+                            docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        };
+                    }""")
+                    self.assertLessEqual(sp_stocks_state["rowH"], 76, f"Stocks list row must stay compact on 390px: {sp_stocks_state}")
+                    self.assertTrue(sp_stocks_state["gapVisible"], f"Stocks list row must render gap pill: {sp_stocks_state}")
+                    self.assertEqual(sp_stocks_state["barH"], 3, f"Stocks list row must render 3px ratio bar: {sp_stocks_state}")
+                    self.assertLessEqual(sp_stocks_state["docOV"], 0)
                     ctx_sp.close()
 
                     # 3) PC Staff Monitor (1280x900, /staff) - Zero crushed store names, zero spec row, zero duplicate theme bar

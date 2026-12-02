@@ -1459,11 +1459,15 @@
                 ladiesBar: item.querySelector('.bar-fill-ladies'),
                 menBar: item.querySelector('.bar-fill-men'),
                 occBarEl: item.querySelector('.occupancy-bar'),
+                statsGroupEl: item.querySelector('.stats-group'),
                 bentoRatioHero: item.querySelector('.bento-ratio-hero'),
                 bentoKickerLabel: item.querySelector('.bento-kicker-label'),
                 bentoVerdictPill: item.querySelector('.bento-verdict-pill'),
                 bentoRatioNum: item.querySelector('.bento-ratio-num'),
                 bentoRatioCaption: item.querySelector('.bento-ratio-caption'),
+                slimGapChipEl: item.querySelector('.slim-gap-chip'),
+                slimGapPfxEl: item.querySelector('.slim-gap-chip .gap-pfx'),
+                slimGapValEl: item.querySelector('.slim-gap-chip .gap-val'),
                 ladiesLabelEl: item.querySelector('.stat.ladies .label'),
                 menLabelEl: item.querySelector('.stat.men .label'),
                 plan2SubEl: item.querySelector('.plan2-card-sub'),
@@ -2866,6 +2870,9 @@
             }
 
             const isWomenBentoView = (!IS_STAFF && currentAudience === 'women');
+            if (refs.statsGroupEl) {
+                refs.statsGroupEl.classList.toggle('is-zero-total', totalCount === 0);
+            }
             if (refs.bentoRatioHero) {
                 refs.bentoRatioHero.classList.toggle('is-small-sample', isSmallSample);
                 refs.bentoRatioHero.classList.toggle('is-zero-total', totalCount === 0);
@@ -2948,6 +2955,52 @@
                 refs.bentoVerdictPill.classList.toggle('is-ok', vOk);
                 refs.bentoVerdictPill.classList.toggle('is-wait', !vOk);
                 refs.bentoVerdictPill.classList.toggle('is-closed', vClosed);
+            }
+
+            if (refs.slimGapChipEl) {
+                let sgPfx = '';
+                let sgVal = '0:0';
+                let sgTone = 'is-closed';
+                if (totalCount > 0) {
+                    const hasWaitEstGap = Boolean(store.wait_estimate && (store.wait_estimate.est_wait_men_min != null || store.wait_estimate.est_men_wait_groups != null));
+                    const waitMenMinGap = hasWaitEstGap ? Math.max(0, Number(store.wait_estimate.est_wait_men_min || 0)) : 0;
+                    const isJisPosGap = (store.source_kind === 'jis_pos') || Boolean(store.has_jis_pos) || String(store.source || '').toLowerCase() === 'jis';
+                    const isJisMeasuredGap = isJisPosGap && (store.jis_wait_m_grp != null);
+                    const jisWaitGrpGap = isJisMeasuredGap ? Math.max(0, Number(store.jis_wait_m_grp)) : 0;
+                    if (isWomenBentoView) {
+                        const diffMW = menCount - ladiesCount;
+                        if (diffMW > 0) {
+                            sgPfx = '男 ';
+                            sgVal = `+${diffMW}名`;
+                            sgTone = 'is-ok';
+                        } else if (diffMW < 0) {
+                            sgPfx = '女 ';
+                            sgVal = `+${Math.abs(diffMW)}名`;
+                            sgTone = 'is-neutral';
+                        } else {
+                            sgPfx = '';
+                            sgVal = '男女同数';
+                            sgTone = 'is-ok';
+                        }
+                    } else {
+                        const diffWM = ladiesCount - menCount;
+                        sgPfx = '差 ';
+                        sgVal = diffWM > 0 ? `+${diffWM}名` : (diffWM < 0 ? `${diffWM}名` : '±0名');
+                        const hasWaitWarn = (isJisMeasuredGap && jisWaitGrpGap > 0) || (hasWaitEstGap && waitMenMinGap > 0);
+                        if (hasWaitWarn) {
+                            sgTone = 'is-warn';
+                        } else if (diffWM >= 5 || (diffWM >= 1 && ((isJisMeasuredGap && jisWaitGrpGap === 0) || (hasWaitEstGap && waitMenMinGap === 0)))) {
+                            sgTone = 'is-ok';
+                        } else if (diffWM > 0) {
+                            sgTone = 'is-warn';
+                        } else {
+                            sgTone = 'is-neutral';
+                        }
+                    }
+                }
+                refs.slimGapChipEl.className = 'slim-gap-chip ' + sgTone;
+                if (refs.slimGapPfxEl) refs.slimGapPfxEl.textContent = sgPfx;
+                if (refs.slimGapValEl) refs.slimGapValEl.textContent = sgVal;
             }
 
             if (refs.plan2ForecastEl) {
@@ -5094,7 +5147,8 @@
             const priceBtn = document.createElement('a');
             priceBtn.className = 'mqs-action-pill';
             priceBtn.href = '/price-comparison';
-            priceBtn.textContent = '料金比較 ›';
+            priceBtn.textContent = '料金を見る ›';
+            priceBtn.setAttribute('data-cushion', '1');
             actionWrap.appendChild(priceBtn);
             topRow.appendChild(actionWrap);
             box.appendChild(topRow);
