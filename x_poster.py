@@ -541,6 +541,19 @@ def build_pinned_tweet_thread(app_url: str = "") -> tuple:
 
 COLUMN_PROMO_LIST = [
     {
+        "slug": "friday-vs-saturday-lounge",
+        "path": "/guide/friday-vs-saturday-lounge",
+        "eyecatch": "/static/eyecatch-friday-vs-saturday-lounge.jpg",
+        "title": "相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測",
+        "main_text": (
+            "同じ週末料金なのに、金曜と土曜では店内の動きが別物でした。\n\n"
+            "18:30の女性10名超率は金曜10.7%→土曜36.9%（30分早い）。"
+            "一方、都心00時台は金曜58.3%が男余りへ反転、土曜は余白が2.1倍残る。\n\n"
+            "26.6万件の比較データはリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
+    {
         "slug": "large-vs-small-lounge",
         "path": "/guide/large-vs-small-lounge",
         "eyecatch": "/static/eyecatch-large-vs-small-lounge.jpg",

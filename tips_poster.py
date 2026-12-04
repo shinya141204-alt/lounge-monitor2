@@ -367,10 +367,17 @@ TIPS_LIST = [
         "「大きい店は混んでそうだから小さい店にしよう」と入ると、女性3組しかおらず席替えできずに止まる夜がある。\n"
         "49店舗の実測では女性10名以上率が大箱80.5%・中小型36.4%。ただし中小型は全店ソロ入店OKという強みがある。"
     ),
+    # 82: 金曜夜と土曜夜の立ち上がり30分差・深夜0時の男余り境界
+    (
+        "金曜と土曜は同じ週末料金でも、店内の時計が30分ずれている。\n"
+        "18:30に女性10名以上いる確率は金曜10.7%・土曜36.9%。"
+        "逆に19時台の男性は金曜が約半数で、深夜0時台は土曜のほうが余白が2倍残りやすい。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測", "/guide/friday-vs-saturday-lounge"),
     ("相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測", "/guide/large-vs-small-lounge"),
     ("早割18時入店は得か損か｜女性ゼロ74.8%と金土18:50・平日19:20の境目", "/guide/early-bird-timing"),
     ("「女40・男36」なのに30分待たされる理由｜男女比53%の罠と『余白＋10名』", "/guide/even-ratio-wait-trap"),
@@ -553,6 +560,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("large-vs-small-lounge"):
             return ("相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測", "/guide/large-vs-small-lounge")
         return ("相席ラウンジ実践コラム・記事一覧", "/columns")
+    if idx == 82:
+        import scheduled_articles
+        if scheduled_articles.is_published("friday-vs-saturday-lounge"):
+            return ("相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測", "/guide/friday-vs-saturday-lounge")
+        return ("金曜・土曜ピークの待ち時間を避けるハシゴの組み方", "/guide/weekend-strategy")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -819,6 +831,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "app_fatigue_return_evening", "lens": "何週間も文面をやり取りして会うアプリに少し疲れた夜、予定調整なしでその日のうちに乾杯から話せる対面の気軽さ", "related_path": "/guide/app-fatigue-vs-lounge"},
     {"key": "dome_concert_after_surge", "lens": "ドームやアリーナの終演60〜90分後、余韻のまま主要駅の店舗へ流れてくるライブ帰り女性組の空気と混雑を避ける店選び", "related_path": "/guide/dome-live-after-surge"},
     {"key": "large_vs_small_lounge", "lens": "『大きい店は混んでそうだから小さい店にしよう』と入ると思いのほか席替えが回らない理由と、大箱が0時に男性先行へ反転する境目・中小型店の全店ソロOKという強み", "related_path": "/guide/large-vs-small-lounge"},
+    {"key": "friday_vs_saturday_lounge", "lens": "同じ週末料金でも金曜と土曜で30分ずれる女性の立ち上がり速度と、仕事終わりの男性が合流する金曜0時の男余り反転・土曜深夜の粘りやすさの違い", "related_path": "/guide/friday-vs-saturday-lounge"},
 )
 
 

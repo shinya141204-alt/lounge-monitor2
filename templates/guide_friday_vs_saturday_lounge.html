@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <meta name="google-site-verification" content="9kZaSJbaCuvn8QpGErUwI59w7Lf4N8ILhb_nWqDHI2s">
+    <title>相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件ログで見えた立ち上がり30分差と深夜0時の男余り境界｜相席ナビ</title>
+    <meta name="description" content="同じ週末料金（金土同額）の相席ラウンジでも、金曜夜と土曜夜では店内の動きが別物です。全国61店舗・90日間266,519スナップショットおよび着席49店舗17,882件の10分刻みログから、18:30〜19:10の立ち上がり30分差・19時台の男性数2.3倍差・都心00時台の男性先行率（金曜58.3% vs 土曜47.5%）を検証しました。">
+    <meta name="keywords" content="相席ラウンジ 金曜 土曜,相席ラウンジ 週末 どっち,オリエンタルラウンジ 金曜日 土曜日,JIS（ジス） ag（アグ）,相席ナビ">
+    <link rel="canonical" href="https://aiseki-navi.com/guide/friday-vs-saturday-lounge">
+    {% include '_head_llmo.html' %}
+    {% if is_scheduled_preview %}
+    <meta name="robots" content="noindex, nofollow">
+    {% else %}
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    {% endif %}
+
+    <!-- OGP / SNS Card Settings -->
+    <meta property="og:title" content="相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測比較｜相席ナビ">
+    <meta property="og:description" content="金曜は19時台の女性比率80.0%が濃く、深夜0時は都心58.3%で男余りに反転。土曜は18:30から30分早く立ち上がり、深夜0〜2時も余白が2倍残る実測データ。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://aiseki-navi.com/guide/friday-vs-saturday-lounge">
+    <meta property="og:site_name" content="相席ナビ">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:image" content="https://aiseki-navi.com/static/eyecatch-friday-vs-saturday-lounge.jpg?v=1">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測">
+    <meta name="twitter:description" content="同じ週末料金でも中身は別物。立ち上がり30分差と深夜0時の男余り境界を実測ログで比較しました。">
+    <meta name="twitter:image" content="https://aiseki-navi.com/static/eyecatch-friday-vs-saturday-lounge.jpg?v=1">
+
+    <!-- Structured Data (Article + BreadcrumbList + FAQPage) -->
+    <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件ログで見えた立ち上がり30分差と深夜0時の男余り境界",
+        "image": ["https://aiseki-navi.com/static/eyecatch-friday-vs-saturday-lounge.jpg"],
+        "datePublished": "2026-12-05T19:00:00+09:00",
+        "dateModified": "2026-12-05T19:00:00+09:00",
+        "author": {"@type": "Person", "name": "くわもん", "jobTitle": "相席ナビ編集長", "url": "https://aiseki-navi.com/about"},
+        "publisher": {"@type": "Organization", "name": "相席ナビ編集部", "logo": {"@type": "ImageObject", "url": "https://aiseki-navi.com/static/icon-512.png"}},
+        "speakable": {
+          "@type": "SpeakableSpecification",
+          "cssSelector": [".article-title", ".highlight-box"]
+        },
+        "description": "2026年9月6日〜12月4日の90日間266,519スナップショット（全国61店舗）および2026年8月14日〜11月19日の国内着席49店舗・営業時間中17,882件（金曜9,483件・土曜8,399件）の10分刻みログをもとに、金曜夜と土曜夜の立ち上がり速度・男女比・深夜反転・都市別ブランド差を検証した記事。"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "ホーム", "item": "https://aiseki-navi.com/"},
+          {"@type": "ListItem", "position": 2, "name": "コラム一覧", "item": "https://aiseki-navi.com/columns"},
+          {"@type": "ListItem", "position": 3, "name": "金曜夜と土曜夜の相席ラウンジ比較", "item": "https://aiseki-navi.com/guide/friday-vs-saturday-lounge"}
+        ]
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "相席ラウンジは「金曜」と「土曜」で料金は変わりますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "オリエンタルラウンジ・ag（アグ）・JIS（ジス）など国内の主要相席ラウンジは、金曜・土曜（および祝前日）を共通の「週末料金」に設定しており、10分あたりの単価は同じです。ただし金曜は19〜20時台の男性数が土曜の半分近くに留まるため待機を抑えやすく、土曜は深夜0時〜翌2時でも女性が残って席替えしやすいという中身の違いがあります。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "早い時間（18:30〜19:30）に入りやすいのは金曜と土曜のどちらですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "女性が10名以上に達する速度は土曜が約30分早く、18:30時点で女性10名以上率は金曜10.7%に対して土曜36.9%（約3.4倍）です。一方で、19時台の男性平均人数は金曜2.7名に対して土曜5.1名〜6.1名と約2倍いるため、女性比率の濃さを狙うなら金曜19時台（女性比80.0%）、18時台後半の早割からすぐ乾杯したいなら土曜18:30〜18:50が向いています。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "深夜0時過ぎに行くなら、金曜と土曜でどう変わりますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "都心主要エリア（新宿・渋谷・梅田・難波・名古屋・福岡など）の00時台は、金曜だと58.3%（翌1時台は61.2%）が男性先行（男＞女）に反転し、余白+10名以上が残る確率は8.0%まで下がります。土曜00時台は翌日が日曜休みの女性が残るため余白+10名率が16.9%（2.1倍）保たれ、ピーク23時平均も117.7名と金曜（92.1名）より27.8%多くなります。"
+            }
+          }
+        ]
+      }
+    ]
+    </script>
+
+    <link rel="manifest" href="/static/manifest.json?v=3">
+    <meta name="theme-color" content="#111113">
+    <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
+    <link rel="apple-touch-icon" href="/static/icon.png?v=3">
+    <link rel="stylesheet" href="/static/portal.css?v=21">
+    <link rel="stylesheet" href="/static/guide.css?v=1">
+    <link rel="stylesheet" href="/static/calm.css?v=61">
+    {% if not is_staff and not session.get('is_staff') and not is_scheduled_preview %}
+    <meta name="google-adsense-account" content="ca-pub-3043764334238627">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
+         crossorigin="anonymous"></script>
+    {% endif %}
+</head>
+
+<body>
+    <script>try{if(localStorage.getItem('olg_view_theme')==='light')document.body.classList.add('theme-light');}catch(e){}</script>
+    <div class="article-container">
+        <div class="portal-top-header">
+            <a href="/" class="portal-brand-link">
+                <span class="portal-brand-title">相席ナビ</span>
+                <span class="portal-brand-sub">全国ラウンジのリアルタイム人数＆統計メディア</span>
+            </a>
+        </div>
+
+        {% set nav_active = 'columns' %}
+        {% include '_portal_nav.html' %}
+
+        <main>
+        {% if is_scheduled_preview %}
+        <div class="preview-banner">
+            社内限定プレビュー中（2026年12月5日(土) 19:00 公開予定・一般非公開・検索除外）
+        </div>
+        {% endif %}
+
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">ホーム</a><span>›</span>
+            <a href="/columns">コラム一覧</a><span>›</span>
+            <span>金曜夜と土曜夜の相席ラウンジ比較</span>
+        </nav>
+
+        <header class="article-header">
+            <span class="article-cat-tag">DATA STUDY ｜ 曜日別の時間波形・男女比検証</span>
+            <h1 class="article-title">相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件ログで見えた立ち上がり30分差と深夜0時の男余り境界</h1>
+            <p class="article-meta-sub">公開日：2026年12月5日 ｜ 執筆・検証：<a href="/about" class="article-author-link">くわもん（相席ナビ編集長）</a> ｜ 読了目安：約6分</p>
+        </header>
+
+        <div class="article-eyecatch">
+            <picture>
+                <source srcset="/static/eyecatch-friday-vs-saturday-lounge.webp?v=1" type="image/webp">
+                <img src="/static/eyecatch-friday-vs-saturday-lounge.jpg?v=1" alt="金曜夜と土曜夜の18:30女性10名超率、ピーク23時総人数、都心00時男＞女率を比較した図解カード" width="1280" height="720" fetchpriority="high" decoding="async">
+            </picture>
+        </div>
+
+        <article class="article-body">
+            <p>
+                金曜の18時半、会社のデスクでPCを閉じながら「今夜そのまま飲みに行くか、それとも明日土曜の夜にゆっくり仕切り直すか」と予定を天秤にかける週があります。料金表を見ると、ほとんどの相席ラウンジは金・土・祝前日が同じ「週末料金」でひと括りにされています。
+            </p>
+            <p>
+                しかし、相席ナビで全国61店舗の最新90日間（2026年9月6日〜12月4日・<strong>266,519スナップショット</strong>）と、国内着席49店舗の営業時間中10分刻みログ（<strong>17,882件</strong>＝金曜9,483件・土曜8,399件）を「金曜日」と「土曜日」に割り振って並べてみると、同じ週末料金でも<strong>店内の時間波形はまったく別の場所</strong>になっていました。
+            </p>
+            <p>
+                金曜は「仕事終わりのズレ」によって19〜20時台に男性が少なく深夜0時過ぎに急激な男余りへ傾く曜日。一方の土曜は、18:30から30分早く立ち上がり、翌日が休日のため深夜2時台まで女性が残りやすい曜日です。
+            </p>
+
+            <div class="highlight-box">
+                <span class="highlight-kicker">先に結論：金曜は「19〜20時の男性少なめ帯」、土曜は「18:30早割＆深夜0時以降」</span>
+                <ul style="margin:0;padding-left:18px;">
+                    <li><strong>18:30の立ち上がりに30分差</strong>：女性が10名以上（席替えが回る基準）に達する確率は、18:30時点で金曜<strong>10.7%</strong>に対し土曜<strong>36.9%（約3.4倍）</strong>。土曜は美容室や買い物帰りの女性が早く集まります。</li>
+                    <li><strong>19〜20時台のライバル少なさは金曜が優位</strong>：19時台の全国61店舗平均は、金曜が女性12.2名・男性<strong>2.7名</strong>（女性比<strong>80.0%</strong>）、土曜は女性16.4名に対し男性も<strong>5.1名（約1.9倍）</strong>。男性の待機を避ける密度では金曜19時台が抜けています。</li>
+                    <li><strong>深夜0時台の都心は金曜が男余りへ反転</strong>：都心主要エリアの00時台は金曜<strong>58.3%</strong>（翌1時台<strong>61.2%</strong>）が男性先行（男＞女）となり、余白＋10名率は<strong>8.0%</strong>へ急落。土曜00時台は女性が残るため余白＋10名率<strong>16.9%（2.1倍）</strong>を保ち、ピーク23時の総数も金曜92.1名に対して土曜<strong>117.7名（+27.8%）</strong>まで伸びます。</li>
+                </ul>
+            </div>
+
+            <div class="stat-card-grid">
+                <div class="stat-card">
+                    <div class="stat-card-title">18:30時点の女性10名以上率</div>
+                    <div class="stat-card-value">10.7% vs 36.9%</div>
+                    <div class="stat-card-sub">金曜 10.7% → 土曜 36.9%（土曜が約30分早い）</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">ピーク23時の全国平均総人数</div>
+                    <div class="stat-card-value">92.1名 vs 117.7名</div>
+                    <div class="stat-card-sub">土曜は金曜より +27.8% 規模が大きい</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">都心00時台の男性先行（男＞女）率</div>
+                    <div class="stat-card-value">58.3% vs 47.5%</div>
+                    <div class="stat-card-sub">金曜は翌1時台 61.2% まで男余りが深まる</div>
+                </div>
+            </div>
+
+            <h2>1. 18時〜翌4時の全時間帯を「金曜 vs 土曜」で並べてみる</h2>
+            <p>
+                まず、全国61店舗の直近90日データ（2026年9月6日〜12月4日・266,519スナップショット、0〜4時は前日営業日として集計）から、1時間ごとの平均人数と女性比率を並べます。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="全国61店舗の金曜と土曜の時間帯別平均人数と女性比率">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>時間帯（JST）</th>
+                            <th>金曜夜：女性 / 男性（総数）</th>
+                            <th>金曜 女性比率</th>
+                            <th>土曜夜：女性 / 男性（総数）</th>
+                            <th>土曜 女性比率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>18時台</strong></td>
+                            <td><span class="tone-women">2.9名</span> / <span class="tone-men">0.5名</span>（3.4名）</td>
+                            <td>88.5%</td>
+                            <td><span class="tone-women">4.1名</span> / <span class="tone-men">1.1名</span>（5.2名）</td>
+                            <td>83.6%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>19時台</strong></td>
+                            <td><span class="tone-women">12.2名</span> / <span class="tone-men">2.7名</span>（14.9名）</td>
+                            <td><strong>80.0%</strong></td>
+                            <td><span class="tone-women">16.4名</span> / <span class="tone-men">5.1名</span>（21.5名）</td>
+                            <td>76.0%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>20時台</strong></td>
+                            <td><span class="tone-women">24.5名</span> / <span class="tone-men">9.2名</span>（33.7名）</td>
+                            <td><strong>71.2%</strong></td>
+                            <td><span class="tone-women">31.8名</span> / <span class="tone-men">15.2名</span>（47.0名）</td>
+                            <td>67.2%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>21時台</strong></td>
+                            <td><span class="tone-women">36.2名</span> / <span class="tone-men">21.4名</span>（57.6名）</td>
+                            <td>61.8%</td>
+                            <td><span class="tone-women">47.4名</span> / <span class="tone-men">32.1名</span>（79.5名）</td>
+                            <td>59.4%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>22時台</strong></td>
+                            <td><span class="tone-women">46.7名</span> / <span class="tone-men">37.6名</span>（84.3名）</td>
+                            <td>54.9%</td>
+                            <td><span class="tone-women">59.3名</span> / <span class="tone-men">50.2名</span>（109.5名）</td>
+                            <td>54.0%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>23時台（ピーク）</strong></td>
+                            <td><span class="tone-women">46.4名</span> / <span class="tone-men">45.7名</span>（92.1名）</td>
+                            <td>49.9%</td>
+                            <td><span class="tone-women">59.4名</span> / <span class="tone-men">58.3名</span>（<strong>117.7名</strong>）</td>
+                            <td>49.9%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>24時台（00時）</strong></td>
+                            <td><span class="tone-women">42.4名</span> / <span class="tone-men">45.0名</span>（87.4名）</td>
+                            <td><strong>48.2%</strong></td>
+                            <td><span class="tone-women">55.6名</span> / <span class="tone-men">57.4名</span>（113.0名）</td>
+                            <td>48.4%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>翌1時台</strong></td>
+                            <td><span class="tone-women">42.5名</span> / <span class="tone-men">44.2名</span>（86.7名）</td>
+                            <td>48.8%</td>
+                            <td><span class="tone-women">53.9名</span> / <span class="tone-men">54.6名</span>（108.5名）</td>
+                            <td>49.0%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>翌2時台</strong></td>
+                            <td><span class="tone-women">33.6名</span> / <span class="tone-men">34.0名</span>（67.6名）</td>
+                            <td>50.1%</td>
+                            <td><span class="tone-women">44.1名</span> / <span class="tone-men">44.0名</span>（88.1名）</td>
+                            <td>49.9%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>翌3時台</strong></td>
+                            <td><span class="tone-women">26.1名</span> / <span class="tone-men">24.6名</span>（50.7名）</td>
+                            <td>53.3%</td>
+                            <td><span class="tone-women">34.3名</span> / <span class="tone-men">32.4名</span>（66.7名）</td>
+                            <td>52.5%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>翌4時台</strong></td>
+                            <td><span class="tone-women">19.5名</span> / <span class="tone-men">15.6名</span>（35.1名）</td>
+                            <td>58.6%</td>
+                            <td><span class="tone-women">25.4名</span> / <span class="tone-men">21.3名</span>（46.7名）</td>
+                            <td>56.6%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                数字を並べてすぐに目を引くのは、<strong>土曜は全時間帯を通して総人数が金曜の約1.25〜1.35倍多い</strong>こと、そして<strong>金曜の19〜20時台と24時台で「男性の増減テンポ」が土曜とズレている</strong>点です。
+            </p>
+            <p>
+                同じ週末料金（たとえば<a href="/store/oriental-lounge-ebisu">オリエンタルラウンジ 恵比寿</a>なら20時まで880円→20〜22時1,100円→22〜24時1,200円→24時〜1,500円/10分、標準店舗なら660円→880円→990円→1,100円/10分。詳細：<a href="/price-comparison">店舗別料金比較</a>）を払っても、時間ごとの「ライバル男性の数」と「女性の残り方」は大きく変わります。
+            </p>
+            <p>
+                次に、着席49店舗の営業時間中ログ（17,882件）を<strong>10分刻み</strong>に細分化して、18時〜19時台の立ち上がり速度を比べます。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="18:00から19:50の10分刻み立ち上がり比較">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>入店時刻</th>
+                            <th>金曜：平均 女性 / 男性</th>
+                            <th>金曜 女性10名以上率</th>
+                            <th>土曜：平均 女性 / 男性</th>
+                            <th>土曜 女性10名以上率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>18:10</strong></td>
+                            <td>2.4名 / 0.7名</td>
+                            <td>0.0%</td>
+                            <td>4.0名 / 1.3名</td>
+                            <td>11.9%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>18:30</strong></td>
+                            <td>4.7名 / 0.9名</td>
+                            <td><strong>10.7%</strong></td>
+                            <td>8.0名 / 2.1名</td>
+                            <td><strong>36.9%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>18:50</strong></td>
+                            <td>7.2名 / 1.4名</td>
+                            <td>31.0%</td>
+                            <td>11.3名 / 3.5名</td>
+                            <td><strong>48.8%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>19:10</strong></td>
+                            <td>10.2名 / 1.8名</td>
+                            <td>48.2%</td>
+                            <td>15.0名 / 4.2名</td>
+                            <td><strong>60.6%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>19:30</strong></td>
+                            <td>15.0名 / 2.7名</td>
+                            <td>66.1%</td>
+                            <td>20.3名 / 6.3名</td>
+                            <td>72.5%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>19:50</strong></td>
+                            <td>19.4名 / 4.1名</td>
+                            <td>73.4%</td>
+                            <td>25.0名 / 9.5名</td>
+                            <td>79.6%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                18:30の時点で、金曜は女性がまだ4.7名（10名以上率10.7%）しかいないのに対し、土曜はすでに8.0名（同36.9%）に達しています。土曜の18:50（女性11.3名・48.8%）と、金曜の19:10〜19:20（女性10.2〜12.6名・48.2〜58.7%）がちょうど重なっており、<strong>土曜の立ち上がりは金曜より約30分前倒し</strong>で進みます（早割入店の詳しい境界は<a href="/guide/early-bird-timing">早割18時入店の実測検証</a>も参照してください）。
+            </p>
+
+            <h2>2. なぜ金曜と土曜で男女の時計がズレるのか（本音の非対称）</h2>
+            <p>
+                この30分差と深夜の差を生み出しているのは、曜日の前後にある「仕事と休日のリズム」です。男女それぞれの視点に立つと、同じ19時台と23時台でも見えている景色が違います。
+            </p>
+
+            <div class="dialogue-box">
+                <p style="margin:0 0 8px 0;"><strong class="tone-women">金曜19時過ぎに職場から直行した女性2人組</strong><br>「今週やっと終わった〜！お腹すいたし、2軒目行く前の19時台に軽く食べておこ。まだ男の人全然いないから女子会っぽくて楽だね」</p>
+                <p style="margin:0;"><strong class="tone-men">同じ金曜21時半に飲み会を抜けてきた男性2人組</strong><br>「やっと1次会終わったわ。今から行けばちょうど女の子揃ってる時間だろ……あれ、店に着いたら意外とスーツの男だらけじゃない？」</p>
+            </div>
+
+            <p>
+                金曜の女性は、定時終わりに一度帰宅したり職場の化粧室で服や髪を整えてから向かう組と、オフィスからそのまま19時前に早めの夕飯を兼ねて入る組に分かれます。一方で金曜の男性は、取引先との会食や職場の飲み会が21時〜22時半ごろに終わってから流れ込む比重が高いため、<strong>19時台は男性平均わずか2.7名</strong>しかいません（着席49店舗ログでも19時台の男性先行率は<strong>0.3%</strong>とほぼゼロ）。
+            </p>
+            <p>
+                ところが21時を過ぎると、この遅れてきた男性が22時〜00時にかけて一斉に合流します。しかも週5日勤務を終えた金曜夜の女性は疲労が溜まっているため、23時20分前後の終電と「明日の土曜日は昼まで寝ていたい」という感覚から先に引き始めます（23時台の退店波は<a href="/guide/last-train-cliff">終電崖の実測データ</a>でも確認されています）。
+            </p>
+            <p>
+                対して土曜日の時計はまるで違います。昼間に美容室やカフェ・買い物で街に出ている女性が多く、そのまま18時台にすっと入店できるため立ち上がりが30分早くなります。同時に、土曜は男性も仕事に縛られず19〜20時台から動き出すため、19:50時点で男性平均が<strong>9.5名</strong>（金曜19:50の<strong>4.1名</strong>の2.3倍）に達します。
+            </p>
+
+            <div class="dialogue-box">
+                <p style="margin:0 0 8px 0;"><strong class="tone-men">土曜19時半に早割狙いで入った男性2人組</strong><br>「土曜は19時半でもう女の子20人いる！……けど、周り見たら男の組も結構入ってるな。油断するとすぐ1対1のバランスになりそう」</p>
+                <p style="margin:0;"><strong class="tone-women">土曜0時半すぎに2軒目として店を探す女性2人組</strong><br>「明日日曜だし、まだ帰らなくていいよね。先週の金曜は0時すぎに女の子減って気まずかったけど、土曜のこの時間はまだ女友達同士のグループいっぱい残ってる」</p>
+            </div>
+
+            <p>
+                男性が「19時台に待たずに入りたい・他の男性が少ない状態で座りたい」なら実は金曜19:10〜20:30のほうが密度が高く、逆に「土曜は女性も早いし遅くまで残る代わりに、男性の競争も19時台から早く始まる」という非対称が起きています。
+            </p>
+
+            <h2>3. 都心vs地方・主要ブランド別で見る「深夜0時の反転」</h2>
+            <p>
+                金曜と土曜の差がもっとも鮮明に出るのは<strong>深夜0時（24時）〜翌2時</strong>、とりわけ新宿・渋谷・梅田・難波・名古屋・福岡といった都心主要エリアです。着席49店舗の生ログ（17,882件）を「都心主要エリア」と「地方・郊外エリア」に分け、さらに2026年2月〜11月の9ヶ月ロールアップ（52,938観測）とも照合しました。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="都心主要エリアと地方・郊外の金曜夜と土曜夜の深夜帯比較">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>エリア区分・時間帯</th>
+                            <th>金曜夜：平均 女 / 男<br>（余白+10名率 / 男＞女率）</th>
+                            <th>土曜夜：平均 女 / 男<br>（余白+10名率 / 男＞女率）</th>
+                            <th>深夜の傾向</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>都心主要エリア 00時台</strong><br><span style="font-size:0.78rem;color:var(--text-sub);">新宿・渋谷・梅田・難波・名古屋・福岡等</span></td>
+                            <td>44.4名 / 48.3名<br>（余白 <strong>8.0%</strong> / 男＞女 <strong>58.3%</strong>）</td>
+                            <td>59.3名 / 59.4名<br>（余白 <strong>16.9%</strong> / 男＞女 <strong>47.5%</strong>）</td>
+                            <td>金曜は過半数が男余り。<br>土曜の余白率は<strong>2.1倍</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>都心主要エリア 翌1時台</strong></td>
+                            <td>44.1名 / 47.2名<br>（余白 7.4% / 男＞女 <strong>61.2%</strong>）</td>
+                            <td>56.4名 / 57.8名<br>（余白 7.0% / 男＞女 51.2%）</td>
+                            <td>金曜翌1時は6割超が男性先行</td>
+                        </tr>
+                        <tr>
+                            <td><strong>都心主要エリア 翌2時台</strong></td>
+                            <td>31.9名 / 34.4名<br>（余白 <strong>4.9%</strong> / 男＞女 48.4%）</td>
+                            <td>41.2名 / 39.7名<br>（余白 <strong>13.6%</strong> / 男＞女 37.3%）</td>
+                            <td>土曜翌2時は女性平均が再逆転</td>
+                        </tr>
+                        <tr>
+                            <td><strong>地方・郊外エリア 00時台</strong><br><span style="font-size:0.78rem;color:var(--text-sub);">札幌・仙台・大宮・横浜・広島・沖縄等</span></td>
+                            <td>41.7名 / 41.5名<br>（余白 14.0% / 男＞女 48.5%）</td>
+                            <td>53.1名 / 51.1名<br>（余白 <strong>19.1%</strong> / 男＞女 47.6%）</td>
+                            <td>地方は金曜も女性数が粘る（<a href="/guide/local-vs-urban">地方vs都心</a>）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>全国着席49店舗 翌3時台</strong></td>
+                            <td>22.8名 / 19.8名<br>（余白 12.7% / 男＞女 22.7%）</td>
+                            <td>27.9名 / 23.4名<br>（余白 <strong>21.9%</strong> / 男＞女 21.7%）</td>
+                            <td>翌朝休みの土曜は明け方まで厚い</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                9ヶ月間の長期ロールアップ（2026年2月13日〜11月10日・営業時間中）でも、00時台の全国男性先行率は金曜<strong>56.7%</strong>に対し土曜<strong>48.8%</strong>、余白+10名率（女性−男性≧10名）は金曜<strong>7.9%</strong>に対し土曜<strong>14.2%</strong>と、季節をまたいでも同じ差が現れています。
+            </p>
+            <p>
+                さらにブランド・店舗単位で見ると、「金曜と土曜で強さが入れ替わる店」がはっきり分かれます。代表店舗の19時台・22時台・00時台の実測平均は以下のとおりです。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="主要ブランド・代表店舗の金曜と土曜の実測人数比較">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>店舗・ブランド</th>
+                            <th>19時台（金曜 vs 土曜）</th>
+                            <th>22時台（金曜 vs 土曜）</th>
+                            <th>00時台（金曜 vs 土曜）</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-ebisu">オリエンタルラウンジ 恵比寿</a></strong></td>
+                            <td>金 女33.8/男7.4<br>土 女<strong>58.2</strong>/男18.0</td>
+                            <td>金 女128.8/男114.2<br>土 女144.7/男123.4</td>
+                            <td>金 女87.1/男116.2（男+29）<br>土 女108.3/男126.8（02時 女92.5再逆転）</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/jis-shinjuku">JIS（ジス）新宿</a></strong></td>
+                            <td>金 女24.2/男0.8<br>土 女<strong>45.8</strong>/男3.1</td>
+                            <td>金 女110.4/男84.2<br>土 女108.3/男90.6</td>
+                            <td>金 女99.1/男112.3（男超）<br>土 女<strong>106.3</strong>/男100.2（女優位）</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/ag-shibuya">ag（アグ）渋谷</a></strong></td>
+                            <td>金 女15.5/男0.0<br>土 女16.9/男3.5</td>
+                            <td>金 女53.8/男28.2<br>土 女55.1/男25.4</td>
+                            <td>金 女53.6/男59.2（男超）<br>土 女61.7/男60.3（拮抗）</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-osaka-ekimae">オリエンタルラウンジ 大阪駅前</a></strong></td>
+                            <td>金 女19.2/男6.2<br>土 女26.1/男11.7</td>
+                            <td>金 女85.9/男60.1<br>土 女<strong>126.7</strong>/男93.5</td>
+                            <td>金 女102.8/男104.5（拮抗）<br>土 女<strong>146.5</strong>/男132.8（+13.7名）</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-nagoya-sakae">オリエンタルラウンジ 名古屋 栄</a></strong></td>
+                            <td>金 女16.6/男14.3<br>土 女<strong>49.8</strong>/男25.4</td>
+                            <td>金 女45.0/男38.2<br>土 女<strong>66.9</strong>/男47.8</td>
+                            <td>金 女22.8/男30.5（男超）<br>土 女41.8/男36.5（女優位）</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-fukuoka">オリエンタルラウンジ 福岡</a></strong></td>
+                            <td>金 女5.4/男0.5<br>土 女8.0/男1.2</td>
+                            <td>金 女40.6/男29.3<br>土 女<strong>66.8</strong>/男46.2</td>
+                            <td>金 女52.2/男48.1<br>土 女<strong>85.7</strong>/男77.8（+64%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/jis-sapporo">JIS（ジス）札幌</a></strong></td>
+                            <td>金 女25.0/男1.1<br>土 女24.7/男7.6</td>
+                            <td>金 女89.2/男83.8<br>土 女<strong>122.4</strong>/男116.5</td>
+                            <td>金 女90.4/男99.2（02時 女54.4）<br>土 女123.3/男130.2（02時 女<strong>90.0</strong>）</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                ブランドと立地ごとの特徴がくっきり出ています。
+            </p>
+            <ul>
+                <li><strong><a href="/ag">ag（アグ）</a>（20代前半中心）は「金曜20〜22時」もかなり強い</strong>：<a href="/store/ag-shibuya">ag（アグ）渋谷</a>の22時台は金曜（女53.8/男28.2）と土曜（女55.1/男25.4）で差が小さく、全ag店舗の金曜20時台の余白＋10名率は<strong>78.3%</strong>。ただし金曜01時〜02時は男性先行率が59.1%・56.2%まで上がるため、agに金曜へ行くなら22時半までに入るほうが噛み合います。</li>
+                <li><strong><a href="/jis">JIS（ジス）</a>・<a href="/oriental-lounge">オリエンタルラウンジ</a>（20代後半〜30代中心）の地方大型店は土曜の深夜が厚い</strong>：東京と違い、大阪駅前・福岡・札幌・名古屋は土曜の22時〜翌2時にかけて女性数が金曜の1.3〜1.6倍まで膨らみます。<a href="/store/jis-shinjuku">JIS（ジス）新宿</a>も土曜19時台が金曜の約1.9倍（女性45.8名）で、00時台も土曜は女性優位（106.3名 vs 100.2名）を保ちます。</li>
+                <li><strong>土曜19〜20時台の「17時開店・早め型」</strong>：17時オープンの<a href="/store/oriental-lounge-nagoya-sakae">オリエンタルラウンジ 名古屋 栄</a>は、金曜19時（女16.6/男14.3）がかなりタイトなのに対し、土曜19時は女性<strong>49.8名（約3.0倍）</strong>まで急増します。</li>
+                <li><strong>金曜0時以降で「10分待機」を避けたい男性は回遊スタイルも選択肢</strong>：都心主要エリアで金曜00〜01時に男性先行6割の波へぶつかった場合は、10分課金の着席ラウンジで並ばずに、時間無制限・セルフ声かけ制の<a href="/asobibar">ASOBIBAR（アソビバー）</a>へ切り替えるのも予算管理の面で現実的です（<a href="/guide/lounge-vs-aisekiya-bar">着席と立ち飲みバーの構造差はこちら</a>）。</li>
+            </ul>
+
+            <h2>4. 同じ週末料金で損をしない「金曜・土曜」の使い分け</h2>
+            <p>
+                金曜と土曜、どちらに行くかを選べる週なら、自分の動ける時間帯と人数によって次のように割り切るとハズレを減らせます。
+            </p>
+            <ol>
+                <li><strong>男性で「19:10〜20:30」に動けるなら金曜が有利</strong>：女性比率71.2〜80.0%、男性は土曜の約半数（19時台2.7名・20時台9.2名）にとどまります。20時までの早割単価のうちに、ライバルが少ない状態で座れます。</li>
+                <li><strong>男性で「18:30〜18:50」の早割開幕か「深夜0時過ぎ」にしか行けないなら土曜</strong>：18:30〜18:50は土曜のほうが女性10名以上率が約1.6〜3.4倍高く、逆に00時〜翌2時は金曜の都心が約6割男余りになるため、翌日が休みの土曜のほうが女性の余白（16.9%）が残りやすくなります。</li>
+                <li><strong>女性2人組で「受付待ちゼロ」を最優先するなら金曜00時台の大型店</strong>：土曜19〜21時は女性もすぐ増えるため人気店で女性側の入店待ちが起きやすくなります。金曜23:30〜01:00の都心大型店（<a href="/store/oriental-lounge-ebisu">オリエンタルラウンジ 恵比寿</a>や<a href="/store/jis-shinjuku">JIS（ジス）新宿</a>など）は男性先行6割近くに振れるため、並ばず即座りやすい時間帯です（<a href="/for-women">いま女性待ちゼロで入りやすい店舗ボード</a>）。</li>
+                <li><strong>金曜22時以降の移動判断は「女性−男性＝＋10名以上」を基準に</strong>：金曜も土曜も22〜23時台は男女ほぼ1対1に近づきます。表示人数が多くても差が4名以内だと待機に入りやすいため、移動前に引き算で余白を確かめてください（<a href="/guide/even-ratio-wait-trap">「女40・男36」で待たされる仕組み</a>）。</li>
+            </ol>
+
+            <div class="dialogue-box">
+                <p style="margin:0 0 8px 0;"><strong class="tone-men">金曜と土曜の使い分けを決めた男性2人組</strong><br>「今週、仕事早く上がれるなら金曜の19時15分。もし残業で22時過ぎるなら、無理して金曜に突っ込まず土曜の深夜に回そうか」</p>
+                <p style="margin:0;"><strong class="tone-women">金曜夜にサクッと帰るか土曜に腰を据えるか決めた女性2人組</strong><br>「金曜は19時にごはん食べて終電で帰る日。終電気にせず深夜までハシゴするならやっぱり土曜だよね」</p>
+            </div>
+
+            <h2>5. よくある質問（金曜夜・土曜夜の選び方）</h2>
+            <div class="faq-card">
+                <p class="faq-q">Q. 相席ラウンジは「金曜」と「土曜」で料金は変わりますか？</p>
+                <p class="faq-a">A. <a href="/oriental-lounge">オリエンタルラウンジ</a>・<a href="/ag">ag（アグ）</a>・<a href="/jis">JIS（ジス）</a>など国内の主要相席ラウンジは、金曜・土曜（および祝前日）を共通の「週末料金」に設定しており、10分あたりの単価は同じです。ただし金曜は19〜20時台の男性数が土曜の半分近くに留まるため待機を抑えやすく、土曜は深夜0時〜翌2時でも女性が残って席替えしやすいという中身の違いがあります。</p>
+            </div>
+            <div class="faq-card">
+                <p class="faq-q">Q. 早い時間（18:30〜19:30）に入りやすいのは金曜と土曜のどちらですか？</p>
+                <p class="faq-a">A. 女性が10名以上に達する速度は土曜が約30分早く、18:30時点で女性10名以上率は金曜10.7%に対して土曜36.9%（約3.4倍）です。一方で、19時台の男性平均人数は金曜2.7名に対して土曜5.1名〜6.1名と約2倍いるため、女性比率の濃さを狙うなら金曜19時台（女性比80.0%）、18時台後半の早割からすぐ乾杯したいなら土曜18:30〜18:50が向いています。</p>
+            </div>
+            <div class="faq-card">
+                <p class="faq-q">Q. 深夜0時過ぎに行くなら、金曜と土曜でどう変わりますか？</p>
+                <p class="faq-a">A. 都心主要エリア（新宿・渋谷・梅田・難波・名古屋・福岡など）の00時台は、金曜だと58.3%（翌1時台は61.2%）が男性先行（男＞女）に反転し、余白+10名以上が残る確率は8.0%まで下がります。土曜00時台は翌日が日曜休みの女性が残るため余白+10名率が16.9%（2.1倍）保たれ、ピーク23時平均も117.7名と金曜（92.1名）より27.8%多くなります。</p>
+            </div>
+
+            {% if not is_staff and not session.get('is_staff') and not is_scheduled_preview %}
+            <aside class="editorial-bridge-box" aria-label="入店前の準備と店舗チェック">
+                <span class="editorial-bridge-kicker">WEEKEND PREP CHECK</span>
+                <p class="editorial-bridge-title">金曜の仕事終わり、土曜の外出帰り。週末の70cm近距離で差がつく整え方</p>
+                <p class="editorial-bridge-desc">金曜夜の疲れた夕方の肌感や、土曜の混雑したフロアで埋もれない清潔感の整え方、女性向けの待ちゼロ店舗ボードをまとめました。</p>
+                <div class="editorial-bridge-actions">
+                    <a href="/grooming" data-cushion="1" class="editorial-bridge-btn editorial-bridge-btn--men"><span>男性向け｜仕事帰り・週末の身だしなみ基準</span><span>›</span></a>
+                    <a href="/for-women" data-cushion="1" class="editorial-bridge-btn editorial-bridge-btn--women"><span>女性向け｜いま待ちにくい店舗ボード</span><span>›</span></a>
+                </div>
+            </aside>
+            {% endif %}
+
+            <div class="cta-box">
+                <div style="font-size:1.05rem;font-weight:800;color:var(--text-main);">いま「余白＋10名」が残っている店舗をリアルタイムで見る</div>
+                <p style="font-size:0.86rem;color:var(--text-sub);margin:8px 0 0 0;">
+                    金曜・土曜それぞれの現在男女人数、60分後予測、店舗別の週末料金を1分更新データから確認できます。
+                </p>
+                <a href="/" class="cta-btn">リアルタイム人数ランキングを見る&nbsp;→</a>
+                <div style="margin-top:14px;font-size:0.8rem;">
+                    <a href="/stats" style="margin-right:12px;">曜日×時間帯の統計データ</a>
+                    <a href="/price-comparison" style="margin-right:12px;">店舗別料金・ソロ入店比較</a>
+                    <a href="/guide/crowd-rush-paradox">金土22時の群衆殺到パラドックス</a>
+                </div>
+            </div>
+        </article>
+        </main>
+
+        {% include '_portal_footer.html' %}
+    </div>
+</body>
+
+</html>

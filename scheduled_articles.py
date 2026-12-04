@@ -401,6 +401,31 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "friday-vs-saturday-lounge",
+        "path": "/guide/friday-vs-saturday-lounge",
+        "template": "guide_friday_vs_saturday_lounge.html",
+        "publish_at": "2026-12-05 19:00:00",
+        "publish_at_ja": "2026年12月5日(土) 19:00",
+        "lastmod": "2026-12-05",
+        "eyecatch_jpg": "/static/eyecatch-friday-vs-saturday-lounge.jpg",
+        "eyecatch_webp": "/static/eyecatch-friday-vs-saturday-lounge.webp",
+        "badge": "金曜vs土曜実測",
+        "read_time": "約6分で読める",
+        "tag_primary": ("tag-pink", "26.6万件×10分刻み比較"),
+        "tag_secondary": ("tag-cyan", "立ち上がり30分差・0時境界"),
+        "title": "相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件ログで見えた立ち上がり30分差と深夜0時の男余り境界",
+        "short_title": "金曜夜と土曜夜、どちらが狙い目？｜26.6万件実測",
+        "desc": "同じ週末料金でも金曜と土曜では店内の動きが別物です。全国61店舗・90日間266,519スナップショットと着席49店舗17,882件の10分刻みログから、18:30〜19:10の立ち上がり30分差・19時台男性数の約2倍差・都心00時台の男性先行率（金曜58.3% vs 土曜47.5%）を検証しました。",
+        "x_title": "相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測",
+        "x_main_text": (
+            "同じ週末料金なのに、金曜と土曜では店内の動きが別物でした。\n\n"
+            "18:30の女性10名超率は金曜10.7%→土曜36.9%（30分早い）。"
+            "一方、都心00時台は金曜58.3%が男余りへ反転、土曜は余白が2.1倍残る。\n\n"
+            "26.6万件の比較データはリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 

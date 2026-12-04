@@ -2514,6 +2514,12 @@ def guide_large_vs_small_lounge():
     return _render_scheduled_guide('large-vs-small-lounge')
 
 
+@portal_bp.route('/guide/friday-vs-saturday-lounge')
+def guide_friday_vs_saturday_lounge():
+    """Scheduled editorial data study comparing Friday night vs Saturday night ramp-up, gender ratios, and midnight reversal."""
+    return _render_scheduled_guide('friday-vs-saturday-lounge')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""
