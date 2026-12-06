@@ -107,7 +107,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="/static/portal.css?v=22">
+    <link rel="stylesheet" href="/static/portal.css?v=23">
     <style>
         :root {
             --bg-dark: var(--calm-bg, #111113);
@@ -845,7 +845,7 @@
             color: var(--text-sub);
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=62">
+    <link rel="stylesheet" href="/static/calm.css?v=63">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -1013,8 +1013,7 @@
                 <div class="area-status-top">
                     <span class="crowd-status-badge" id="area-crowd-badge">{{ asum.crowd_badge }}</span>
                     <div class="area-totals-inline">
-                        <span id="area-label-inline">{{ res.area_label }}（{{ asum.store_count }}店）</span>
-                        <span>｜</span>
+                        <span id="area-label-inline" style="padding-right:8px; margin-right:4px; border-right:1px solid var(--border-subtle);">{{ res.area_label }}（{{ asum.store_count }}店）</span>
                         <span class="tot-w" id="area-tot-w">女性 {{ asum.total_women }}名</span>
                         <span class="tot-m" id="area-tot-m">男性 {{ asum.total_men }}名</span>
                         <span style="color: var(--text-sub); font-size: 0.76rem;" id="area-avg-fpct">（女性比 {{ asum.avg_female_pct }}%）</span>
@@ -1028,8 +1027,8 @@
                 <!-- Primary Pick -->
                 <article class="verdict-card verdict-card--primary" id="primary-card">
                     <div class="verdict-head-row">
-                        <span class="rank-crown-pill">第1候補｜今夜の本命</span>
-                        <span class="score-chip" id="p-score">適合スコア {{ p.score }}点</span>
+                        <span class="rank-crown-pill">第1候補・今夜の本命</span>
+                        <span class="score-chip" id="p-score" title="現在人数・比率・定着率・徒歩距離から算出">条件一致 {{ p.score }}/100</span>
                     </div>
                     <h2 class="verdict-store-title">
                         <a href="{{ p.store_url }}" id="p-store-link">{{ p.display_name }}</a>
@@ -1070,9 +1069,9 @@
                 <article class="verdict-card" id="backup-card" {% if not b %}style="display:none;"{% endif %}>
                     <div class="verdict-head-row">
                         <span class="rank-backup-pill" id="b-badge">
-                            第2候補｜ハシゴ保険{% if b_view.walk_minutes_from_primary %}・徒歩約{{ b_view.walk_minutes_from_primary }}分{% endif %}
+                            第2候補・ハシゴ保険{% if b_view.walk_minutes_from_primary %}・徒歩約{{ b_view.walk_minutes_from_primary }}分{% endif %}
                         </span>
-                        <span class="score-chip" id="b-score">スコア {{ b_view.score }}点</span>
+                        <span class="score-chip" id="b-score" title="現在人数・比率・定着率・徒歩距離から算出">一致 {{ b_view.score }}/100</span>
                     </div>
                     <h2 class="verdict-store-title" style="font-size: 1.12rem;">
                         <a href="{{ b_view.store_url }}" id="b-store-link">{{ b_view.display_name }}</a>
@@ -1344,7 +1343,7 @@
             setText('area-status-comment', asum.status_comment || '');
 
             var p = data.primary;
-            setText('p-score', '適合スコア ' + p.score + '点');
+            setText('p-score', '条件一致 ' + p.score + '/100');
             var pLink = document.getElementById('p-store-link');
             if (pLink) {
                 pLink.textContent = p.display_name;
@@ -1405,8 +1404,8 @@
                 } else {
                     bCard.style.display = '';
                     var walkTxt = b.walk_minutes_from_primary ? ('・徒歩約' + b.walk_minutes_from_primary + '分') : '';
-                    setText('b-badge', '第2候補｜ハシゴ保険' + walkTxt);
-                    setText('b-score', 'スコア ' + b.score + '点');
+                    setText('b-badge', '第2候補・ハシゴ保険' + walkTxt);
+                    setText('b-score', '一致 ' + b.score + '/100');
                     var bLink = document.getElementById('b-store-link');
                     if (bLink) {
                         bLink.textContent = b.display_name;

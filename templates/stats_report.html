@@ -108,7 +108,7 @@
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
     <script>try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <style>html.theme-light{background-color:#f6f6f7;}</style>
-    <link rel="stylesheet" href="/static/portal.css?v=22">
+    <link rel="stylesheet" href="/static/portal.css?v=23">
     <style>
         :root {
             --bg-dark: var(--calm-bg, #111113);
@@ -1048,8 +1048,45 @@
         @media (prefers-reduced-motion: no-preference) {
             .hmx-tab { transition: background-color 0.15s ease, color 0.15s ease; }
         }
+        details.stats-fold-details {
+            margin: 10px 0 18px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            background: var(--card-bg);
+            padding: 0 14px;
+        }
+        details.stats-fold-details > summary {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 2px;
+            cursor: pointer;
+            list-style: none;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--text-main);
+            user-select: none;
+        }
+        details.stats-fold-details > summary::-webkit-details-marker { display: none; }
+        details.stats-fold-details > summary::after {
+            content: '＋ 開く';
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        details.stats-fold-details[open] > summary::after {
+            content: '− 閉じる';
+        }
+        details.stats-fold-details > .stats-fold-body {
+            padding: 4px 0 14px;
+            border-top: 1px solid var(--border-subtle);
+        }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=62">
+    <link rel="stylesheet" href="/static/calm.css?v=63">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -1086,11 +1123,11 @@
                 {% if report and report.period %}（直近集計期間：{{ report.period }}）{% endif %}
             </p>
             <div class="stats-cta-row">
-                <a href="/stats/year-end-2026" class="stats-cta-primary">2026年 忘年会・年末年始＆ドーム終演連動データ白書&nbsp;›</a>
-                <a href="/stats/monthly.csv" class="stats-cta-secondary">店舗別30日統計CSVダウンロード（CC BY 4.0）</a>
-                <a href="#data-provenance" class="stats-anchor-link">データの取り方・蓄積内訳・予測精度&nbsp;↓</a>
-                <a href="#heatmap" class="stats-anchor-link">曜日×時間帯別ヒートマップ＆埋め込み発行&nbsp;↓</a>
-                <a href="#forecast-accuracy" class="stats-anchor-link">過去{{ forecast_days or 90 }}日間の予測検証ログへ&nbsp;↓</a>
+                <a href="/stats/year-end-2026" class="stats-cta-primary">年末年始・ドーム連動<span style="white-space:nowrap;">データ白書&nbsp;›</span></a>
+                <a href="/stats/monthly.csv" class="stats-cta-secondary">30日統計CSVを取得<span style="white-space:nowrap;">（CC BY 4.0）</span></a>
+                <a href="#data-provenance" class="stats-anchor-link">データの取り方・予測精度</a>
+                <a href="#heatmap" class="stats-anchor-link">曜日×時間帯ヒートマップ</a>
+                <a href="#forecast-accuracy" class="stats-anchor-link">予測検証ログ</a>
             </div>
         </section>
 
@@ -1277,38 +1314,40 @@
             <p class="hmx-status" id="hmx-status" aria-live="polite">{% if hm_top_ratio %}女性比率が最も高い時間帯：{{ hm_top_ratio.dow_label }}曜 {{ hm_top_ratio.hour_label }} {{ '%.1f' | format(hm_top_ratio.women_ratio_pct) }}%（実測時間枠 n={{ hm_top_ratio.n_ratio }}）。セルにカーソルを合わせる・タップする・矢印キーで移動すると、サンプル件数と男女内訳を表示します。{% else %}{{ hm.scope.label if hm_ok else '全国' }}の曜日×時間帯別データは検証ログ蓄積中です（サンプル不足のセルは推測値を表示しません）。{% endif %}</p>
             <div class="hmx-tip" id="hmx-tip" role="tooltip" hidden></div>
 
-            <div class="hmx-builder" id="embed-builder">
-                <h3>埋め込みウィジェット ＆ 出典コード発行ビルダー</h3>
-                <p class="hmx-lead">ブログ・Webメディア・比較サイトに、このヒートマップを出典リンク付きでそのまま掲載できます。上で選んだ表示対象（全国・エリア・店舗）と指標が発行コードに反映されます。</p>
-                <fieldset class="hmx-theme-set">
-                    <legend class="hmx-legend-title">埋め込みテーマ（掲載先の背景色に合わせて選択）</legend>
-                    <label><input type="radio" name="hmx-embed-theme" value="light" checked> ライト背景・白い記事用（theme=light）</label>
-                    <label><input type="radio" name="hmx-embed-theme" value="dark"> ダーク背景用（theme=dark）</label>
-                </fieldset>
-                <div class="hmx-code-grid">
-                    <div class="hmx-code-card">
-                        <div class="hmx-code-head">
-                            <label for="hmx-code-html">HTML埋め込みコード（iframe＋出典リンク）</label>
-                            <button type="button" class="hmx-copy" data-copy-target="hmx-code-html" data-copy-status="hmx-copy-status-html" data-copy-label="HTMLコードをコピー">HTMLコードをコピー</button>
+            <details class="stats-fold-details" style="margin-top: 16px;">
+                <summary>埋め込みウィジェット ＆ 出典コード発行ビルダー</summary>
+                <div class="stats-fold-body hmx-builder" id="embed-builder" style="margin-top:0; border-top:0;">
+                    <p class="hmx-lead">ブログ・Webメディア・比較サイトに、このヒートマップを出典リンク付きでそのまま掲載できます。上で選んだ表示対象（全国・エリア・店舗）と指標が発行コードに反映されます。</p>
+                    <fieldset class="hmx-theme-set">
+                        <legend class="hmx-legend-title">埋め込みテーマ（掲載先の背景色に合わせて選択）</legend>
+                        <label><input type="radio" name="hmx-embed-theme" value="light" checked> ライト背景・白い記事用（theme=light）</label>
+                        <label><input type="radio" name="hmx-embed-theme" value="dark"> ダーク背景用（theme=dark）</label>
+                    </fieldset>
+                    <div class="hmx-code-grid">
+                        <div class="hmx-code-card">
+                            <div class="hmx-code-head">
+                                <label for="hmx-code-html">HTML埋め込みコード（iframe＋出典リンク）</label>
+                                <button type="button" class="hmx-copy" data-copy-target="hmx-code-html" data-copy-status="hmx-copy-status-html" data-copy-label="HTMLコードをコピー">HTMLコードをコピー</button>
+                            </div>
+                            <textarea id="hmx-code-html" class="hmx-code" readonly spellcheck="false" rows="7">{% if hm_ok and hm.embed and hm.embed.html %}{{ hm.embed.html | replace('theme=dark', 'theme=light') }}{% else %}検証ログ蓄積中のため、埋め込みコードはデータ取得後に発行されます。{% endif %}</textarea>
+                            <p class="hmx-copy-status" id="hmx-copy-status-html" aria-live="polite"></p>
                         </div>
-                        <textarea id="hmx-code-html" class="hmx-code" readonly spellcheck="false" rows="7">{% if hm_ok and hm.embed and hm.embed.html %}{{ hm.embed.html | replace('theme=dark', 'theme=light') }}{% else %}検証ログ蓄積中のため、埋め込みコードはデータ取得後に発行されます。{% endif %}</textarea>
-                        <p class="hmx-copy-status" id="hmx-copy-status-html" aria-live="polite"></p>
-                    </div>
-                    <div class="hmx-code-card">
-                        <div class="hmx-code-head">
-                            <label for="hmx-code-md">Markdown引用コード（note・Zenn・はてなブログ用）</label>
-                            <button type="button" class="hmx-copy" data-copy-target="hmx-code-md" data-copy-status="hmx-copy-status-md" data-copy-label="Markdownをコピー">Markdownをコピー</button>
+                        <div class="hmx-code-card">
+                            <div class="hmx-code-head">
+                                <label for="hmx-code-md">Markdown引用コード（note・Zenn・はてなブログ用）</label>
+                                <button type="button" class="hmx-copy" data-copy-target="hmx-code-md" data-copy-status="hmx-copy-status-md" data-copy-label="Markdownをコピー">Markdownをコピー</button>
+                            </div>
+                            <textarea id="hmx-code-md" class="hmx-code" readonly spellcheck="false" rows="7">{% if hm_ok and hm.embed and hm.embed.markdown %}{{ hm.embed.markdown }}{% else %}検証ログ蓄積中のため、引用コードはデータ取得後に発行されます。{% endif %}</textarea>
+                            <p class="hmx-copy-status" id="hmx-copy-status-md" aria-live="polite"></p>
                         </div>
-                        <textarea id="hmx-code-md" class="hmx-code" readonly spellcheck="false" rows="7">{% if hm_ok and hm.embed and hm.embed.markdown %}{{ hm.embed.markdown }}{% else %}検証ログ蓄積中のため、引用コードはデータ取得後に発行されます。{% endif %}</textarea>
-                        <p class="hmx-copy-status" id="hmx-copy-status-md" aria-live="polite"></p>
                     </div>
+                    <p class="hmx-links">
+                        <a id="hmx-preview-link" href="/embed/heatmap?scope=all&amp;metric=ratio&amp;theme=light" target="_blank" rel="noopener">埋め込みプレビューを別タブで確認（/embed/heatmap）</a>
+                        <a id="hmx-json-link" href="/api/embed/heatmap.json?scope=all" target="_blank" rel="noopener">JSON API（/api/embed/heatmap.json）</a>
+                    </p>
+                    <p class="hmx-note">本ヒートマップは CC BY 4.0 で公開しています。事前の許諾は不要ですが、iframe 直下の出典リンク（https://aiseki-navi.com/stats）は削除せずにご利用ください。サンプル不足の時間枠は推測値を表示せず「—」となります。</p>
                 </div>
-                <p class="hmx-links">
-                    <a id="hmx-preview-link" href="/embed/heatmap?scope=all&amp;metric=ratio&amp;theme=light" target="_blank" rel="noopener">埋め込みプレビューを別タブで確認（/embed/heatmap）</a>
-                    <a id="hmx-json-link" href="/api/embed/heatmap.json?scope=all" target="_blank" rel="noopener">JSON API（/api/embed/heatmap.json）</a>
-                </p>
-                <p class="hmx-note">本ヒートマップは CC BY 4.0 で公開しています。事前の許諾は不要ですが、iframe 直下の出典リンク（https://aiseki-navi.com/stats）は削除せずにご利用ください。サンプル不足の時間枠は推測値を表示せず「—」となります。</p>
-            </div>
+            </details>
         </section>
         <script type="application/json" id="hmx-initial">{{ heatmap_initial | tojson }}</script>
         <script>
@@ -2054,72 +2093,80 @@
         {% endif %}
 
         {% if report and report.timeslot_summary %}
-        <h2>時間帯別・全国平均女性比＆回遊フェーズ分析</h2>
-        <p style="font-size: 0.85rem; color: var(--text-sub); margin: -6px 0 14px;">19時のオープン帯から深夜3時のオールナイト帯まで、時間帯ごとの男女比推移と客層の変化です。</p>
-        <div class="table-scroll-frame">
-            <span class="table-scroll-hint">横にスクロールできます →</span>
-            <div class="stats-table-wrap" tabindex="0" role="region" aria-label="時間帯別平均女性比統計データ表">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>時間帯</th>
-                            <th>フェーズ</th>
-                            <th>平均女性比</th>
-                            <th>データから見える特徴・攻略ポイント</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for ts in report.timeslot_summary %}
-                        <tr>
-                            <td style="font-weight: 700; color: var(--accent-text); white-space: nowrap;">{{ ts.slot }}</td>
-                            <td style="font-weight: 600; color: var(--text-main); white-space: nowrap;">{{ ts.title }}</td>
-                            {% if ts.avg_wpct is number %}
-                            <td style="font-weight: 700; color: var(--women);">{{ ts.avg_wpct }}%</td>
-                            {% else %}
-                            <td style="color: var(--text-sub); font-size: 0.82rem;">検証ログ蓄積中</td>
-                            {% endif %}
-                            <td style="color: var(--text-sub); font-size: 0.82rem;">{{ ts.description }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <details class="stats-fold-details">
+            <summary>時間帯別・全国平均女性比＆回遊フェーズ分析</summary>
+            <div class="stats-fold-body">
+                <p style="font-size: 0.85rem; color: var(--text-sub); margin: 4px 0 12px;">19時のオープン帯から深夜3時のオールナイト帯まで、時間帯ごとの男女比推移と客層の変化です。</p>
+                <div class="table-scroll-frame">
+                    <span class="table-scroll-hint">横にスクロールできます →</span>
+                    <div class="stats-table-wrap" tabindex="0" role="region" aria-label="時間帯別平均女性比統計データ表">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>時間帯</th>
+                                    <th>フェーズ</th>
+                                    <th>平均女性比</th>
+                                    <th>データから見える特徴・攻略ポイント</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ts in report.timeslot_summary %}
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--accent-text); white-space: nowrap;">{{ ts.slot }}</td>
+                                    <td style="font-weight: 600; color: var(--text-main); white-space: nowrap;">{{ ts.title }}</td>
+                                    {% if ts.avg_wpct is number %}
+                                    <td style="font-weight: 700; color: var(--women);">{{ ts.avg_wpct }}%</td>
+                                    {% else %}
+                                    <td style="color: var(--text-sub); font-size: 0.82rem;">検証ログ蓄積中</td>
+                                    {% endif %}
+                                    <td style="color: var(--text-sub); font-size: 0.82rem;">{{ ts.description }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-        </div>
+        </details>
         {% endif %}
 
         {% if report and report.anaba_stores %}
-        <h2>週間「高女子率・穴場ラウンジ」ランキング TOP10</h2>
-        <p style="font-size: 0.85rem; color: var(--text-sub); margin: -6px 0 14px;">十分な母数が集まっている店舗（女性ピーク平均15名以上）の中で、女性比率が高く男性が待ち時間を抑えて相席しやすい上位10店舗です。</p>
-        <div class="table-scroll-frame">
-            <span class="table-scroll-hint">横にスクロールできます →</span>
-            <div class="stats-table-wrap" tabindex="0" role="region" aria-label="週間高女子率穴場ラウンジTOP10統計データ表">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>穴場順位</th>
-                            <th>店舗名</th>
-                            <th>週間平均女性比</th>
-                            <th>女性ピーク平均</th>
-                            <th>男性ピーク平均</th>
-                            <th>最頻ピーク時間</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for s in report.anaba_stores %}
-                        {% set st_slug = s.name | store_linkable_slug %}
-                        <tr>
-                            <td style="font-weight: 700; color: var(--accent-text);">#{{ loop.index }}</td>
-                            <td style="font-weight: 600; color: var(--text-main);">{% if st_slug %}<a href="/store/{{ st_slug }}" style="color: var(--text-main); text-decoration: none;">{{ s.name | seo_store_name }}</a>{% else %}{{ s.name | seo_store_name }}{% endif %}</td>
-                            <td style="color: var(--accent-text); font-weight: 700;">{{ s.avg_wpct }}%</td>
-                            <td class="w-num">{{ s.avg_women }}名</td>
-                            <td class="m-num">{{ s.avg_men }}名</td>
-                            <td style="color: var(--text-sub); font-weight: 600;">{{ s.peak_hour }}頃</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <details class="stats-fold-details">
+            <summary>週間「高女子率・穴場ラウンジ」ランキング TOP10</summary>
+            <div class="stats-fold-body">
+                <p style="font-size: 0.85rem; color: var(--text-sub); margin: 4px 0 12px;">十分な母数が集まっている店舗（女性ピーク平均15名以上）の中で、女性比率が高く男性が待ち時間を抑えて相席しやすい上位10店舗です。</p>
+                <div class="table-scroll-frame">
+                    <span class="table-scroll-hint">横にスクロールできます →</span>
+                    <div class="stats-table-wrap" tabindex="0" role="region" aria-label="週間高女子率穴場ラウンジTOP10統計データ表">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>穴場順位</th>
+                                    <th>店舗名</th>
+                                    <th>週間平均女性比</th>
+                                    <th>女性ピーク平均</th>
+                                    <th>男性ピーク平均</th>
+                                    <th>最頻ピーク時間</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in report.anaba_stores %}
+                                {% set st_slug = s.name | store_linkable_slug %}
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--accent-text);">#{{ loop.index }}</td>
+                                    <td style="font-weight: 600; color: var(--text-main);">{% if st_slug %}<a href="/store/{{ st_slug }}" style="color: var(--text-main); text-decoration: none;">{{ s.name | seo_store_name }}</a>{% else %}{{ s.name | seo_store_name }}{% endif %}</td>
+                                    <td style="color: var(--accent-text); font-weight: 700;">{{ s.avg_wpct }}%</td>
+                                    <td class="w-num">{{ s.avg_women }}名</td>
+                                    <td class="m-num">{{ s.avg_men }}名</td>
+                                    <td style="color: var(--text-sub); font-weight: 600;">{{ s.peak_hour }}頃</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-        </div>
+        </details>
         {% endif %}
 
         {% if report and report.by_brand %}
@@ -2277,10 +2324,13 @@
             </div>
 
             <!-- JIS全10店舗リアルタイム詳細テーブル -->
-            <div class="table-scroll-frame">
-                <span class="table-scroll-hint">横にスクロールできます →</span>
-                <div class="jis-stats-table-wrap" tabindex="0" role="region" aria-label="JIS公式POS実測データ表">
-                    <table class="jis-stats-table">
+            <details class="stats-fold-details" style="margin-top: 12px;">
+                <summary>JIS（ジス）全10店舗のPOS実測詳細テーブル</summary>
+                <div class="stats-fold-body">
+                    <div class="table-scroll-frame">
+                        <span class="table-scroll-hint">横にスクロールできます →</span>
+                        <div class="jis-stats-table-wrap" tabindex="0" role="region" aria-label="JIS公式POS実測データ表">
+                            <table class="jis-stats-table">
                         <thead>
                             <tr>
                                 <th scope="col" style="min-width: 140px;">店舗名</th>
@@ -2358,75 +2408,85 @@
                     </table>
                 </div>
             </div>
+                </div>
+            </details>
         </section>
 
         {% if report and report.stores %}
-        <h2>週間ピーク女性人数ランキング TOP30（過去7日間）</h2>
-        <p style="font-size: 0.85rem; color: var(--text-sub); margin: -6px 0 14px;">各店舗の1日あたり最高来店数の7日間平均と、週間最大女性人数・最も盛り上がる時間帯の一覧です。</p>
-        <div class="table-scroll-frame">
-            <span class="table-scroll-hint">横にスクロールできます →</span>
-            <div class="stats-table-wrap" tabindex="0" role="region" aria-label="週間ピーク女性人数ランキングTOP30統計データ表">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>順位</th>
-                            <th>店舗名</th>
-                            <th>女性ピーク平均</th>
-                            <th>男性ピーク平均</th>
-                            <th>週間最大女性数</th>
-                            <th>最頻ピーク時間</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for s in report.stores[:30] %}
-                        {% set st_slug = s.name | store_linkable_slug %}
-                        <tr>
-                            <td style="font-weight: 700; color: var(--text-sub);">#{{ loop.index }}</td>
-                            <td style="font-weight: 600; color: var(--text-main);">{% if st_slug %}<a href="/store/{{ st_slug }}" style="color: var(--text-main); text-decoration: none;">{{ s.name | seo_store_name }}</a>{% else %}{{ s.name | seo_store_name }}{% endif %}</td>
-                            <td class="w-num">{{ s.avg_women }}名</td>
-                            <td class="m-num">{{ s.avg_men }}名</td>
-                            <td style="color: var(--accent-text); font-weight: 700;">最大 {{ s.max_women }}名</td>
-                            <td style="color: var(--text-sub); font-weight: 600;">{{ s.peak_hour }}頃</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <details class="stats-fold-details">
+            <summary>週間ピーク女性人数ランキング TOP30（過去7日間）</summary>
+            <div class="stats-fold-body">
+                <p style="font-size: 0.85rem; color: var(--text-sub); margin: 4px 0 12px;">各店舗の1日あたり最高来店数の7日間平均と、週間最大女性人数・最も盛り上がる時間帯の一覧です。</p>
+                <div class="table-scroll-frame">
+                    <span class="table-scroll-hint">横にスクロールできます →</span>
+                    <div class="stats-table-wrap" tabindex="0" role="region" aria-label="週間ピーク女性人数ランキングTOP30統計データ表">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>順位</th>
+                                    <th>店舗名</th>
+                                    <th>女性ピーク平均</th>
+                                    <th>男性ピーク平均</th>
+                                    <th>週間最大女性数</th>
+                                    <th>最頻ピーク時間</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in report.stores[:30] %}
+                                {% set st_slug = s.name | store_linkable_slug %}
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--text-sub);">#{{ loop.index }}</td>
+                                    <td style="font-weight: 600; color: var(--text-main);">{% if st_slug %}<a href="/store/{{ st_slug }}" style="color: var(--text-main); text-decoration: none;">{{ s.name | seo_store_name }}</a>{% else %}{{ s.name | seo_store_name }}{% endif %}</td>
+                                    <td class="w-num">{{ s.avg_women }}名</td>
+                                    <td class="m-num">{{ s.avg_men }}名</td>
+                                    <td style="color: var(--accent-text); font-weight: 700;">最大 {{ s.max_women }}名</td>
+                                    <td style="color: var(--text-sub); font-weight: 600;">{{ s.peak_hour }}頃</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-        </div>
+        </details>
         {% endif %}
 
         {% if live_stores %}
-        <h2>現在のリアルタイム上位20店舗（{{ last_updated }} 時点）</h2>
-        <div class="table-scroll-frame">
-            <span class="table-scroll-hint">横にスクロールできます →</span>
-            <div class="stats-table-wrap" tabindex="0" role="region" aria-label="現在のリアルタイム上位20店舗統計データ表">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>現在順位</th>
-                            <th>店舗名</th>
-                            <th>現在の女性人数</th>
-                            <th>現在の男性人数</th>
-                            <th>女性比率</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for s in live_stores[:20] %}
-                        {% set tot = s.women + s.men %}
-                        {% set pct = ((s.women / tot) * 100)|round|int if tot > 0 else 0 %}
-                        {% set st_slug = s.name | store_linkable_slug %}
-                        <tr>
-                            <td style="font-weight: 700; color: var(--text-sub);">#{{ loop.index }}</td>
-                            <td style="font-weight: 600; color: var(--text-main);">{% if st_slug %}<a href="/store/{{ st_slug }}" style="color: var(--text-main); text-decoration: none;">{{ s.name | seo_store_name }}</a>{% else %}{{ s.name | seo_store_name }}{% endif %}</td>
-                            <td class="w-num">{{ s.women }}名</td>
-                            <td class="m-num">{{ s.men }}名</td>
-                            <td style="color: var(--accent-text); font-weight: 600;">{{ pct }}%</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <details class="stats-fold-details">
+            <summary>現在のリアルタイム上位20店舗（{{ last_updated }} 時点）</summary>
+            <div class="stats-fold-body">
+                <div class="table-scroll-frame">
+                    <span class="table-scroll-hint">横にスクロールできます →</span>
+                    <div class="stats-table-wrap" tabindex="0" role="region" aria-label="現在のリアルタイム上位20店舗統計データ表">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>現在順位</th>
+                                    <th>店舗名</th>
+                                    <th>現在の女性人数</th>
+                                    <th>現在の男性人数</th>
+                                    <th>女性比率</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in live_stores[:20] %}
+                                {% set tot = s.women + s.men %}
+                                {% set pct = ((s.women / tot) * 100)|round|int if tot > 0 else 0 %}
+                                {% set st_slug = s.name | store_linkable_slug %}
+                                <tr>
+                                    <td style="font-weight: 700; color: var(--text-sub);">#{{ loop.index }}</td>
+                                    <td style="font-weight: 600; color: var(--text-main);">{% if st_slug %}<a href="/store/{{ st_slug }}" style="color: var(--text-main); text-decoration: none;">{{ s.name | seo_store_name }}</a>{% else %}{{ s.name | seo_store_name }}{% endif %}</td>
+                                    <td class="w-num">{{ s.women }}名</td>
+                                    <td class="m-num">{{ s.men }}名</td>
+                                    <td style="color: var(--accent-text); font-weight: 600;">{{ pct }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-        </div>
+        </details>
         {% endif %}
 
         {% if forecast_accuracy %}
@@ -2469,8 +2529,13 @@
                 </div>
             </div>
 
+            {% if forecast_accuracy.recent_resolved or forecast_accuracy.by_hour or forecast_accuracy.by_store %}
+            <details class="stats-fold-details" style="margin-top: 14px;">
+                <summary>60分後予測の実測照合タイムライン・時間帯別・店舗別内訳</summary>
+                <div class="stats-fold-body">
+            {% endif %}
             {% if forecast_accuracy.recent_resolved %}
-            <h3 style="font-size: 0.96rem; margin: 18px 0 10px; color: var(--text-main);">直近の「60分前予測 vs 実際の結果」答え合わせタイムライン</h3>
+            <h3 style="font-size: 0.96rem; margin: 10px 0 10px; color: var(--text-main);">直近の「60分前予測 vs 実際の結果」答え合わせタイムライン</h3>
             <div class="table-scroll-frame">
                 <span class="table-scroll-hint">横にスクロールできます →</span>
                 <div class="stats-table-wrap" tabindex="0" role="region" aria-label="60分前予測と実際の結果タイムライン統計データ表">
@@ -2580,6 +2645,10 @@
                     </table>
                 </div>
             </div>
+            {% endif %}
+            {% if forecast_accuracy.recent_resolved or forecast_accuracy.by_hour or forecast_accuracy.by_store %}
+                </div>
+            </details>
             {% endif %}
         </section>
         {% endif %}

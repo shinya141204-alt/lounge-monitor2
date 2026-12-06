@@ -341,8 +341,76 @@
         }, { passive: true });
     }
 
+    var AREA_TO_CITY_MAP = {
+        'shinjuku': ['shinjuku', 'City:shinjuku'],
+        'shibuya': ['shibuya', 'City:shibuya'],
+        'umeda': ['umeda', 'City:umeda'],
+        'osaka-kita': ['umeda', 'City:umeda'],
+        'namba': ['namba', 'City:namba'],
+        'namba_kansai': ['namba', 'City:namba'],
+        'osaka-minami': ['namba', 'City:namba'],
+        'nagoya': ['nagoya', 'City:nagoya'],
+        'fukuoka': ['fukuoka', 'City:fukuoka'],
+        'ueno': ['ueno', 'Kanto'],
+        'ueno_east': ['ueno', 'Kanto'],
+        'ueno-east': ['ueno', 'Kanto'],
+        'yokohama': ['yokohama', 'Kanto'],
+        'yokohama_omiya': ['yokohama', 'Kanto'],
+        'omiya-yokohama': ['yokohama', 'Kanto'],
+        'hiroshima': ['hiroshima', 'Chugoku'],
+        'hiroshima_okayama': ['hiroshima', 'Chugoku'],
+        'hiroshima-okayama': ['hiroshima', 'Chugoku'],
+        'sapporo': ['sapporo', 'Hokkaido'],
+        'sapporo_sendai': ['sapporo', 'Hokkaido'],
+        'sapporo-regional': ['sapporo', 'Hokkaido']
+    };
+
+    function syncCityFromCurrentPage() {
+        if (IS_STAFF_VIEW) return;
+        try {
+            var p = window.location.pathname || '/';
+            var qs = new URLSearchParams(window.location.search || '');
+            var qArea = (qs.get('area') || '').toLowerCase();
+            if (!qArea && p.indexOf('/area/') === 0) {
+                qArea = p.slice(6).split('/')[0].toLowerCase();
+            }
+            if (!qArea && p.indexOf('/store/') === 0) {
+                var bc = document.querySelector('.breadcrumb a[href^="/area/"]');
+                if (bc) {
+                    var bh = bc.getAttribute('href') || '';
+                    qArea = bh.replace('/area/', '').split('?')[0].toLowerCase();
+                }
+            }
+            if (qArea && AREA_TO_CITY_MAP[qArea]) {
+                var pair = AREA_TO_CITY_MAP[qArea];
+                localStorage.setItem('aiseki_active_city', pair[0]);
+                var curSaved = localStorage.getItem('aiseki_selected_region');
+                if (!curSaved || curSaved === 'All' || (p === '/concierge' || p === '/price-comparison')) {
+                    localStorage.setItem('aiseki_selected_region', pair[1]);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function propagateSavedCityToAnchor(a) {
+        if (!a || IS_STAFF_VIEW) return;
+        var rawHref = a.getAttribute('href');
+        if (!rawHref || rawHref.charAt(0) !== '/' || rawHref.indexOf('//') === 0) return;
+        try {
+            var activeCity = localStorage.getItem('aiseki_active_city');
+            if (!activeCity) return;
+            var u = new URL(a.href, window.location.origin);
+            if (u.origin !== window.location.origin) return;
+            if ((u.pathname === '/concierge' || u.pathname === '/price-comparison') && !u.searchParams.has('area')) {
+                u.searchParams.set('area', activeCity);
+                a.href = u.pathname + u.search + u.hash;
+            }
+        } catch (e) {}
+    }
+
     function onDomReady() {
         initEditorialReadingProgress();
+        syncCityFromCurrentPage();
         try { initTableScrollAffordance(); } catch (e) {}
     }
 
@@ -410,6 +478,7 @@
     document.addEventListener('click', function(e) {
         var clickedA = e.target && e.target.closest ? e.target.closest('a[href]') : null;
         if (clickedA) {
+            propagateSavedCityToAnchor(clickedA);
             propagateStaffTestToAnchor(clickedA);
         }
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -500,7 +569,7 @@
                 } catch (e) {}
             } else if (!window.__swRegistered) {
                 window.__swRegistered = true;
-                navigator.serviceWorker.register('/sw.js?v=132', { updateViaCache: 'none' }).then(function(reg) {
+                navigator.serviceWorker.register('/sw.js?v=133', { updateViaCache: 'none' }).then(function(reg) {
                     // Throttle explicit SW update checks to once per 10 minutes per tab session
                     try {
                         var KEY = 'aiseki_sw_update_at';

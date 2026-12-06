@@ -1679,6 +1679,10 @@ def _jinja_brand_ja(val):
 
 
 _BADGE_EMOJI_PREFIX_RE = re.compile(r'^[\U0001F300-\U0001FAFF\u2600-\u27BF\u2197\u2198\uFE0E\uFE0F\s]+')
+@app.template_filter('phrase_wbr')
+def _jinja_phrase_wbr(val):
+    import ssr_payload
+    return ssr_payload.phrase_wbr(val)
 
 @app.template_filter('clean_badge')
 def _jinja_clean_badge(val):

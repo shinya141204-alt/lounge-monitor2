@@ -93,7 +93,7 @@
     <meta name="color-scheme" content="dark light">
     <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
-    <link rel="stylesheet" href="/static/portal.css?v=22">
+    <link rel="stylesheet" href="/static/portal.css?v=23">
     <style>
         /* 案2（TableCheck・VACAN型）正準ニュートラル・トーナル階層 ＋ 女性向け最小アクセント */
         :root,
@@ -187,8 +187,8 @@
             border: none;
             border-bottom: 1px solid var(--border-subtle);
             border-radius: 0;
-            padding: 6px 0 24px;
-            margin: 12px 0 26px;
+            padding: 2px 0 14px;
+            margin: 6px 0 16px;
         }
         .hero-kicker {
             display: inline-flex;
@@ -197,23 +197,26 @@
             background: var(--rose-soft);
             color: var(--rose-strong);
             border: 1px solid var(--rose-border);
-            padding: 4px 11px;
+            padding: 3px 10px;
             border-radius: 8px;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.03em;
-            margin-bottom: 12px;
+            margin-bottom: 8px;
         }
         .hero-box h1 {
-            font-size: 1.46rem;
-            line-height: 1.4;
+            font-size: 1.32rem;
+            line-height: 1.38;
             letter-spacing: -0.02em;
-            margin: 0 0 12px;
+            margin: 0 0 8px;
             color: var(--heading-color);
+            line-break: strict;
+            overflow-wrap: break-word;
         }
         .hero-box p {
-            margin: 0 0 16px;
-            font-size: 0.92rem;
+            margin: 0 0 12px;
+            font-size: 0.85rem;
+            line-height: 1.62;
             color: var(--text-body);
         }
         .hero-cta-row {
@@ -533,7 +536,7 @@
             margin: 0;
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=62">
+    <link rel="stylesheet" href="/static/calm.css?v=63">
     <script>try{var _mw=localStorage.getItem('aiseki_women_manual_theme'),_gv=localStorage.getItem('olg_view_theme');if(!window.__aisekiWomenForceDark&&_mw!=='default'&&_mw!=='list'&&!(_mw===null&&_gv==='default'))document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <style>
         /* Post-calm.css Plan 2 Canonical Neutralization */
@@ -657,14 +660,13 @@
         <main>
         <section class="hero-box">
             <span class="hero-kicker">FOR WOMEN · ZERO-WAIT LIVE GUIDE</span>
-            <h1>「せっかく髪もメイクも整えたのに受付で30分待ち…」を防ぐ、女子のための相席ラウンジ実践ガイド</h1>
+            <h1>受付で待たされない、<span class="u-nowrap">女子のための</span><wbr>相席ラウンジ実践ガイド</h1>
             <p>
-                女性はチャージもドリンクも無料——だからこそ、何も見ずに一番有名な店舗へ直行すると<strong>「女子組ばかり重なって受付30分待ち」「やっと通されたのに会話のテンポが合わない」</strong>という夜が起きます。<br>
-                全国63店舗の男女人数データから見えてきた<strong>『待ち時間ゼロで奥のソファ席へ通されやすいお店の見分け方』</strong>と<strong>『角を立てずに席替え・退店する大人の一言』</strong>をまとめました。
+                全国63店舗の男女人数から<strong>「すぐ奥のソファ席へ通されやすい男性先行店」</strong>と<strong>「角を立てずに席替え・退店する一言」</strong>をまとめました。
             </p>
             <div class="hero-cta-row">
-                <a href="/?mode=women" class="btn-rose">「女性目線（待ち0・特典順）」で全店を見る →</a>
-                <a href="#change-seat-manual" class="btn-outline">席替え・スマート退店フレーズを見る ↓</a>
+                <a href="/?mode=women" class="btn-rose">女子すぐ入れる順で全店を見る ›</a>
+                <a href="#change-seat-manual" class="btn-outline">席替え・退店フレーズを見る ›</a>
             </div>
         </section>
 
@@ -697,39 +699,12 @@
                 {% endfor %}
             </div>
 
-            <div style="margin-top:14px;text-align:right;">
-                <a href="/?mode=women" style="color:var(--rose);font-size:0.84rem;font-weight:700;text-decoration:none;">
-                    ▶ 自分のいる街（新宿・渋谷・梅田・栄・福岡ほか）に絞って全店見る →
+            <div style="margin-top:12px;text-align:right;">
+                <a href="/?mode=women" style="color:var(--rose);font-size:0.84rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;min-height:38px;">
+                    自分のいる街（新宿・渋谷・梅田・栄・福岡ほか）に絞って全店見る ›
                 </a>
             </div>
         </section>
-
-        {% if top_pr_cards and not is_staff and not session.get('is_staff') %}
-        <aside class="ladies-pr-section" aria-label="お出かけ前後のカフェ予約・美容ケア案内" style="margin: 18px 0 26px; padding: 18px 20px;">
-            <div class="ladies-pr-head" style="justify-content: space-between; flex-wrap: wrap;">
-                <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="pr-kicker">PR</span>
-                    <strong style="font-size:0.9rem;color:var(--rose-strong);">お出かけ前後の0次会カフェ＆近距離ライト対策メモ</strong>
-                </div>
-                <a href="#clinic" style="font-size:0.78rem;color:var(--text-sub);text-decoration:underline;text-underline-offset:3px;">1対1デート・美容医療一覧を見る ↓</a>
-            </div>
-            <div class="ladies-pr-grid" style="margin-top:10px;">
-                {% for qc in top_pr_cards %}
-                <div class="ladies-pr-card" data-aff-slot="{{ qc.canonical_slot_id or qc.slot_id or '' }}">
-                    <div>
-                        <span class="pick-badge good">{{ qc.badge }}</span>
-                        <h3>{{ qc.title }}</h3>
-                        <p>{{ qc.desc }}</p>
-                    </div>
-                    <a href="{{ qc.href }}" target="_blank" rel="nofollow sponsored noopener" class="ladies-pr-link">{{ qc.cta_label }}</a>
-                    {% if qc.tracking_pixel %}
-                    <img border="0" width="1" height="1" src="{{ qc.tracking_pixel }}" alt="" style="display:none;">
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
-        </aside>
-        {% endif %}
 
         <h2 class="sec-h2">1. なぜ「女子に一番人気の店」へ直行すると損をするのか？</h2>
         <p>

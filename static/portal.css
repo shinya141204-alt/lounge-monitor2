@@ -1697,8 +1697,22 @@ body:not(.staff-mode) h2,
 body:not(.staff-mode) .page-title,
 body:not(.staff-mode) .store-hero-title {
     text-wrap: balance;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
+    line-break: strict;
+    overflow-wrap: break-word;
+}
+
+.u-nowrap {
+    white-space: nowrap;
+}
+
+.apple-spec-store-title a,
+.official-ext-link,
+.portal-area-all-link,
+.editorial-inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
 }
 
 .sr-only {

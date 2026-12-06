@@ -9,15 +9,36 @@
             'All', 'City:shinjuku', 'City:shibuya', 'City:umeda', 'City:namba', 'City:nagoya', 'City:fukuoka',
             'Kanto', 'Kinki', 'Chubu', 'Kyushu', 'Hokkaido', 'Tohoku', 'Chugoku', 'Shikoku', 'Korea'
         ]);
-        let currentFilter = 'All';
-        if (!IS_STAFF) {
+        const REGION_TO_ACTIVE_CITY = {
+            'City:shinjuku': 'shinjuku',
+            'City:shibuya': 'shibuya',
+            'City:umeda': 'umeda',
+            'City:namba': 'namba',
+            'City:nagoya': 'nagoya',
+            'City:fukuoka': 'fukuoka',
+            'Hokkaido': 'sapporo',
+            'Tohoku': 'sapporo',
+            'Chugoku': 'hiroshima',
+            'Korea': 'seoul'
+        };
+        function syncActiveCityFromRegion(regKey) {
+            if (IS_STAFF) return;
             try {
-                const savedReg = localStorage.getItem('aiseki_selected_region') || 'All';
-                if (VALID_SAVED_REGIONS.has(savedReg)) {
-                    currentFilter = savedReg;
+                if (regKey === 'All') {
+                    localStorage.removeItem('aiseki_active_city');
+                } else if (REGION_TO_ACTIVE_CITY[regKey]) {
+                    localStorage.setItem('aiseki_active_city', REGION_TO_ACTIVE_CITY[regKey]);
                 }
             } catch (e) {}
         }
+        let currentFilter = 'All';
+        try {
+            const regStorageKey = IS_STAFF ? 'aiseki_staff_region' : 'aiseki_selected_region';
+            const savedReg = localStorage.getItem(regStorageKey) || 'All';
+            if (VALID_SAVED_REGIONS.has(savedReg)) {
+                currentFilter = savedReg;
+            }
+        } catch (e) {}
         let currentSearch = '';
         let currentSort = 'women';
         let currentAudience = 'men';
@@ -28,25 +49,13 @@
                 const qMode = (params.get('mode') || '').toLowerCase();
                 const savedAud = localStorage.getItem('aiseki_audience_mode') || 'men';
                 if (qMode === 'women' || qMode === 'ladies') {
-                    if (savedAud !== 'women' && !localStorage.getItem('aiseki_men_prev_theme')) {
-                        const prevTh = localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default');
-                        localStorage.setItem('aiseki_men_prev_theme', prevTh);
-                    }
                     currentAudience = 'women';
                     localStorage.setItem('aiseki_audience_mode', 'women');
-                    if (!localStorage.getItem('aiseki_women_manual_theme')) {
-                        localStorage.setItem('olg_view_theme', 'light');
-                        localStorage.setItem('olg_compact_view', 'false');
-                    }
                 } else if (qMode === 'men') {
                     currentAudience = 'men';
                     localStorage.setItem('aiseki_audience_mode', 'men');
                 } else if (savedAud === 'women') {
                     currentAudience = 'women';
-                    if (!localStorage.getItem('aiseki_women_manual_theme')) {
-                        localStorage.setItem('olg_view_theme', 'light');
-                        localStorage.setItem('olg_compact_view', 'false');
-                    }
                 }
             } catch (e) {}
         })();
@@ -795,7 +804,6 @@
             }
         }
 
-        // Apply staff events state immediately on load
         if (IS_STAFF) {
             applyStaffEventsState();
             document.addEventListener('DOMContentLoaded', applyStaffEventsState);
@@ -806,11 +814,16 @@
             list: 'リストモード（1行表示）',
             light: 'ライトモード（昼・白背景）'
         };
-        let currentTheme = 'default';
+        let currentScheme = 'dark';
+        let currentDensity = 'card';
         try {
-            currentTheme = localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default');
+            const savedSc = localStorage.getItem('aiseki_color_scheme');
+            const savedDn = localStorage.getItem('aiseki_view_density');
+            const legacyTheme = localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default');
+            currentScheme = savedSc ? (savedSc === 'light' ? 'light' : 'dark') : (legacyTheme === 'light' ? 'light' : 'dark');
+            currentDensity = savedDn ? (savedDn === 'list' ? 'list' : 'card') : ((legacyTheme === 'list' || localStorage.getItem('olg_compact_view') === 'true') ? 'list' : 'card');
         } catch (e) {}
-        if (!THEME_ORDER.includes(currentTheme)) currentTheme = 'default';
+        let currentTheme = currentDensity === 'list' ? 'list' : (currentScheme === 'light' ? 'light' : 'default');
         let pinnedStores = [];
         try {
             const rawPinned = localStorage.getItem('olg_pinned_stores');
@@ -820,54 +833,123 @@
             pinnedStores = [];
         }
 
-        function applyThemeClasses(themeName) {
-            document.body.classList.remove('compact-mode', 'theme-list', 'theme-flat', 'theme-light');
-            if (themeName === 'list') {
-                document.body.classList.add('compact-mode', 'theme-list');
-            } else if (themeName === 'light') {
-                document.body.classList.add('theme-light');
-            }
-            // ルート要素にも同期し、color-scheme（ネイティブスクロールバー・フォーム部品）を即時追従させる
-            document.documentElement.classList.toggle('theme-light', themeName === 'light');
+        function applyThemeClasses() {
+            const isLight = currentScheme === 'light';
+            const isList = currentDensity === 'list';
+            currentTheme = isList ? 'list' : (isLight ? 'light' : 'default');
+            document.body.classList.remove('theme-flat');
+            document.body.classList.toggle('theme-light', isLight);
+            document.body.classList.toggle('compact-mode', isList);
+            document.body.classList.toggle('theme-list', isList);
+            document.documentElement.classList.toggle('theme-light', isLight);
+            document.documentElement.setAttribute('data-scheme', isLight ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-density', isList ? 'list' : 'card');
             document.querySelectorAll('.theme-pill-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.theme === themeName);
+                const bt = btn.dataset.theme;
+                const active = (bt === 'list' && isList) || (bt === 'light' && isLight && !isList) || (bt === 'default' && !isLight && !isList);
+                btn.classList.toggle('active', active);
             });
             const quickLbl = document.getElementById('quick-daylight-label');
             if (quickLbl) {
-                quickLbl.textContent = themeName === 'light' ? 'ダーク' : 'ライト';
+                quickLbl.textContent = isLight ? 'ダーク' : 'ライト';
             }
             const compactBtn = document.getElementById('compact-btn');
             const compactLbl = document.getElementById('compact-btn-label');
             if (compactBtn) {
-                compactBtn.classList.toggle('active', themeName === 'list');
+                compactBtn.classList.toggle('active', isList);
             }
             if (compactLbl) {
-                compactLbl.textContent = themeName === 'list' ? 'カード' : 'リスト';
+                compactLbl.textContent = isList ? 'カード' : 'リスト';
             }
             const metaTheme = document.getElementById('meta-theme-color');
             if (metaTheme) {
-                metaTheme.setAttribute('content', themeName === 'light' ? '#f6f6f7' : '#111113');
+                metaTheme.setAttribute('content', isLight ? '#f6f6f7' : '#111113');
             }
         }
 
-        // Apply saved theme immediately on load
-        applyThemeClasses(currentTheme);
+        // Apply saved scheme & density immediately on load
+        let staffPinFocus = false;
+        let _staffPrevDensityBeforeWatch = null;
+        if (IS_STAFF) {
+            try {
+                staffPinFocus = localStorage.getItem('aiseki_staff_pin_focus') === '1';
+                if (staffPinFocus) {
+                    _staffPrevDensityBeforeWatch = currentDensity;
+                    currentDensity = 'list';
+                }
+            } catch (e) {
+                staffPinFocus = false;
+            }
+        }
+        applyThemeClasses();
+
+        function syncStaffPinFocusState() {
+            if (!IS_STAFF) return;
+            const hasPins = Array.isArray(pinnedStores) && pinnedStores.length > 0;
+            document.body.classList.toggle('staff-watch-compact', staffPinFocus);
+            document.body.classList.toggle('has-staff-pins', staffPinFocus && hasPins);
+            const btn = document.getElementById('staff-pin-focus-btn');
+            const lbl = document.getElementById('staff-pin-focus-label');
+            const hint = document.getElementById('staff-watch-hint');
+            if (btn) btn.classList.toggle('active', staffPinFocus);
+            if (lbl) {
+                lbl.textContent = staffPinFocus
+                    ? (hasPins ? `1画面競合ウォッチ: ON（固定${pinnedStores.length}店）` : '1画面競合ウォッチ: ON（1行スリム）')
+                    : '1画面競合ウォッチ: OFF';
+            }
+            if (hint) {
+                hint.classList.toggle('hidden', !(staffPinFocus && !hasPins));
+            }
+        }
+
+        function toggleStaffPinFocus() {
+            if (!IS_STAFF) return;
+            staffPinFocus = !staffPinFocus;
+            try {
+                localStorage.setItem('aiseki_staff_pin_focus', staffPinFocus ? '1' : '0');
+            } catch (e) {}
+            if (staffPinFocus) {
+                _staffPrevDensityBeforeWatch = currentDensity;
+                currentDensity = 'list';
+                applyThemeClasses();
+            } else {
+                currentDensity = _staffPrevDensityBeforeWatch || 'card';
+                _staffPrevDensityBeforeWatch = null;
+                applyThemeClasses();
+            }
+            syncStaffPinFocusState();
+            if (typeof showRefreshToast === 'function') {
+                showRefreshToast(staffPinFocus ? '1画面競合ウォッチをONにしました' : '通常表示に戻しました');
+            }
+        }
+        window.toggleStaffPinFocus = toggleStaffPinFocus;
+
+        if (IS_STAFF) {
+            syncStaffPinFocusState();
+            document.addEventListener('DOMContentLoaded', syncStaffPinFocusState);
+        }
+
+        function persistSchemeAndDensity() {
+            try {
+                localStorage.setItem('aiseki_color_scheme', currentScheme);
+                localStorage.setItem('aiseki_view_density', currentDensity);
+                localStorage.setItem('olg_compact_view', currentDensity === 'list' ? 'true' : 'false');
+                localStorage.setItem('olg_view_theme', currentDensity === 'list' ? 'list' : (currentScheme === 'light' ? 'light' : 'default'));
+            } catch (e) {}
+        }
 
         function setViewTheme(themeName, notify = false) {
-            if (!THEME_ORDER.includes(themeName)) themeName = 'default';
-            currentTheme = themeName;
-            try {
-                localStorage.setItem('olg_view_theme', currentTheme);
-                localStorage.setItem('olg_compact_view', currentTheme === 'list' ? 'true' : 'false');
-                if (!IS_STAFF && notify) {
-                    if (currentAudience === 'women') {
-                        localStorage.setItem('aiseki_women_manual_theme', currentTheme);
-                    } else {
-                        localStorage.setItem('aiseki_men_prev_theme', currentTheme);
-                    }
-                }
-            } catch (e) {}
-            applyThemeClasses(currentTheme);
+            if (themeName === 'list') {
+                currentDensity = 'list';
+            } else if (themeName === 'card') {
+                currentDensity = 'card';
+            } else if (themeName === 'light') {
+                currentScheme = 'light';
+            } else {
+                currentScheme = 'dark';
+            }
+            persistSchemeAndDensity();
+            applyThemeClasses();
             if (typeof refreshActiveChartsTheme === 'function') {
                 refreshActiveChartsTheme();
             }
@@ -875,29 +957,28 @@
                 refreshPcInspectorTheme();
             }
             if (notify && typeof showRefreshToast === 'function') {
-                showRefreshToast(`表示切替: ${THEME_LABELS[currentTheme]}`);
+                showRefreshToast(`表示切替: ${THEME_LABELS[currentTheme] || ''}`);
             }
         }
 
         function toggleDayNightTheme() {
-            const nextTheme = document.body.classList.contains('theme-light') ? 'default' : 'light';
-            setViewTheme(nextTheme, false);
+            currentScheme = (currentScheme === 'light') ? 'dark' : 'light';
+            persistSchemeAndDensity();
+            applyThemeClasses();
+            if (typeof refreshActiveChartsTheme === 'function') {
+                refreshActiveChartsTheme();
+            }
+            if (typeof refreshPcInspectorTheme === 'function') {
+                refreshPcInspectorTheme();
+            }
         }
 
         function toggleCardListView() {
-            const isLightNow = document.body.classList.contains('theme-light');
-            if (currentTheme === 'list') {
-                let restore = 'default';
-                try {
-                    const savedPrev = localStorage.getItem('aiseki_prev_nonlist_theme');
-                    if (savedPrev === 'light' || isLightNow) restore = 'light';
-                } catch (e) {}
-                setViewTheme(restore, false);
-            } else {
-                try {
-                    localStorage.setItem('aiseki_prev_nonlist_theme', isLightNow ? 'light' : 'default');
-                } catch (e) {}
-                setViewTheme('list', false);
+            currentDensity = (currentDensity === 'list') ? 'card' : 'list';
+            persistSchemeAndDensity();
+            applyThemeClasses();
+            if (typeof refreshPcInspectorTheme === 'function') {
+                refreshPcInspectorTheme();
             }
         }
         window.toggleCardListView = toggleCardListView;
@@ -967,6 +1048,7 @@
             try {
                 localStorage.setItem('olg_pinned_stores', JSON.stringify(pinnedStores));
             } catch (e) {}
+            syncStaffPinFocusState();
 
             // Re-render immediately
             if (window.lastData) {
@@ -1137,16 +1219,52 @@
             const voteBonus = (votes.smooth > 0 && votes.smooth >= (votes.waiting || 0)) ? 15 : 0;
             const wpct = Math.round((w / tot) * 100);
             const mpct = 100 - wpct;
-            const evSuffix = hasEv ? ` <span class="micro-sep">｜</span> 特典: ${escapeHtml((evTitle || '店舗限定イベント開催中').slice(0, 26))}` : '';
+            const evSuffix = hasEv ? ` ・ 特典: ${escapeHtml((evTitle || '店舗限定イベント開催中').slice(0, 26))}` : '';
 
-            if (m >= 4 && m >= w) {
+            if (w === 0 && m > 0) {
+                return {
+                    score: 65 + Math.min(20, m * 1.2) + evBonus * 0.5,
+                    badge: '現在女性0名（1組目案内）',
+                    cls: 'ladies-good',
+                    title: `現在男性${m}名のみ・女性の1組目入店になるため近隣店とも比較推奨`,
+                    micro: `現在男性${m}名のみ（女性1組目案内）${evSuffix}`
+                };
+            }
+            if ((tot < 8 && m >= 1) || (w < 3 && m >= 4 && mpct >= 82)) {
+                if (m >= 1 && m < 4 && w <= 6) {
+                    return {
+                        score: 150 + m * 8 + evBonus + voteBonus,
+                        badge: 'ゆったり2軒目向き',
+                        cls: 'ladies-good',
+                        title: '落ち着いた人数帯・友達とカフェ感覚でゆっくり話したい夜向き',
+                        micro: `落ち着いた人数帯・夜カフェ感覚で話しやすい${evSuffix}`
+                    };
+                }
+                return {
+                    score: 135 + Math.min(25, w * 8) + evBonus * 0.6,
+                    badge: '少人数・男性先行',
+                    cls: 'ladies-good',
+                    title: `男性${m}名・女性${w}名（少人数帯）・待ち時間はほぼゼロ`,
+                    micro: `少人数帯（男性${m}名・女性${w}名）${evSuffix}`
+                };
+            }
+            if (w >= 3 && tot >= 8 && m >= 4 && m >= w && mpct <= 85) {
                 const lead = m - w;
                 return {
                     score: 300 + Math.min(45, lead * 2.5) + Math.min(55, m * 1.5) + evBonus + voteBonus,
                     badge: '女子待ち0・即案内圏',
                     cls: 'ladies-vip',
-                    title: `男性${m}名が先行中（男性比${mpct}%）・受付待ちほぼゼロで即案内されやすい状態`,
-                    micro: `男性${m}名先行（男性比${mpct}%）・待ちほぼゼロ圏${evSuffix}`
+                    title: `女性${w}名・男性${m}名が来店中（男性比${mpct}%）・受付待ちほぼゼロで即案内されやすい状態`,
+                    micro: `女性${w}名・男性${m}名（待ちほぼ0分）${evSuffix}`
+                };
+            }
+            if (w >= 3 && tot >= 8 && m >= 4 && mpct > 85) {
+                return {
+                    score: 178 + evBonus * 0.6 + voteBonus * 0.5,
+                    badge: '男性多め・即案内',
+                    cls: 'ladies-good',
+                    title: `男性比率${mpct}%と高め（男性${m}名・女性${w}名）・待ち時間はほぼゼロ`,
+                    micro: `男性多め（男性${m}名・女性${w}名）${evSuffix}`
                 };
             }
             if (m >= 4 && wpct <= 62) {
@@ -1281,13 +1399,14 @@
             if (window.lastData) updateUI(window.lastData);
         }
 
-        // Add filter button listeners (with localStorage persistence + popover auto-close)
+        // Add filter button listeners (with localStorage persistence + cross-page city sync + popover auto-close)
         document.querySelectorAll('.filter-btn[data-region]').forEach(btn => {
             btn.addEventListener('click', () => {
                 currentFilter = btn.dataset.region || 'All';
-                if (!IS_STAFF) {
-                    try { localStorage.setItem('aiseki_selected_region', currentFilter); } catch (e) {}
-                }
+                try {
+                    localStorage.setItem(IS_STAFF ? 'aiseki_staff_region' : 'aiseki_selected_region', currentFilter);
+                } catch (e) {}
+                syncActiveCityFromRegion(currentFilter);
                 syncRegionFilterButtons();
                 const morePop = document.getElementById('more-areas-popover');
                 if (morePop && typeof morePop.hidePopover === 'function') {
@@ -2963,7 +3082,7 @@
                     vLabel = '男性先行中（女性来店待ち）';
                     vOk = false;
                 } else if (hasWaitEst) {
-                    vLabel = '即相席圏（推定待ち0分）';
+                    vLabel = 'すぐ相席目安・待ちほぼ0分';
                     vOk = true;
                 } else {
                     vLabel = ladiesCount >= menCount ? '女性優位・案内目安算出中' : '入店人数を集計中';
@@ -3002,8 +3121,16 @@
                         }
                     } else {
                         const diffWM = ladiesCount - menCount;
-                        sgPfx = '差 ';
-                        sgVal = diffWM > 0 ? `+${diffWM}名` : (diffWM < 0 ? `${diffWM}名` : '±0名');
+                        if (diffWM > 0) {
+                            sgPfx = '女 ';
+                            sgVal = `+${diffWM}名`;
+                        } else if (diffWM < 0) {
+                            sgPfx = '男 ';
+                            sgVal = `+${Math.abs(diffWM)}名`;
+                        } else {
+                            sgPfx = '';
+                            sgVal = '男女同数';
+                        }
                         const hasWaitWarn = (isJisMeasuredGap && jisWaitGrpGap > 0) || (hasWaitEstGap && waitMenMinGap > 0);
                         if (hasWaitWarn) {
                             sgTone = 'is-warn';
@@ -3049,7 +3176,7 @@
                     } else {
                         const sfx = (wp >= 65 && dPt >= -4)
                             ? '（好調持続）'
-                            : (dPt >= 4 ? '（女性上昇傾向）' : (dPt <= -8 ? '（終電・低下注意）' : '（安定）'));
+                            : (dPt >= 4 ? '（女性増加傾向）' : (dPt <= -8 ? (wp >= 55 ? '（女性優位維持）' : '（減少傾向）') : '（安定）'));
                         refs.plan2ForecastEl.textContent = `${pfx}：女性${wp}%${sfx}`;
                     }
                 } else if (store.core_time_short) {
@@ -3882,26 +4009,16 @@
                     : '<strong>集計中</strong>';
                 const subHeadline = isWomenView
                     ? escapeHtml(cleanFcWomen)
-                    : `男余り逆転リスク ${flipRiskTxt}${cleanFcMen ? ' ｜ ' + escapeHtml(cleanFcMen) : ''}`;
+                    : `逆転目安 ${flipRiskTxt}${cleanFcMen ? ' ・ ' + escapeHtml(cleanFcMen) : ''}`;
                 const acc = fc.accuracy || null;
                 let accHtml = '';
                 if (acc && Number(acc.resolved_count || 0) >= 3 && acc.mae_wpct != null && acc.within_10pt_pct != null && Number.isFinite(Number(acc.mae_wpct)) && Number.isFinite(Number(acc.within_10pt_pct))) {
-                    const lat = acc.latest || null;
-                    let latTxt = '';
-                    if (lat && lat.pred_wpct != null && lat.actual_wpct != null && Number.isFinite(Number(lat.pred_wpct)) && Number.isFinite(Number(lat.actual_wpct))) {
-                        const ep = (lat.error_pt != null && Number.isFinite(Number(lat.error_pt))) ? Number(lat.error_pt) : 0;
-                        const epStr = ep > 0 ? `+${ep}pt` : (ep < 0 ? `${ep}pt` : '±0pt');
-                        latTxt = `<br>直近答え合わせ（${escapeHtml(lat.predicted_hm || '')}発）：予測<strong>${Number(lat.pred_wpct)}%</strong> → 60分後実測<strong>${Number(lat.actual_wpct)}%</strong>（ズレ ${escapeHtml(epStr)}）`;
-                    }
-                    accHtml = `<div class="moat-acc-track">当店の予測実績（直近${Number(acc.resolved_count)}回検証）：平均ズレ <strong>±${Number(acc.mae_wpct).toFixed(1)}pt</strong> ｜ ±10pt的中 <strong>${Number(acc.within_10pt_pct).toFixed(0)}%</strong>${latTxt}</div>`;
+                    accHtml = `<div class="moat-acc-track">直近${Number(acc.resolved_count)}回検証：平均ズレ <strong>±${Number(acc.mae_wpct).toFixed(1)}pt</strong> ・ ±10pt的中 <strong>${Number(acc.within_10pt_pct).toFixed(0)}%</strong></div>`;
                 }
-                const showParadoxLink = !IS_STAFF && (fc.alert_code === 'crowd_rush_warn' || fc.alert_code === 'jackpot_hold' || fc.alert_code === 'male_glut_lock');
-                const paradoxLinkHtml = showParadoxLink
-                    ? `<a href="/guide/crowd-rush-paradox" class="moat-modal-link">22時逆転の仕組み ›</a>`
-                    : '';
-                const accLinkHtml = !IS_STAFF
-                    ? `<a href="/stats#forecast-accuracy" class="moat-modal-link">予測検証ログ ›</a>`
-                    : '';
+                const wpNum = Number(fc.pred_60m_wpct);
+                const primaryRatioHtml = isWomenView
+                    ? `男性比 <strong>${100 - wpNum}%</strong> <span class="moat-card-counts">（男${Number(fc.pred_60m_men || 0)} : 女${Number(fc.pred_60m_women || 0)}）</span>`
+                    : `女性比 <strong>${wpNum}%</strong> <span class="moat-card-counts">（女${Number(fc.pred_60m_women || 0)} : 男${Number(fc.pred_60m_men || 0)}）</span>`;
                 fcCardHtml = `
                     <div class="moat-modal-card tone-${fTone}">
                         <div class="moat-card-eyebrow">
@@ -3909,12 +4026,10 @@
                             <span class="moat-delta-chip">${escapeHtml(dLabel)}</span>
                         </div>
                         <div class="moat-card-primary">
-                            女性比 <strong>${Number(fc.pred_60m_wpct)}%</strong>
-                            <span class="moat-card-counts">（女${Number(fc.pred_60m_women || 0)} : 男${Number(fc.pred_60m_men || 0)}）</span>
+                            ${primaryRatioHtml}
                         </div>
                         <div class="moat-card-status">${subHeadline}</div>
                         ${accHtml}
-                        ${(paradoxLinkHtml || accLinkHtml) ? `<div class="moat-inline-links">${paradoxLinkHtml}${accLinkHtml}</div>` : ''}
                     </div>
                 `;
             } else {
@@ -4189,6 +4304,10 @@
         function openArticlesModal() {
             const modal = document.getElementById('articles-modal');
             if (modal) {
+                const lazyTpl = document.getElementById('articles-modal-lazy-tpl');
+                if (lazyTpl && lazyTpl.content) {
+                    lazyTpl.replaceWith(lazyTpl.content);
+                }
                 modal.classList.remove('hidden');
                 document.body.style.overflow = 'hidden';
                 activateModalA11y('articles-modal');
@@ -4555,11 +4674,22 @@
                 }).slice(0, 3);
                 header = `${ts}時点、いま女性比率が高めで入りやすい穴場3店舗✨`;
                 tags = `#相席ナビ #相席ラウンジ #穴場`;
+            } else if (currentAudience === 'women') {
+                list = stores.filter(s => (s.women || 0) >= 3 && (s.men || 0) >= 4).sort((a, b) => {
+                    return evaluateLadiesStoreJs(b).score - evaluateLadiesStoreJs(a).score;
+                }).slice(0, 3);
+                if (list.length === 0) {
+                    list = stores.slice().sort((a, b) => evaluateLadiesStoreJs(b).score - evaluateLadiesStoreJs(a).score).slice(0, 3);
+                }
+                header = `今日ここどう？いま待ち時間なしで入れて男女バランスもいい店舗メモ（${ts}時点・女性無料）`;
+                tags = `#相席ナビ #女子会`;
             } else {
                 list = stores.slice().sort((a, b) => (b.women - a.women) || (b.men - a.men)).slice(0, 3);
-                header = `${ts}時点、いま女性が多く入っている上位3店舗🍻`;
+                header = `${ts}時点、いま女性が多く入っている上位3店舗`;
                 tags = `#相席ナビ #相席ラウンジ`;
             }
+
+            const finalShareUrl = currentAudience === 'women' ? `${shareUrl}?mode=women` : shareUrl;
 
             const lines = [header];
             if (subnote) {
@@ -4590,7 +4720,7 @@
                 lines.push(lineStr);
             });
 
-            lines.push(`\n全国の現在人数・男女比はこちら👇\n${shareUrl}\n${tags}`);
+            lines.push(`\n現在の人数・男女バランスはこちら\n${typeof finalShareUrl !== 'undefined' ? finalShareUrl : shareUrl}\n${tags}`);
             return lines.join('\n');
         }
 
@@ -5083,8 +5213,8 @@
                 <div class="cmi-actions cmi-actions-compact">
                     <a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta">公式サイト ${UI_SVG_ARROW_NE}</a>
                     ${detailSlug
-                        ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link" data-cushion="1">料金・詳細ページ →</a>`
-                        : `<button type="button" class="cmi-secondary-btn">詳細ログを見る</button>`}
+                        ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link" data-cushion="1">料金・詳細ページ ›</a>`
+                        : `<button type="button" class="cmi-secondary-btn">詳細ログを見る ›</button>`}
                 </div>
             `;
 
@@ -5221,12 +5351,12 @@
                 return;
             }
             const priceShort = store.spec_price_short || '';
-            const hrsShort = store.spec_hours_short || store.today_hours_label || '';
-            const ageShort = store.spec_age_short || '';
-            const fText = formatStoreFreshnessJs(store);
+            const hrsShort = store.today_hours_label || store.spec_hours_short || '';
+            const ageShort = (store.spec_age_short && !String(store.spec_age_short).includes('収集中')) ? store.spec_age_short : '';
             const mapHref = safeHttpUrl(store.map_url);
+            const detailSlug = (String(storeName || '').indexOf('ソウル') === -1) ? getStoreSlug(storeName) : '';
 
-            if (!priceShort && !hrsShort && !fText && !mapHref) {
+            if (!priceShort && !hrsShort && !mapHref) {
                 box.classList.add('hidden');
                 box.textContent = '';
                 return;
@@ -5238,7 +5368,7 @@
 
             const priceEl = document.createElement('span');
             priceEl.className = 'mqs-price-text';
-            priceEl.textContent = priceShort || (hrsShort ? `営業 ${hrsShort}` : storeName);
+            priceEl.textContent = priceShort.replace(/｜/g, ' ・ ') || (hrsShort ? `本日 ${hrsShort}` : storeName);
             topRow.appendChild(priceEl);
 
             const actionWrap = document.createElement('div');
@@ -5249,27 +5379,59 @@
                 mapBtn.href = mapHref;
                 mapBtn.target = '_blank';
                 mapBtn.rel = 'noopener noreferrer';
-                mapBtn.textContent = 'Googleマップ ↗';
+                mapBtn.textContent = 'Googleマップ';
                 actionWrap.appendChild(mapBtn);
             }
             const priceBtn = document.createElement('a');
             priceBtn.className = 'mqs-action-pill';
-            priceBtn.href = '/price-comparison';
-            priceBtn.textContent = '料金を見る ›';
+            priceBtn.href = detailSlug ? `/store/${detailSlug}#store-nearby-rivals-section` : '/price-comparison';
+            priceBtn.textContent = '料金・近隣詳細';
             priceBtn.setAttribute('data-cushion', '1');
             actionWrap.appendChild(priceBtn);
             topRow.appendChild(actionWrap);
             box.appendChild(topRow);
 
             const metaItems = [];
-            if (priceShort && hrsShort) metaItems.push(`営業 ${hrsShort}`);
+            if (priceShort && hrsShort) metaItems.push(`本日 ${hrsShort}`);
             if (ageShort) metaItems.push(ageShort);
-            if (fText) metaItems.push(fText);
             if (metaItems.length > 0) {
                 const metaRow = document.createElement('div');
-                metaRow.className = 'mqs-meta-row';
-                metaRow.textContent = metaItems.join(' ｜ ');
+                metaRow.className = 'mqs-meta-row mqs-meta-chips';
+                metaItems.forEach(txt => {
+                    const chip = document.createElement('span');
+                    chip.className = 'mqs-meta-chip';
+                    chip.textContent = txt;
+                    metaRow.appendChild(chip);
+                });
                 box.appendChild(metaRow);
+            }
+
+            // Same-area nearby rival stores quick-hop strip right inside bottom sheet
+            const curArea = (detectBrandInfo(store).areaLabel || '');
+            if (curArea) {
+                const rivals = list.filter(s => s && s.name !== storeName && (detectBrandInfo(s).areaLabel || '') === curArea && ((s.women || 0) + (s.men || 0) > 0))
+                    .sort((a, b) => currentAudience === 'women'
+                        ? (evaluateLadiesStoreJs(b).score - evaluateLadiesStoreJs(a).score)
+                        : ((b.women || 0) - (a.women || 0)))
+                    .slice(0, 3);
+                if (rivals.length > 0) {
+                    const hopWrap = document.createElement('div');
+                    hopWrap.className = 'mqs-rival-hop-row';
+                    const hopLbl = document.createElement('span');
+                    hopLbl.className = 'mqs-rival-lbl';
+                    hopLbl.textContent = `${curArea}の他店:`;
+                    hopWrap.appendChild(hopLbl);
+                    rivals.forEach(rv => {
+                        const rb = detectBrandInfo(rv);
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'mqs-rival-pill mqs-rival-chip';
+                        btn.textContent = `${rb.shortBrand ? rb.shortBrand + ' ' : ''}${rb.cleanName}（女${rv.women || 0}・男${rv.men || 0}）`;
+                        btn.addEventListener('click', () => openModal(rv.name));
+                        hopWrap.appendChild(btn);
+                    });
+                    box.appendChild(hopWrap);
+                }
             }
             box.classList.remove('hidden');
         }
@@ -6516,8 +6678,8 @@
                     avgM = Number(liveStore.usual_men || 0);
                     slotLabel = liveStore.usual_slot_label || `${dayLabel}平均`;
                 }
-                avgW = Number(avgW) || 0;
-                avgM = Number(avgM) || 0;
+                avgW = Math.round(Number(avgW) || 0);
+                avgM = Math.round(Number(avgM) || 0);
                 slotLabel = escapeHtml(slotLabel);
                 const slotLabelPrefixed = slotLabel.includes('普段') ? slotLabel : `普段の${slotLabel}`;
 
@@ -6525,14 +6687,14 @@
                 if (isPreopenZero && (avgW > 0 || avgM > 0)) {
                     diffBadgeW = `<span class="diff-badge neutral">営業時間外（${slotLabelPrefixed}: 女性${avgW}名 / 男性${avgM}名）</span>`;
                 } else {
-                    const diffW = +(liveStore.women - avgW).toFixed(1);
+                    const diffW = Math.round(liveStore.women - avgW);
                     if (avgW > 0 || liveStore.women > 0) {
                         const clsW = diffW >= 5 ? 'hot' : (diffW > 0 ? 'up' : (diffW < 0 ? 'down' : 'neutral'));
                         const signW = diffW > 0 ? `+${diffW}名 ${UI_SVG_ARROW_NE}` : (diffW < 0 ? `${diffW}名` : '並み');
                         diffBadgeW = `<span class="diff-badge ${clsW}">女性: ${slotLabelPrefixed}(${avgW}名)比 ${signW}</span>`;
                     }
 
-                    const diffM = +(liveStore.men - avgM).toFixed(1);
+                    const diffM = Math.round(liveStore.men - avgM);
                     if (avgM > 0 || liveStore.men > 0) {
                         const clsM = diffM > 0 ? 'neutral' : (diffM < 0 ? 'down' : 'neutral');
                         const signM = diffM > 0 ? `+${diffM}名` : (diffM < 0 ? `${diffM}名` : '並み');

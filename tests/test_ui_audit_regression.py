@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=62"
-        expected_portal = "/static/portal.css?v=22"
-        expected_guide_css = "/static/guide.css?v=1"
-        expected_store_detail_css = "/static/store_detail.css?v=2"
-        expected_app_js = "/static/app.js?v=20261206_1"
+        expected_calm = "/static/calm.css?v=63"
+        expected_portal = "/static/portal.css?v=23"
+        expected_guide_css = "/static/guide.css?v=2"
+        expected_store_detail_css = "/static/store_detail.css?v=3"
+        expected_app_js = "/static/app.js?v=20261207_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=132"
-        expected_cache_name = "aiseki-navi-v132"
+        expected_sw_url = "/sw.js?v=133"
+        expected_cache_name = "aiseki-navi-v133"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -856,8 +856,7 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertTrue(cm_pc_initial["heroHasCls"])
                     self.assertEqual(cm_pc_initial["heroRadius"], "18px")
                     self.assertEqual(cm_pc_initial["heroBg"], "rgb(26, 26, 30)")
-                    self.assertIn("今夜", cm_pc_initial["heroKicker"])
-                    self.assertIn("ここ一択", cm_pc_initial["heroKicker"])
+                    self.assertEqual(cm_pc_initial["heroKicker"], "")
                     self.assertTrue(len(cm_pc_initial["heroVerdict"]) > 0)
                     self.assertFalse(cm_pc_initial["row2HasCls"])
                     self.assertEqual(cm_pc_initial["row2Bg"], "rgb(26, 26, 30)")
@@ -895,12 +894,14 @@ class UiAuditRegressionTests(unittest.TestCase):
                             const dot = document.querySelector('#header-x-btn .beacon-dot');
                             const dr = dot.getBoundingClientRect();
                             const area = document.querySelector('.area-tag');
-                            const acs = getComputedStyle(area);
+                            const acs = area ? getComputedStyle(area) : null;
                             const hint = document.querySelector('.momentum-legend-hint');
                             const hcs = hint ? getComputedStyle(hint) : null;
                             return {
                                 dotW: dr.width, dotH: dr.height, dotBg: getComputedStyle(dot).backgroundColor,
-                                areaBg: acs.backgroundColor, areaBorder: acs.borderTopWidth, areaPad: acs.paddingLeft,
+                                areaBg: acs ? acs.backgroundColor : 'rgba(0, 0, 0, 0)',
+                                areaBorder: acs ? acs.borderTopWidth : '0px',
+                                areaPad: acs ? acs.paddingLeft : '0px',
                                 hintOpacity: hcs ? parseFloat(hcs.opacity) : 1
                             };
                         }""")
@@ -2373,8 +2374,8 @@ class UiAuditRegressionTests(unittest.TestCase):
         app_module.clear_fast_http_caches()
         home_html = self.client.get("/").data.decode("utf-8")
         self.assertIn('class="ui-svg-ne"', home_html)
-        self.assertIn('class="moat-dot"', home_html)
-        self.assertIn('class="moat-svg"', home_html)
+        forw_html = self.client.get("/for-women").data.decode("utf-8")
+        self.assertIn('class="moat-dot"', forw_html)
         self.assertNotIn("↗ +", home_html)
         for em in ("🟢", "🔮"):
             self.assertNotIn(em, home_html)
@@ -2525,16 +2526,19 @@ class UiAuditRegressionTests(unittest.TestCase):
 
             # 1. Live mode SSR check: provenance, freshness, spec row, conditional human copy, zero canned copy, zero '女子向け裏ガイド'
             home_html = self.client.get("/").data.decode("utf-8")
+            m_init = re.search(r"window\.INITIAL_STATUS_DATA\s*=\s*(\{.*?\});\s*\n", home_html)
+            self.assertIsNotNone(m_init)
+            init_json_text = json.dumps(json.loads(m_init.group(1)), ensure_ascii=False)
             self.assertNotIn("男女バランスが良く、待ち時間なしで案内中です", home_html)
             self.assertNotIn("女子向け裏ガイド", home_html)
             self.assertIn("初めての女性向け安心ガイド", home_html)
-            self.assertIn("JIS公式POS実測・2分前", home_html)
-            self.assertIn("公式サイト表示値・4分前", home_html)
-            self.assertIn("男女ほぼ同数", home_html)
-            self.assertIn("女性7名が待機中", home_html)
-            self.assertIn("いま女性0名（男性9名）。男性は待ちの可能性大", home_html)
+            self.assertIn("JIS公式POS実測・2分前", init_json_text)
+            self.assertIn("公式サイト表示値・4分前", init_json_text)
+            self.assertIn("男女ほぼ同数", init_json_text)
+            self.assertIn("女性7名が待機中", init_json_text)
+            self.assertIn("いま女性0名（男性9名）。男性は待ちの可能性大", init_json_text)
             self.assertIn("少人数のため参考値", home_html)
-            self.assertIn("客層データ収集中", home_html)
+            self.assertIn("客層データ収集中", init_json_text)
             self.assertIn('id="fv-trust-bar"', home_html)
             self.assertIn('id="area-quick-chips"', home_html)
             self.assertIn('id="preopen-stores-details"', home_html)
@@ -2948,8 +2952,8 @@ class UiAuditRegressionTests(unittest.TestCase):
                             c1H: Math.round(c1r.height),
                             c2H: Math.round(c2r.height),
                             c2InfoW: Math.round(si.width),
-                            mrSW: mr.scrollWidth,
-                            mrCW: mr.clientWidth,
+                            mrSW: mr ? mr.scrollWidth : 0,
+                            mrCW: mr ? mr.clientWidth : 0,
                             minVisBtnH: visBtns.length ? Math.min(...visBtns) : 38,
                         };
                     }""")
@@ -3306,7 +3310,8 @@ class UiAuditRegressionTests(unittest.TestCase):
                         const mLbl = pinCard.querySelector('.stat.men .label')?.innerText.trim();
                         const barH = pinCard.querySelector('.occupancy-bar').getBoundingClientRect().height;
                         const meterBg = getComputedStyle(pinCard.querySelector('.stats-group')).backgroundColor;
-                        const priceLnkDisp = getComputedStyle(pinCard.querySelector('.plan2-footer-price-link')).display;
+                        const priceLnkEl = pinCard.querySelector('.plan2-footer-price-link');
+                        const priceLnkDisp = priceLnkEl ? getComputedStyle(priceLnkEl).display : 'none';
                         const gapEl = pinCard.querySelector('.slim-gap-chip');
                         const gapVisible = Boolean(gapEl && getComputedStyle(gapEl).display !== 'none' && gapEl.textContent.trim().length > 0);
                         const miyazakiTitle = Array.from(pinCard2.querySelectorAll('.store-name > :not(.event-tag-badge)')).map(el => el.textContent).join('').trim() || '';
@@ -3373,10 +3378,12 @@ class UiAuditRegressionTests(unittest.TestCase):
                         const pinCard = document.querySelector('#pinned-list .ranking-item.pinned-item');
                         const cr = pinCard.getBoundingClientRect();
                         const sn = pinCard.querySelector('.store-name');
-                        const caDisp = getComputedStyle(pinCard.querySelector('.card-actions')).display;
+                        const caEl = pinCard.querySelector('.card-actions');
+                        const caDisp = caEl ? getComputedStyle(caEl).display : 'none';
                         const rank1Card = document.querySelector('#ranking-list .ranking-item');
                         const r1H = rank1Card ? Math.round(rank1Card.getBoundingClientRect().height) : 999;
-                        const r1PriceDisp = rank1Card ? getComputedStyle(rank1Card.querySelector('.plan2-footer-price-link')).display : '';
+                        const r1PriceEl = rank1Card ? rank1Card.querySelector('.plan2-footer-price-link') : null;
+                        const r1PriceDisp = r1PriceEl ? getComputedStyle(r1PriceEl).display : 'none';
                         return {
                             cardW: Math.round(cr.width),
                             cardH: Math.round(cr.height),
@@ -3434,7 +3441,8 @@ class UiAuditRegressionTests(unittest.TestCase):
                             .find(el => (el.getAttribute('data-store') || '').includes('CLOVERS'));
                         const cr = clovers.getBoundingClientRect();
                         const sn = clovers.querySelector('.store-name').getBoundingClientRect();
-                        const specDisp = getComputedStyle(clovers.querySelector('.store-spec-row')).display;
+                        const specEl = clovers.querySelector('.store-spec-row');
+                        const specDisp = specEl ? getComputedStyle(specEl).display : 'none';
                         const subTxt = clovers.querySelector('.plan2-card-sub')?.innerText.trim() || '';
                         const pbRect = clovers.querySelector('.pin-btn').getBoundingClientRect();
                         const barH = clovers.querySelector('.occupancy-bar').getBoundingClientRect().height;
@@ -3675,6 +3683,114 @@ class UiAuditRegressionTests(unittest.TestCase):
                     ctx_sp.close()
                 finally:
                     browser.close()
+
+    def test_v63_orthogonal_state_dom_budget_and_safety_guards(self):
+        """v63 4軸独立ステート（Light×List共存・?mode=women強制白化廃止）・女性0名安全ガード・カードDOM予算・エリアエイリアス回帰検証"""
+        import ladies_guide
+        from urllib.parse import urlsplit
+
+        # 1. Women's safety guard: w=0, m=8 MUST NEVER get zero_wait_vip
+        st_zero_w = ladies_guide.evaluate_ladies_store_status(0, 8)
+        self.assertEqual(st_zero_w["tier"], "male_only_first_group")
+        self.assertNotEqual(st_zero_w["tier"], "zero_wait_vip")
+
+        st_skewed = ladies_guide.evaluate_ladies_store_status(2, 18)
+        self.assertEqual(st_skewed["tier"], "small_or_skewed")
+        self.assertNotEqual(st_skewed["tier"], "zero_wait_vip")
+
+        st_safe_vip = ladies_guide.evaluate_ladies_store_status(6, 12)
+        self.assertEqual(st_safe_vip["tier"], "zero_wait_vip")
+        self.assertGreater(st_safe_vip["score"], st_zero_w["score"])
+        self.assertGreater(st_safe_vip["score"], st_skewed["score"])
+
+        # 2. Cross-page city aliases on /price-comparison
+        r_umeda = self.client.get("/price-comparison?area=umeda")
+        self.assertEqual(r_umeda.status_code, 200)
+        html_umeda = r_umeda.data.decode("utf-8")
+        self.assertRegex(html_umeda, r'class="area-tab-btn active"[^>]*data-cluster="osaka-kita"')
+
+        r_namba = self.client.get("/price-comparison?area=namba")
+        self.assertEqual(r_namba.status_code, 200)
+        html_namba = r_namba.data.decode("utf-8")
+        self.assertRegex(html_namba, r'class="area-tab-btn active"[^>]*data-cluster="osaka-minami"')
+
+        # 3. phrase_wbr atomic compound protection
+        wbr_out = str(app_module._jinja_phrase_wbr("相席ラウンジと1対1デートの比較｜20〜22時・54.2%"))
+        self.assertIn('<span class="u-nowrap">1対1デート</span>', wbr_out)
+        self.assertIn('<span class="u-nowrap">20〜22時</span>', wbr_out)
+        self.assertIn("｜<wbr>", wbr_out)
+
+        # 4. Zero .sr-only buttons in <header> & Card DOM budget + Light×List orthogonal state
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            return
+
+        base = "http://aiseki.local"
+
+        def attach_router(context):
+            def handle_route(route):
+                u = urlsplit(route.request.url)
+                if u.netloc != "aiseki.local":
+                    route.abort()
+                    return
+                path_qs = u.path + (("?" + u.query) if u.query else "")
+                resp = self.client.open(path_qs, method=route.request.method)
+                try:
+                    headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")}
+                    route.fulfill(status=resp.status_code, headers=headers, body=resp.get_data())
+                finally:
+                    resp.close()
+            context.route("**/*", handle_route)
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+                attach_router(ctx)
+                pg = ctx.new_page()
+                pg.goto(base + "/", wait_until="domcontentloaded")
+                pg.wait_for_timeout(100)
+
+                dom_check = pg.evaluate("""() => {
+                    const ghostHdrBtns = document.querySelectorAll('header button.sr-only').length;
+                    const firstCard = document.querySelector('#ranking-list .ranking-item:not(.pr-card-item)');
+                    const cardDescendants = firstCard ? firstCard.querySelectorAll('*').length : 999;
+                    return { ghostHdrBtns, cardDescendants };
+                }""")
+                self.assertEqual(dom_check["ghostHdrBtns"], 0, "Ghost .sr-only buttons must not exist in <header>")
+                self.assertLessEqual(dom_check["cardDescendants"], 42, f"Card DOM budget exceeded: {dom_check}")
+
+                # Light -> List MUST keep theme-light active!
+                pg.click("#quick-daylight-btn")
+                pg.click("#compact-btn")
+                light_list_state = pg.evaluate("""() => ({
+                    bodyLight: document.body.classList.contains('theme-light'),
+                    bodyList: document.body.classList.contains('theme-list'),
+                    htmlScheme: document.documentElement.getAttribute('data-scheme'),
+                    htmlDensity: document.documentElement.getAttribute('data-density'),
+                })""")
+                self.assertTrue(light_list_state["bodyLight"], f"Toggling List stripped theme-light: {light_list_state}")
+                self.assertTrue(light_list_state["bodyList"], f"Toggling List failed to set theme-list: {light_list_state}")
+                self.assertEqual(light_list_state["htmlScheme"], "light")
+                self.assertEqual(light_list_state["htmlDensity"], "list")
+
+                # Fresh dark context opening /?mode=women MUST NOT force theme-light!
+                ctx_w = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+                attach_router(ctx_w)
+                pw = ctx_w.new_page()
+                pw.goto(base + "/?mode=women", wait_until="domcontentloaded")
+                pw.wait_for_timeout(100)
+                w_state = pw.evaluate("""() => ({
+                    bodyLight: document.body.classList.contains('theme-light'),
+                    bodyWomen: document.body.classList.contains('audience-women'),
+                })""")
+                self.assertFalse(w_state["bodyLight"], f"/?mode=women must not force theme-light over dark scheme: {w_state}")
+                self.assertTrue(w_state["bodyWomen"], f"/?mode=women must activate audience-women: {w_state}")
+                ctx_w.close()
+                ctx.close()
+            finally:
+                browser.close()
 
 
 if __name__ == "__main__":

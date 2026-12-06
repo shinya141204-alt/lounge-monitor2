@@ -42,7 +42,8 @@ a {
 .hidden {
     display: none !important;
 }
-.nowrap-tail {
+.nowrap-tail,
+.u-nowrap {
     white-space: nowrap;
 }
 .portal-wrap,

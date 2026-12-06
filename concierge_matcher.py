@@ -875,7 +875,7 @@ def _build_area_summary(evaluated: list, audience: str) -> dict:
             comment = f"エリア合計{total_g}名（女性{total_w}名・男性{total_m}名）が稼働中。スムーズに相席しやすい時間帯です。"
     else:
         if avg_fpct >= 55 and total_w >= 10:
-            badge = "女性優位ボーナスタイム・今すぐ狙い目"
+            badge = "女性多め・今すぐ狙い目"
             level = "good"
             comment = f"エリア全体で女性{total_w}名・女性比{avg_fpct}%と女性優位！男性の入店待ちが少なく席替えも狙いやすい好況です。"
         elif avg_fpct <= 43 and total_g >= 12:

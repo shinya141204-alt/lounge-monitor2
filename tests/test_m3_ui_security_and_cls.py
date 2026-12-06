@@ -96,7 +96,7 @@ class TestM3UiSecurityAndCls(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         resp.close()
-        self.assertIn("/static/store_detail.css?v=2", html)
+        self.assertIn("/static/store_detail.css?v=3", html)
         self.assertNotIn("escapeJs(", html)
         for legacy_inline in (
             'onclick="copyDetailText',
@@ -219,11 +219,11 @@ class TestM3UiSecurityAndCls(unittest.TestCase):
         self.assertIn("if (IS_STAFF_VIEW || hasStaffTestQuery()) return;", nav_txt)
         self.assertIn("destUrl.searchParams.set('staff_test', '1')", nav_txt)
         self.assertNotIn("touchstart", nav_txt)
-        self.assertIn("/sw.js?v=132", nav_txt)
+        self.assertIn("/sw.js?v=133", nav_txt)
         self.assertNotRegex(nav_txt, r"(sessionStorage|localStorage)\.(setItem|getItem)\([^)]*staff_test")
 
     def test_m3_p1_04_guide_externalization_and_metadata_preserved(self):
-        """M3-P1-04: 全41 guide_*.html が guide.css?v=1, meta color-scheme, fetchpriority=high を保持すること"""
+        """M3-P1-04: 全41 guide_*.html が guide.css?v=2, meta color-scheme, fetchpriority=high を保持すること"""
         guide_css = _read_text(os.path.join(REPO_ROOT, "static", "guide.css"))
         store_css = _read_text(os.path.join(REPO_ROOT, "static", "store_detail.css"))
         for css_txt in (guide_css, store_css):
@@ -236,7 +236,7 @@ class TestM3UiSecurityAndCls(unittest.TestCase):
             txt = _read_text(gp)
             fn = os.path.basename(gp)
             self.assertIn('<meta name="color-scheme" content="dark light">', txt, fn)
-            self.assertIn('/static/guide.css?v=1', txt, fn)
+            self.assertIn('/static/guide.css?v=2', txt, fn)
             self.assertIn('fetchpriority="high"', txt, fn)
             self.assertNotIn('html.theme-light{background-color:#f6f6f7;}', txt, fn)
 

@@ -52,7 +52,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 
-    <link rel="stylesheet" href="/static/portal.css?v=22">
+    <link rel="stylesheet" href="/static/portal.css?v=23">
     <style>
         :root {
             --bg-dark: var(--calm-bg);
@@ -316,7 +316,7 @@
         }
         .area-mini-name { font-size: 0.86rem; font-weight: 600; }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=62">
+    <link rel="stylesheet" href="/static/calm.css?v=63">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -345,10 +345,10 @@
             <p>「23時半に入ったら急に帰られた」「金土の夜に40分待たされた」——現場で誰もが一度はぶつかる失敗や空気感を、全国63店舗の継続実測ログ（直近90日アクティブDB・検証アーカイブ含む）をもとに編集長・くわもんが検証したコラム集です。</p>
             <div class="columns-hero-pill-row">
                 <a href="/guide" class="columns-hero-pill-link">
-                    <span>初めての方へ：相席ラウンジ初心者ガイド（料金・身分証・服装・<span class="nowrap-tail">ブランド早見表）&nbsp;›</span></span>
+                    <span>初心者ガイド・服装早見表&nbsp;›</span>
                 </a>
                 <a href="/stats/year-end-2026" class="columns-hero-pill-link">
-                    <span>一次統計：2026年 忘年会・年末年始＆ドーム連動<span class="nowrap-tail">データ白書&nbsp;›</span></span>
+                    <span>年末年始・ドーム連動データ白書&nbsp;›</span>
                 </a>
             </div>
         </section>
@@ -967,8 +967,55 @@
 
         Object.keys(counts).forEach(function(k) {
             var badge = document.querySelector('[data-count-for="' + k + '"]');
-            if (badge) badge.textContent = '(' + counts[k] + ')';
+            if (badge) badge.textContent = String(counts[k]);
         });
+
+        var INITIAL_VISIBLE = 10;
+        var expandedAll = false;
+        function syncColumnPagination(activeCat) {
+            var shown = 0;
+            var hiddenMore = 0;
+            cards.forEach(function(c) {
+                var match = (activeCat === 'all' || c.getAttribute('data-col-cat') === activeCat);
+                c.classList.toggle('is-hidden-by-filter', !match);
+                if (!match) {
+                    c.style.display = 'none';
+                    return;
+                }
+                shown += 1;
+                if (!expandedAll && activeCat === 'all' && shown > INITIAL_VISIBLE) {
+                    c.style.display = 'none';
+                    hiddenMore += 1;
+                } else {
+                    c.style.display = '';
+                }
+            });
+            var moreWrap = document.getElementById('columns-load-more-wrap');
+            if (hiddenMore > 0) {
+                if (!moreWrap) {
+                    moreWrap = document.createElement('div');
+                    moreWrap.id = 'columns-load-more-wrap';
+                    moreWrap.style.cssText = 'text-align:center; margin: 18px 0 8px;';
+                    var mBtn = document.createElement('button');
+                    mBtn.type = 'button';
+                    mBtn.className = 'col-cat-btn';
+                    mBtn.style.cssText = 'min-height:44px; padding:10px 22px; font-weight:700; cursor:pointer;';
+                    mBtn.textContent = '残りのコラムを表示（あと' + hiddenMore + '本）';
+                    mBtn.addEventListener('click', function() {
+                        expandedAll = true;
+                        syncColumnPagination('all');
+                    });
+                    moreWrap.appendChild(mBtn);
+                    grid.parentNode.insertBefore(moreWrap, grid.nextSibling);
+                } else {
+                    moreWrap.style.display = '';
+                    moreWrap.querySelector('button').textContent = '残りのコラムを表示（あと' + hiddenMore + '本）';
+                }
+            } else if (moreWrap) {
+                moreWrap.style.display = 'none';
+            }
+        }
+        syncColumnPagination('all');
 
         btns.forEach(function(btn) {
             btn.addEventListener('click', function() {
@@ -979,10 +1026,7 @@
                     b.setAttribute('aria-selected', active ? 'true' : 'false');
                 });
                 grid.classList.toggle('is-filtered', target !== 'all');
-                cards.forEach(function(c) {
-                    var match = (target === 'all' || c.getAttribute('data-col-cat') === target);
-                    c.classList.toggle('is-hidden-by-filter', !match);
-                });
+                syncColumnPagination(target);
             });
         });
     })();

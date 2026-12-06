@@ -59,7 +59,38 @@ def evaluate_ladies_store_status(
     ev_bonus = 45.0 if has_event else 0.0
     vote_bonus = 15.0 if (smooth_votes > 0 and smooth_votes >= waiting_votes) else 0.0
 
-    if m >= 4 and m >= w:
+    # Safety guard 1: 0 women in store -> never recommend as top VIP to female pairs (first-group psychological pressure)
+    if w == 0 and m > 0:
+        score = 65.0 + min(20.0, m * 1.2) + ev_bonus * 0.5
+        return {
+            "score": round(score, 1),
+            "tier": "male_only_first_group",
+            "badge": "現在女性0名（1組目案内）",
+            "badge_cls": "calm",
+            "note": f"現在男性{m}名のみ・女性の1組目入店になるため近隣店とも比較推奨",
+        }
+
+    # Safety guard 2: Very small headcount (<8 total) or extreme male skew with <3 women
+    if (tot < 8 and m >= 1) or (w < 3 and m >= 4 and mpct >= 82):
+        if 1 <= m < 4 and w <= 6:
+            score = 150.0 + m * 8.0 + ev_bonus + vote_bonus
+            return {
+                "score": round(score, 1),
+                "tier": "calm_cafe",
+                "badge": "ゆったり2軒目向き",
+                "badge_cls": "calm",
+                "note": "まだ落ち着いた人数帯・友達とカフェ感覚でゆっくり話したい夜向き",
+            }
+        score = 135.0 + min(25.0, w * 8.0) + ev_bonus * 0.6
+        return {
+            "score": round(score, 1),
+            "tier": "small_or_skewed",
+            "badge": "少人数・男性先行",
+            "badge_cls": "calm",
+            "note": f"男性{m}名・女性{w}名（少人数帯）・待ち時間はほぼゼロ",
+        }
+
+    if w >= 3 and tot >= 8 and m >= 4 and m >= w and mpct <= 85:
         lead = m - w
         score = 300.0 + min(45.0, lead * 2.5) + min(55.0, m * 1.5) + ev_bonus + vote_bonus
         return {
@@ -67,7 +98,17 @@ def evaluate_ladies_store_status(
             "tier": "zero_wait_vip",
             "badge": "女子待ち0・即案内圏",
             "badge_cls": "vip",
-            "note": f"男性{m}名が先行中（男性比{mpct}%）・受付待ちほぼゼロで即乾杯しやすい状態",
+            "note": f"女性{w}名・男性{m}名が来店中（男性比{mpct}%）・受付待ちほぼゼロで即乾杯しやすい状態",
+        }
+
+    if w >= 3 and tot >= 8 and m >= 4 and mpct > 85:
+        score = 178.0 + ev_bonus * 0.6 + vote_bonus * 0.5
+        return {
+            "score": round(score, 1),
+            "tier": "male_heavy_caution",
+            "badge": "男性多め・即案内",
+            "badge_cls": "good",
+            "note": f"男性比率{mpct}%と高め（男性{m}名・女性{w}名）・待ち時間はほぼゼロ",
         }
 
     if m >= 4 and wpct <= 62:
@@ -106,9 +147,9 @@ def evaluate_ladies_store_status(
     return {
         "score": round(score, 1),
         "tier": "female_crowded",
-        "badge": "女子多め・待ち注意",
+        "badge": "女性多め・待ち注意",
         "badge_cls": "warn",
-        "note": f"女性比率{wpct}%で女子組が集中中・近隣の男性先行店へ回る方がスムーズ",
+        "note": f"女性比率{wpct}%で女性組が集中中・近隣の男性先行店へ回る方がスムーズ",
     }
 
 

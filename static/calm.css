@@ -10471,23 +10471,22 @@ body.theme-light .mqs-meta-row {
     }
 
     body:not(.staff-mode) .ladies-mode-quicklinks .ladies-quick-actions {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        gap: 5px;
-    }
-
-    body:not(.staff-mode) .ladies-mode-quicklinks .ladies-quick-actions::-webkit-scrollbar {
-        display: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
     }
 
     body:not(.staff-mode) .ladies-mode-quicklinks .ladies-quick-link {
-        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         min-height: 38px;
-        padding: 6px 11px;
-        font-size: 0.71rem;
+        padding: 6px 8px;
+        font-size: 0.72rem;
     }
 
     body:not(.staff-mode) .daytime-forecast-banner:not(.hidden) {
@@ -15416,6 +15415,7 @@ body:not(.staff-mode) .cm-pc-inspector .cmi-echart-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 8px;
 }
@@ -15433,25 +15433,103 @@ body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-echart-title {
 
 body:not(.staff-mode) .cm-pc-inspector .cmi-day-strip {
     display: inline-flex;
-    gap: 2px;
+    gap: 3px;
 }
 
 body:not(.staff-mode) .cm-pc-inspector .cmi-day-btn {
     appearance: none;
-    border: none;
+    border: 1px solid var(--calm-border);
     background: transparent;
     color: var(--calm-sub);
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    font-size: 0.69rem;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
-    padding: 0;
+    padding: 0 4px;
 }
 
 body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-day-btn {
     color: var(--calm-light-sub);
+    border-color: var(--calm-light-border);
+}
+
+@media (min-width: 769px) {
+    .fv-trust-sp-only {
+        display: none !important;
+    }
+}
+
+/* ---- Staff 1-Screen Rival Watch Mode & Mobile Quickbar Slimming ---- */
+body.staff-mode .staff-pin-focus-pill.active {
+    background: var(--cm-cta-bg, #f4f4f5) !important;
+    border-color: var(--cm-cta-bg, #f4f4f5) !important;
+    color: var(--cm-cta-text, #111113) !important;
+    font-weight: 700 !important;
+}
+
+body.staff-mode.theme-light .staff-pin-focus-pill.active {
+    background: #18181b !important;
+    border-color: #18181b !important;
+    color: #ffffff !important;
+}
+
+body.staff-mode .staff-watch-hint {
+    margin: 0 0 8px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--calm-border);
+    background: var(--calm-surface);
+    color: var(--calm-sub);
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+body.staff-mode.theme-light .staff-watch-hint {
+    border-color: var(--calm-light-border);
+    background: var(--calm-light-surface);
+    color: var(--calm-light-sub);
+}
+
+body.staff-mode.staff-watch-compact.has-staff-pins #ranking-section-head,
+body.staff-mode.staff-watch-compact.has-staff-pins #ranking-list {
+    display: none !important;
+}
+
+body.staff-mode.staff-watch-compact #pinned-list,
+body.staff-mode.staff-watch-compact #ranking-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+}
+
+body.staff-mode.staff-watch-compact #pinned-list .ranking-item,
+body.staff-mode.staff-watch-compact #ranking-list .ranking-item {
+    min-height: 46px !important;
+    padding: 6px 10px !important;
+    border-radius: 10px !important;
+}
+
+@media (max-width: 768px) {
+    body.staff-mode .staff-quickbar-hint {
+        display: none !important;
+    }
+    body.staff-mode .staff-analytics-quickbar {
+        padding: 8px 10px !important;
+        margin-bottom: 8px !important;
+    }
+    body.staff-mode .staff-quickbar-actions {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px !important;
+    }
+    body.staff-mode .staff-action-pill {
+        min-height: 36px !important;
+        padding: 5px 8px !important;
+        font-size: 0.72rem !important;
+        justify-content: flex-start !important;
+    }
 }
 
 body:not(.staff-mode) .cm-pc-inspector .cmi-day-btn.active {
@@ -15795,6 +15873,111 @@ body.theme-light #analysis-modal .sheet-more-summary {
     border-top: 1px solid var(--calm-border);
 }
 
+#analysis-modal .mqs-meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+#analysis-modal .mqs-meta-chip {
+    font-size: 0.72rem;
+    color: var(--calm-sub);
+    background: var(--calm-bg);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+body.theme-light #analysis-modal .mqs-meta-chip {
+    color: var(--calm-light-sub);
+    background: var(--calm-light-bg);
+}
+
+#analysis-modal .mqs-rival-hop-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--calm-border);
+}
+
+body.theme-light #analysis-modal .mqs-rival-hop-row {
+    border-top-color: var(--calm-light-border);
+}
+
+#analysis-modal .mqs-rival-lbl {
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: var(--calm-sub);
+    white-space: nowrap;
+}
+
+body.theme-light #analysis-modal .mqs-rival-lbl {
+    color: var(--calm-light-sub);
+}
+
+#analysis-modal .mqs-rival-pill {
+    appearance: none;
+    border: 1px solid var(--calm-border);
+    background: var(--calm-bg);
+    color: var(--calm-text);
+    border-radius: 999px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+body.theme-light #analysis-modal .mqs-rival-pill {
+    border-color: var(--calm-light-border);
+    background: #ffffff;
+    color: var(--calm-light-text);
+}
+
 body.theme-light #analysis-modal .sheet-more-body {
     border-top-color: var(--calm-light-border);
+}
+
+/* 公開トップ（#plan2-omnibar）の女性目線時もニュートラル黒/白ピルに統一（ワインレッド強制変色を抑制） */
+body.theme-light.audience-women:not(.staff-mode) #plan2-omnibar .filter-btn.active,
+body.theme-light.audience-women:not(.staff-mode) #plan2-omnibar .audience-pill-btn.active {
+    background: #18181b !important;
+    border-color: #18181b !important;
+    color: #ffffff !important;
+}
+
+body:not(.theme-light).audience-women:not(.staff-mode) #plan2-omnibar .filter-btn.active,
+body:not(.theme-light).audience-women:not(.staff-mode) #plan2-omnibar .audience-pill-btn.active {
+    background: #f4f4f5 !important;
+    border-color: #f4f4f5 !important;
+    color: #111113 !important;
+}
+
+body.audience-women:not(.staff-mode) #plan2-omnibar .ladies-mode-quicklinks:not(.hidden) {
+    background: transparent !important;
+    border-color: var(--calm-border) !important;
+}
+
+body.theme-light.audience-women:not(.staff-mode) #plan2-omnibar .ladies-mode-quicklinks:not(.hidden) {
+    background: #f8f8fa !important;
+    border-color: var(--calm-light-border) !important;
+}
+
+body.theme-light.audience-women:not(.staff-mode) #plan2-omnibar .ladies-quick-link {
+    background: #ffffff !important;
+    border-color: rgba(24, 24, 27, 0.14) !important;
+    color: #18181b !important;
+}
+
+body:not(.theme-light).audience-women:not(.staff-mode) #plan2-omnibar .ladies-quick-link {
+    background: var(--calm-surface-2) !important;
+    border-color: var(--calm-border) !important;
+    color: var(--calm-text) !important;
 }

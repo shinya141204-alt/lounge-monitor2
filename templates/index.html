@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=62" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261206_1" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=63" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261207_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -165,7 +165,7 @@
     <script src="/static/affiliate_config.js?v=18" defer></script>
     {% endif %}
     <meta name="color-scheme" content="dark light">
-    <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');var _pr=localStorage.getItem('olg_pinned_stores');if(_pr&&_pr!=='[]'){var _pa=JSON.parse(_pr);if(Array.isArray(_pa)&&_pa.length>0)document.documentElement.classList.add('ssr-pins-pending');}}catch(e){}</script>
+    <script blocking="render">try{var _cs=localStorage.getItem('aiseki_color_scheme');if(!_cs){var _lt=localStorage.getItem('olg_view_theme');_cs=(_lt==='light')?'light':'dark';}if(_cs==='light')document.documentElement.classList.add('theme-light');document.documentElement.setAttribute('data-scheme',_cs==='light'?'light':'dark');var _pr=localStorage.getItem('olg_pinned_stores');if(_pr&&_pr!=='[]'){var _pa=JSON.parse(_pr);if(Array.isArray(_pa)&&_pa.length>0)document.documentElement.classList.add('ssr-pins-pending');}}catch(e){}</script>
     <link rel="expect" href="#app-shell" blocking="render">
     <style>
         html.theme-light { background-color: #f6f6f7; }
@@ -247,10 +247,24 @@
                     document.body.classList.add('audience-women');
                 }
             }
-            var _t = localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default');
-            if (_t === 'list') document.body.classList.add('compact-mode', 'theme-list');
-            else if (_t === 'light') document.body.classList.add('theme-light');
-            document.documentElement.classList.toggle('theme-light', _t === 'light');
+            var _scheme = localStorage.getItem('aiseki_color_scheme');
+            var _density = localStorage.getItem('aiseki_view_density');
+            if (!_scheme || !_density) {
+                var _legacyT = localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default');
+                if (!_scheme) {
+                    _scheme = (_legacyT === 'light') ? 'light' : 'dark';
+                    localStorage.setItem('aiseki_color_scheme', _scheme);
+                }
+                if (!_density) {
+                    _density = (_legacyT === 'list' || localStorage.getItem('olg_compact_view') === 'true') ? 'list' : 'card';
+                    localStorage.setItem('aiseki_view_density', _density);
+                }
+            }
+            if (_density === 'list') document.body.classList.add('compact-mode', 'theme-list');
+            if (_scheme === 'light') document.body.classList.add('theme-light');
+            document.documentElement.classList.toggle('theme-light', _scheme === 'light');
+            document.documentElement.setAttribute('data-scheme', _scheme === 'light' ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-density', _density === 'list' ? 'list' : 'card');
             var _qsAll = new URLSearchParams(window.location.search || '');
             var _isStandalonePwa = (window.navigator.standalone === true) ||
                 (window.matchMedia && (
@@ -377,15 +391,6 @@
                     <button id="sp-search-toggle-btn" type="button" class="header-btn labeled-btn mobile-only-btn" data-ui-click="toggleMobileSearch" aria-label="店舗名・駅名で検索" title="検索欄を開閉">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     </button>
-                    <!-- Retained hidden action hooks for keyboard/modal tests -->
-                    <button id="refresh-btn" class="header-btn labeled-btn refresh-btn sr-only" data-ui-click="manualRefresh" title="最新データに更新" aria-label="最新データに更新"><span class="hdr-btn-txt-sp-hide">更新</span></button>
-                    <button id="events-btn" class="header-btn labeled-btn sr-only" data-ui-click="openEventsModal"><span>イベント</span></button>
-                    <button id="mobile-menu-btn" class="header-btn labeled-btn sr-only" data-ui-click="openMenuModal"><span>メニュー</span></button>
-                    <button id="report-btn" class="header-btn labeled-btn sr-only" data-ui-click="openReportModal"><span>週間集計</span></button>
-                    <button id="compare-btn" class="header-btn labeled-btn sr-only" data-ui-click="openComparisonModal"><span>系列比較</span></button>
-                    <button id="howto-btn" class="header-btn labeled-btn sr-only" data-ui-click="openHowToModal"><span>使い方</span></button>
-                    <button type="button" id="guide-link-btn" class="header-btn labeled-btn sr-only" data-ui-click="openArticlesModal"><span>攻略記事</span></button>
-                    <button id="share-btn" class="header-btn labeled-btn sr-only" data-ui-click="openSnsModal"><span>速報共有</span></button>
                     {% else %}
                     <button id="refresh-btn" class="header-btn labeled-btn refresh-btn" data-ui-click="manualRefresh" title="最新データに更新" aria-label="最新データに更新">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -497,20 +502,19 @@
                     <div class="audience-mode-row">
                         <div class="audience-mode-toggle" role="group" aria-label="並び順の切り替え">
                             <button type="button" class="audience-pill-btn active" data-audience="men" onclick="setAudienceMode('men', true)">女性が多い順</button>
-                            <button type="button" class="audience-pill-btn" data-audience="women" onclick="setAudienceMode('women', true)"><span class="aud-lbl-pc">女性がすぐ入れる順</span><span class="aud-lbl-sp">女性待ち0順</span></button>
+                            <button type="button" class="audience-pill-btn" data-audience="women" onclick="setAudienceMode('women', true)"><span class="aud-lbl-pc">女性向け（すぐ座れる順）</span><span class="aud-lbl-sp">女子すぐ入れる順</span></button>
                         </div>
                         <div class="audience-aux-actions">
-                            <a href="/concierge" class="compact-concierge-link">穴場診断 ›</a>
                             <button type="button" class="legend-help-trigger mobile-sort-trigger" id="mobile-sort-btn" popovertarget="mobile-sort-popover" aria-label="並び順を変更">並び順 ▾</button>
                             <button type="button" class="legend-help-trigger" id="legend-help-btn" popovertarget="metrics-legend-popover" title="実測・推定や予測誤差などの見方を表示">? 見方</button>
                         </div>
                     </div>
                     <div id="ladies-mode-quicklinks" class="ladies-mode-quicklinks hidden">
-                        <span class="ladies-mode-hint"><span class="status-dot-live" aria-hidden="true"></span>男性が先行中で女性が待たずに座りやすい店舗を上位表示しています</span>
+                        <span class="ladies-mode-hint"><span class="status-dot-live" aria-hidden="true"></span>すでに女性客も来店中で、受付待ちなく座りやすい店舗を上位表示しています</span>
                         <div class="ladies-quick-actions">
-                            <a href="/for-women" class="ladies-quick-link">初めての女性向け安心ガイド＆席替え術 ›</a>
+                            <a href="/for-women" class="ladies-quick-link">安心ガイド・席替え術 ›</a>
                             {% if not is_staff and not session.get('is_staff') %}
-                            <button type="button" class="ladies-quick-link" data-ui-click="openGuideModal" data-ui-arg="all">女性向け特典・1対1デート特集 ›</button>
+                            <button type="button" class="ladies-quick-link" data-ui-click="openGuideModal" data-ui-arg="all">女性特典・1対1特集 ›</button>
                             {% endif %}
                         </div>
                     </div>
@@ -609,6 +613,10 @@
                             <span>Threads・IG「東西＆主要街速報」コピー</span>
                         </button>
                         {% endif %}
+                        <button type="button" class="staff-action-pill staff-pin-focus-pill" id="staff-pin-focus-btn" data-ui-click="toggleStaffPinFocus" title="ピン留めした自店・近隣競合または選択エリアを1画面スリム行で集中監視">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            <span id="staff-pin-focus-label">1画面競合ウォッチ: OFF</span>
+                        </button>
                         <button type="button" class="staff-action-pill staff-event-toggle-pill" id="staff-toggle-events-btn" data-ui-click="toggleStaffEvents" title="社内画面のイベントバッジ・特典表示をON/OFF切替">
                             <span id="staff-toggle-events-icon" aria-hidden="true">●</span>
                             <span id="staff-toggle-events-label">イベント非表示: ON（業務集中モード）</span>
@@ -771,18 +779,10 @@
                 <template id="ranking-item-template">
                     <div class="ranking-item" tabindex="0">
                         <div class="bento-kicker-row">
-                            <span class="bento-kicker-label">今夜全国ならここ一択</span>
-                            <span class="bento-verdict-pill is-ok">即相席圏（推定待ち0分）</span>
+                            <span class="bento-verdict-pill is-ok">すぐ相席目安・待ちほぼ0分</span>
                         </div>
                         <div class="rank-badge">01</div>
                         <div class="store-info">
-                            <div class="store-meta-row">
-                                <span class="brand-badge">オリエンタルラウンジ</span>
-                                <span class="distance-tag hidden"></span>
-                                <span class="momentum-tag hidden"></span>
-                                <span class="area-tag">東京</span>
-                                <span class="card-freshness-tag hidden"><span class="card-freshness-full"></span><span class="card-freshness-sp"></span></span>
-                            </div>
                             <div class="store-title-row">
                                 <h3 class="store-name">Store Name</h3>
                                 <button type="button" class="pin-btn" aria-label="お気に入り" aria-pressed="false" title="お気に入り固定">
@@ -795,62 +795,33 @@
                                 </button>
                             </div>
                             <p class="plan2-card-sub"></p>
-                            <p class="cm-human-line hidden"></p>
-                            <div class="store-spec-row hidden">
-                                <span class="spec-text"><span class="spec-price-main"></span><span class="spec-hours-age-extra"></span></span>
-                                <span class="spec-links">
-                                    <a href="#" target="_blank" rel="noopener noreferrer" class="card-map-link hidden">地図</a>
-                                    <a href="/price-comparison" class="card-price-link hidden" data-cushion="1">料金を見る</a>
-                                </span>
-                            </div>
-                            <div class="store-micro-metrics hidden"></div>
-                            <div class="moat-signals-row hidden"></div>
-                        </div>
-                        <!-- Card Actions -->
-                        <div class="card-actions">
-                            <button type="button" class="analysis-btn" aria-label="分析（曜日・時間帯別データ）" title="曜日・時間帯別の詳細分析">
-                                <svg class="chart-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="18" y1="20" x2="18" y2="10"></line>
-                                    <line x1="12" y1="20" x2="12" y2="4"></line>
-                                    <line x1="6" y1="20" x2="6" y2="14"></line>
-                                </svg>
-                                <span class="analysis-btn-label">分析</span>
-                            </button>
                         </div>
                         <div class="stats-group">
                             <div class="stat ladies">
                                 <span class="label">女性</span>
                                 <div class="stat-num-row">
                                     <span class="count">0</span>
-                                    <span class="stat-diff hidden"></span>
                                 </div>
-                                <span class="stat-usual hidden"></span>
                             </div>
                             <div class="stat men">
                                 <span class="label">男性</span>
                                 <div class="stat-num-row">
                                     <span class="count">0</span>
-                                    <span class="stat-diff hidden"></span>
                                 </div>
-                                <span class="stat-usual hidden"></span>
                             </div>
                             <div class="bento-ratio-hero">
                                 <span class="bento-ratio-caption">女性比</span>
                                 <div class="bento-ratio-main"><span class="bento-ratio-num">0</span><span class="bento-ratio-unit">%</span></div>
                             </div>
-                            <span class="slim-gap-chip is-neutral"><span class="gap-pfx">差 </span><span class="gap-val">±0名</span></span>
+                            <span class="slim-gap-chip is-neutral"><span class="gap-pfx"></span><span class="gap-val">男女同数</span></span>
                         </div>
-                        <!-- Gender ratio visual bar -->
                         <div class="occupancy-bar">
                             <div class="bar-fill-ladies"></div>
                             <div class="bar-fill-men"></div>
                         </div>
                         <div class="plan2-card-footer">
                             <span class="plan2-footer-forecast"></span>
-                            <span class="plan2-footer-actions">
-                                <a href="/price-comparison" class="plan2-footer-price-link" data-cushion="1">料金を見る</a>
-                                <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
-                            </span>
+                            <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">曜日グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
                         </div>
                     </div>
                 </template>
@@ -864,6 +835,11 @@
 
                 <div class="cm-pc-split-layout">
                     <div class="cm-pc-left-col">
+                        {% if is_staff %}
+                        <div id="staff-watch-hint" class="staff-watch-hint hidden" role="status">
+                            お気に入りボタンで自店と近隣競合を固定すると、固定店だけの1画面ウォッチボードに絞れます（現在は全店1行スリム表示中）
+                        </div>
+                        {% endif %}
                         <!-- Pinned Stores Section -->
                         <div id="pinned-list-container" class="hidden">
                             <div class="plan2-section-head">
@@ -902,32 +878,11 @@
                             {% set ssr_slug = s.slug or (s.name | store_linkable_slug) %}
                             <div class="ranking-item{% if ns_ssr.rendered == 1 %} is-inspector-selected{% endif %}{% if is_bento_hero %} bento-hero-card{% endif %}{% if s.ssr_rank == 1 %} rank-1{% elif s.ssr_rank == 2 %} rank-2{% elif s.ssr_rank == 3 %} rank-3{% endif %}" data-store="{{ s.seo_name or (s.name | seo_store_name) }}" tabindex="0" style="cursor: pointer;">
                                 <div class="bento-kicker-row">
-                                    <span class="bento-kicker-label">今夜全国ならここ一択</span>
-                                    <span class="bento-verdict-pill {{ s.plan2_signal_cls or ('is-ok' if (ssr_tot_num == 0 and s.is_open_now) else ('is-wait' if (ssr_tot_num == 0 or ssr_wait_m > 0) else 'is-ok')) }}">{{ s.plan2_signal_text or ('営業中（0 : 0）' if (ssr_tot_num == 0 and s.is_open_now) else ('営業時間外' if ssr_tot_num == 0 else ('やや混雑（男性待ち約' ~ ssr_wait_m ~ '分）' if ssr_wait_m > 0 else ('いま待ち0組（公式POS実測）' if (s.source_kind == 'jis_pos' and s.jis_wait_m_grp is not none and s.jis_wait_m_grp == 0) else ('即相席圏（推定待ち0分）' if ssr_has_we else '入店人数を集計中'))))) }}</span>
+                                    <span class="bento-verdict-pill {{ s.plan2_signal_cls or ('is-ok' if (ssr_tot_num == 0 and s.is_open_now) else ('is-wait' if (ssr_tot_num == 0 or ssr_wait_m > 0) else 'is-ok')) }}">{{ s.plan2_signal_text or ('営業中（0 : 0）' if (ssr_tot_num == 0 and s.is_open_now) else ('営業時間外' if ssr_tot_num == 0 else ('やや混雑（男性待ち約' ~ ssr_wait_m ~ '分）' if ssr_wait_m > 0 else ('いま待ち0組（公式POS実測）' if (s.source_kind == 'jis_pos' and s.jis_wait_m_grp is not none and s.jis_wait_m_grp == 0) else ('すぐ相席目安・待ちほぼ0分' if ssr_has_we else '入店人数を集計中'))))) }}</span>
+                                    {% if (s.women_diff or 0) >= 1 %}<span class="momentum-tag hidden" title="直近約15分で女性が+{{ s.women_diff }}名増えています"><svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg>+{{ s.women_diff }}名</span>{% endif %}
                                 </div>
                                 <div class="rank-badge">{% if s.ssr_rank %}{{ '%02d'|format(s.ssr_rank) }}{% else %}-{% endif %}</div>
                                 <div class="store-info">
-                                    <div class="store-meta-row">
-                                        <span class="brand-badge {{ s.ssr_brand_cls }}">{{ s.ssr_brand }}</span>
-                                        <span class="distance-tag hidden"></span>
-                                        {% if (s.women_diff or 0) >= 1 %}
-                                        <span class="momentum-tag" title="直近約15分で女性が+{{ s.women_diff }}名増えています"><svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg>+{{ s.women_diff }}名</span>
-                                        {% elif s.votes and (s.votes.smooth or 0) > 0 and (s.votes.smooth or 0) >= (s.votes.waiting or 0) %}
-                                        <span class="momentum-tag" title="直近の現場レポートで「待ちなしで入れた」が報告されています">即入店</span>
-                                        {% else %}
-                                        <span class="momentum-tag hidden"></span>
-                                        {% endif %}
-                                        {% if s.ssr_area %}
-                                        <span class="area-tag{% if s.area_redundant_sp %} is-redundant-on-sp{% endif %}">{{ s.ssr_area }}</span>
-                                        {% else %}
-                                        <span class="area-tag hidden"></span>
-                                        {% endif %}
-                                        {% if s.freshness_label %}
-                                        <span class="card-freshness-tag{% if s.source_kind == 'jis_pos' %} is-pos{% endif %}"><span class="card-freshness-full">{{ s.freshness_label }}</span><span class="card-freshness-sp">{{ s.freshness_short or s.freshness_label }}</span></span>
-                                        {% else %}
-                                        <span class="card-freshness-tag hidden"><span class="card-freshness-full"></span><span class="card-freshness-sp"></span></span>
-                                        {% endif %}
-                                    </div>
                                     <div class="store-title-row">
                                         <h3 class="store-name">{% if s.ssr_is_dup %}<span class="store-brand-prefix">{{ s.ssr_brand }} </span><span class="store-branch-name">{{ s.ssr_disp }}</span>{% elif s.plan2_needs_brand_pfx %}<span class="store-brand-prefix is-plan2-brand">{{ s.ssr_brand }} </span><span class="store-branch-name">{{ s.ssr_title }}</span>{% else %}<span class="store-branch-name">{{ s.ssr_title }}</span>{% endif %}{% if not is_staff and s.ssr_event_badge %}<span class="event-tag-badge" title="店舗公式発表イベント：{{ s.ssr_event_title }}">{{ s.ssr_event_badge }}</span>{% endif %}</h3>
                                         <button type="button" class="pin-btn" data-pin-store="{{ s.name }}" aria-label="お気に入り（{{ s.ssr_title }}）" aria-pressed="false" title="お気に入り固定">
@@ -937,78 +892,28 @@
                                         </button>
                                     </div>
                                     <p class="plan2-card-sub">{{ (s.plan2_staff_sub_text if is_staff else s.plan2_sub_text) or '' }}</p>
-                                    <p class="cm-human-line">{{ ssr_human_copy }}</p>
-                                    <div class="store-spec-row">
-                                        <span class="spec-text"><span class="spec-price-main">{{ s.spec_price_short }}</span><span class="spec-hours-age-extra">{% if s.spec_hours_short %} ｜ 営業 {{ s.spec_hours_short }}{% endif %}{% if s.spec_age_short %} ｜ {{ s.spec_age_short }}{% endif %}</span></span>
-                                        <span class="spec-links">
-                                            {% if s.map_url %}
-                                            <a href="{{ s.map_url }}" target="_blank" rel="noopener noreferrer" class="card-map-link">地図</a>
-                                            {% else %}
-                                            <a href="#" target="_blank" rel="noopener noreferrer" class="card-map-link hidden">地図</a>
-                                            {% endif %}
-                                            {% if ssr_slug %}
-                                            <a href="/store/{{ ssr_slug }}" class="card-price-link" data-cushion="1">料金を見る</a>
-                                            {% else %}
-                                            <a href="/price-comparison" class="card-price-link" data-cushion="1">料金を見る</a>
-                                            {% endif %}
-                                        </span>
-                                    </div>
-                                    <div class="store-micro-metrics{% if not (s.core_time_short or s.midnight_plain) %} hidden{% endif %}">{% if s.core_time_short %}狙い目 {{ s.core_time_short }}{% endif %}{% if s.core_time_short and s.midnight_plain %} <span class="micro-sep">｜</span> {% endif %}{% if s.midnight_plain %}{{ s.midnight_plain }}{% endif %}</div>
-                                    {% set ssr_w_badge = s.wait_pill_men or '' %}
-                                    {% set ssr_f_badge = s.forecast_pill_men or '' %}
-                                    {% set ssr_f_caution = (s.forecast_60m and (s.forecast_60m.alert_code in ['crowd_rush_warn', 'last_train_cliff', 'male_glut_lock'] or (s.forecast_60m.pred_delta_pt or 0) <= -5)) %}
-                                    {% set ssr_tm = s.turnover_momentum if (s.turnover_momentum and s.turnover_momentum.score is number and s.turnover_momentum.label and s.turnover_momentum.label != '判定対象外') else none %}
-                                    {% set ssr_wb = s.weather_brief if s.weather_brief else none %}
-                                    {% set ssr_wb_cold = (ssr_wb and ssr_wb.is_cold_surge and ssr_wb.temp_diff_c is number) %}
-                                    <div class="moat-signals-row{% if not (ssr_w_badge or ssr_f_badge or ssr_tm or ssr_wb_cold) %} hidden{% endif %}">
-                                        {% if ssr_w_badge %}<span class="moat-pill tone-{{ s.wait_estimate.wait_tone or 'neutral' }}" title="{{ s.wait_estimate.pos_summary_short or '' }}"><span class="moat-dot" aria-hidden="true"></span>{{ ssr_w_badge }}</span>{% endif %}
-                                        {% if ssr_f_badge %}<span class="moat-pill tone-{{ s.forecast_60m.badge_tone or 'neutral' }}" title="{{ s.forecast_60m.reason_short or '' }}">{% if ssr_f_caution %}<svg class="moat-svg" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 3.5 4.5 7 7 5 11 9"/></svg>{% else %}<svg class="moat-svg" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 8.5 4.2 5.3 6.8 7 11 2.8"/></svg>{% endif %}{{ ssr_f_badge }}</span>{% endif %}
-                                        {% if ssr_tm %}<span class="moat-pill tone-{{ ssr_tm.tone or 'neutral' }}" title="{{ ssr_tm.desc or ssr_tm.reason or ('席の動き指数: ' ~ ssr_tm.score ~ '点') }}"><span class="moat-dot" aria-hidden="true"></span>{{ ssr_tm.label | clean_badge }}</span>{% endif %}
-                                        {% if ssr_wb_cold %}<span class="moat-pill tone-rain" title="前日比{{ '%.1f'|format(ssr_wb.temp_diff_c) }}℃急冷（屋内需要サージ警戒）"><span class="moat-dot" aria-hidden="true"></span>急冷サージ</span>{% endif %}
-                                    </div>
-                                </div>
-                                <div class="card-actions">
-                                    <button type="button" class="analysis-btn" data-modal-store="{{ s.name }}" aria-label="分析（{{ s.ssr_title }}の曜日・時間帯別データ）" title="曜日・時間帯別の詳細分析">
-                                        <svg class="chart-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                            <line x1="18" y1="20" x2="18" y2="10"></line>
-                                            <line x1="12" y1="20" x2="12" y2="4"></line>
-                                            <line x1="6" y1="20" x2="6" y2="14"></line>
-                                        </svg>
-                                        <span class="analysis-btn-label">分析</span>
-                                    </button>
+                                    {% if ns_ssr.rendered == 1 and (s.core_time_short or s.midnight_plain) %}
+                                    <div class="store-micro-metrics hidden">{% if s.core_time_short %}狙い目 {{ s.core_time_short }}{% endif %}{% if s.core_time_short and s.midnight_plain %} ・ {% endif %}{% if s.midnight_plain %}{{ s.midnight_plain }}{% endif %}</div>
+                                    {% endif %}
+                                    {% if (s.turnover_momentum and s.turnover_momentum.tone in ('fast', 'hot')) or (s.weather_brief and s.weather_brief.is_cold_surge) %}
+                                    <div class="moat-signals-row hidden">{% if s.turnover_momentum and s.turnover_momentum.tone in ('fast', 'hot') %}<span class="moat-pill tone-{{ s.turnover_momentum.tone }}">{{ s.turnover_momentum.label | clean_badge }}</span>{% endif %}{% if s.weather_brief and s.weather_brief.is_cold_surge %}<span class="moat-pill tone-rain">急冷サージ</span>{% endif %}</div>
+                                    {% endif %}
                                 </div>
                                 <div class="stats-group{% if ssr_tot_num == 0 %} is-zero-total{% endif %}">
                                     <div class="stat ladies">
                                         <span class="label">女性</span>
                                         <div class="stat-num-row">
                                             <span class="count">{{ s.women or 0 }}</span>
-                                            {% if (s.women_diff or 0) > 0 %}
-                                            <span class="stat-diff" title="直近約15分で女性+{{ s.women_diff }}名">+{{ s.women_diff }}</span>
-                                            {% else %}
-                                            <span class="stat-diff hidden"></span>
-                                            {% endif %}
+                                            {% if (s.women_diff or 0) > 0 %}<span class="stat-diff" title="直近約15分で女性+{{ s.women_diff }}名">+{{ s.women_diff }}</span>{% endif %}
                                         </div>
-                                        {% if s.usual_w_plain %}
-                                        <span class="stat-usual{% if (s.usual_w_diff or 0) > 0 %} is-up{% elif (s.usual_w_diff or 0) < 0 %} is-down{% endif %}" title="{{ s.usual_slot_label if '普段' in (s.usual_slot_label or '') else ('普段の' ~ (s.usual_slot_label or '')) }}平均({{ s.usual_women }}名)との差">{{ s.usual_w_plain }}</span>
-                                        {% else %}
-                                        <span class="stat-usual hidden"></span>
-                                        {% endif %}
+                                        {% if s.usual_w_plain %}<span class="stat-usual hidden">{{ s.usual_w_plain }}</span>{% endif %}
                                     </div>
                                     <div class="stat men">
                                         <span class="label">男性</span>
                                         <div class="stat-num-row">
                                             <span class="count">{{ s.men or 0 }}</span>
-                                            {% if (s.men_diff or 0) > 0 %}
-                                            <span class="stat-diff" title="直近約15分で男性+{{ s.men_diff }}名">+{{ s.men_diff }}</span>
-                                            {% else %}
-                                            <span class="stat-diff hidden"></span>
-                                            {% endif %}
+                                            {% if (s.men_diff or 0) > 0 %}<span class="stat-diff" title="直近約15分で男性+{{ s.men_diff }}名">+{{ s.men_diff }}</span>{% endif %}
                                         </div>
-                                        {% if s.usual_m_plain %}
-                                        <span class="stat-usual{% if (s.usual_m_diff or 0) > 0 %} is-up{% elif (s.usual_m_diff or 0) < 0 %} is-down{% endif %}" title="{{ s.usual_slot_label if '普段' in (s.usual_slot_label or '') else ('普段の' ~ (s.usual_slot_label or '')) }}平均({{ s.usual_men }}名)との差">{{ s.usual_m_plain }}</span>
-                                        {% else %}
-                                        <span class="stat-usual hidden"></span>
-                                        {% endif %}
                                     </div>
                                     <div class="bento-ratio-hero{% if s.is_small_sample %} is-small-sample{% elif ssr_tot_num == 0 %} is-zero-total{% endif %}">
                                         <span class="bento-ratio-caption">{% if ssr_tot_num == 0 %}{{ '現在 0名' if s.is_open_now else '営業時間外' }}{% elif s.is_small_sample %}少人数のため参考値{% else %}女性比{% endif %}</span>
@@ -1022,10 +927,7 @@
                                 </div>
                                 <div class="plan2-card-footer">
                                     <span class="plan2-footer-forecast">{{ s.plan2_forecast_text or '' }}</span>
-                                    <span class="plan2-footer-actions">
-                                        <a href="{{ '/store/' ~ ssr_slug if (ssr_slug and s.region != 'Korea') else '/price-comparison' }}" class="plan2-footer-price-link" data-cushion="1">料金を見る</a>
-                                        <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
-                                    </span>
+                                    <span class="plan2-footer-detail"><span class="detail-label-public">詳細</span><span class="detail-label-staff">グラフ・詳細</span><img src="/static/icons/plan2/icon-chevron-right.svg" width="14" height="14" alt="" aria-hidden="true" class="plan2-ui-icon plan2-chevron-icon"></span>
                                 </div>
                             </div>
                             {% elif loop.index0 < ssr_rank_limit %}
@@ -1084,7 +986,7 @@
                         {% set top_slug = (top_s.name | store_linkable_slug) %}
                         <div class="cmi-actions">
                             {% if top_slug %}
-                            <a href="/store/{{ top_slug }}" class="cmi-store-page-link" data-cushion="1">店舗専用ページ（料金・近隣比較・2軒目） →</a>
+                            <a href="/store/{{ top_slug }}" class="cmi-store-page-link" data-cushion="1">店舗専用ページ（料金・近隣比較・2軒目） ›</a>
                             {% endif %}
                             <button type="button" class="cmi-secondary-btn" data-ui-click="openModal" data-ui-arg="{{ top_s.name }}">曜日・時間帯グラフを見る</button>
                         </div>
@@ -1636,7 +1538,7 @@
                 <div id="fv-trust-bar" class="fv-trust-bar is-below-cards" aria-label="データの取得元と運営方針">
                     <div class="fv-trust-summary-row">
                         <span class="fv-trust-text">
-                            <span class="fv-trust-detail-seg">JIS（ジス）＝公式POS実測／他ブランド＝公式公開人数を取得 ｜ </span>最終取得 <span id="last-update">{{ tp_last_hm }}</span><span class="fv-trust-detail-seg">{% if tp.raw_snapshots and tp.raw_snapshots > 0 %} ｜ 蓄積 {{ "{:,}".format(tp.raw_snapshots | int) }}件（{{ tp.collection_since }}）{% endif %}{% if tp.forecast_verified %} ｜ 60分後予測誤差 平均±{{ tp.forecast_mae_pt }}pt（直近30日 n={{ "{:,}".format(tp.forecast_resolved_count | int) }}）{% else %} ｜ 60分後＝過去傾向からの目安{% endif %}</span> ｜ <span class="fv-trust-nowrap">JIS＝POS実測・他＝公式公開（非提携）</span>
+                            <span class="fv-trust-detail-seg">JIS（ジス）＝公式POS実測・他＝公式公開（非提携） · </span>最終取得 <span id="last-update">{{ tp_last_hm }}</span><span class="fv-trust-detail-seg">{% if tp.raw_snapshots and tp.raw_snapshots > 0 %} · 蓄積 {{ "{:,}".format(tp.raw_snapshots | int) }}件（{{ tp.collection_since }}）{% endif %}{% if tp.forecast_verified %} · 60分後予測誤差 平均±{{ tp.forecast_mae_pt }}pt（直近30日 n={{ "{:,}".format(tp.forecast_resolved_count | int) }}）{% else %} · 60分後＝過去傾向からの目安{% endif %}</span><span class="fv-trust-nowrap fv-trust-sp-only"> · JIS＝POS実測・他＝公式公開（非提携）</span>
                         </span>
                         <button type="button" class="fv-trust-toggle-btn" data-ui-click="toggleMobileTrustBar" aria-expanded="false" aria-controls="fv-trust-links-wrap">出典・精度 ▾</button>
                     </div>
@@ -1754,13 +1656,13 @@
                             <div class="portal-article-thumb">
                                 <picture>
                                     <source srcset="/static/eyecatch-lounge-vs-screened-date.webp?v=3" type="image/webp">
-                                    <img src="/static/eyecatch-lounge-vs-screened-date.jpg?v=3" alt="相席ラウンジ vs 審査制1対1デート徹底比較——実測ログで見る使い分け境界線" width="1200" height="630" loading="lazy" decoding="async">
+                                    <img src="/static/eyecatch-lounge-vs-screened-date.jpg?v=3" alt="相席ラウンジと審査制1対1デートの使い分け" width="1200" height="630" loading="lazy" decoding="async">
                                 </picture>
-                                <span class="portal-article-badge">新着・9.6万回検証</span>
+                                <span class="portal-article-badge">9.6万回検証</span>
                             </div>
                             <div class="portal-article-body">
-                                <h3>相席ラウンジ vs 審査制1対1デート徹底比較｜「複数人のライブ感」か「メッセージ不要の1対1」か、実測ログで見る境界線</h3>
-                                <p>20時台の女性比70.6%即着席ゾーンと、23時以降の男性先行逆転帯。友人ペアのライブ感と1対1カフェデートの向き不向きを比較。</p>
+                                <h3>相席ラウンジと<wbr>審査制1対1デートの使い分け</h3>
+                                <p>20時台の即着席ゾーンと23時以降の逆転帯。友人ペアと1対1デートの向き不向きを比較。</p>
                                 <span class="portal-article-more">記事を読む ›</span>
                             </div>
                         </a>
@@ -1769,58 +1671,13 @@
                             <div class="portal-article-thumb">
                                 <picture>
                                     <source srcset="/static/eyecatch-dress-code-cleanliness.webp?v=3" type="image/webp">
-                                    <img src="/static/eyecatch-dress-code-cleanliness.jpg?v=3" alt="相席ラウンジの服装・清潔感チェック完全ガイド——NGドレスコードと70cmソファ席の間接照明" width="1200" height="630" loading="lazy" decoding="async">
+                                    <img src="/static/eyecatch-dress-code-cleanliness.jpg?v=3" alt="相席ラウンジの服装・清潔感チェック完全ガイド" width="1200" height="630" loading="lazy" decoding="async">
                                 </picture>
-                                <span class="portal-article-badge">新着・服装＆清潔感</span>
+                                <span class="portal-article-badge">服装・清潔感</span>
                             </div>
                             <div class="portal-article-body">
-                                <h3>相席ラウンジの服装・清潔感チェック完全ガイド｜ブランド別NGドレスコードと「70cmソファ席の間接照明」で損しない身だしなみ</h3>
-                                <p>5大ブランドの入店NG基準一覧と、暖色スポット照明×70cm近距離ソファ席で差がつく仕事帰り3分リセット術。</p>
-                                <span class="portal-article-more">記事を読む ›</span>
-                            </div>
-                        </a>
-
-                        <a href="/guide/crowd-rush-paradox" class="portal-article-card">
-                            <div class="portal-article-thumb">
-                                <picture>
-                                    <source srcset="/static/eyecatch-crowd-rush-paradox.webp?v=3" type="image/webp">
-                                    <img src="/static/eyecatch-crowd-rush-paradox.jpg?v=3" alt="金土22時に女性60%を見て向かうと約3回に1回は男余りに転落する——実測ログが暴く群衆殺到パラドックス" width="1200" height="630" loading="lazy" decoding="async">
-                                </picture>
-                                <span class="portal-article-badge">実測データ検証</span>
-                            </div>
-                            <div class="portal-article-body">
-                                <h3>金土22時に「女性60%」を見て向かうと、約3回に1回は男余りに転落する——実測ログが暴く『群衆殺到パラドックス』</h3>
-                                <p>19時発なら転落率6.1%なのに22時発で29.8%へ急騰する理由と、97.7%が女子優位を維持する「70%安全バッファ」の境界線。</p>
-                                <span class="portal-article-more">記事を読む ›</span>
-                            </div>
-                        </a>
-
-                        <a href="/guide/last-train-cliff" class="portal-article-card">
-                            <div class="portal-article-thumb">
-                                <picture>
-                                    <source srcset="/static/eyecatch-last-train-cliff.webp?v=3" type="image/webp">
-                                    <img src="/static/eyecatch-last-train-cliff.jpg?v=3" alt="23時20分、店内の空気が変わる——9.6万件のログが暴いた魔の40分間と街別ハシゴ法則" width="1200" height="630" loading="lazy" decoding="async">
-                                </picture>
-                                <span class="portal-article-badge">新着データ検証</span>
-                            </div>
-                            <div class="portal-article-body">
-                                <h3>「23時20分、店内の空気が変わる」——9.6万件のログが暴いた『魔の40分間』と23時を境に逆転する街別ハシゴ法則</h3>
-                                <p>わずか20分で女性が16%消える「終電崖」と、0時30分の「第2波」。渋谷・新宿・名古屋・梅田の深夜維持率から見る黄金ルート。</p>
-                                <span class="portal-article-more">記事を読む ›</span>
-                            </div>
-                        </a>
-
-                        <a href="/guide/male-lead-mechanics" class="portal-article-card">
-                            <div class="portal-article-thumb">
-                                <picture>
-                                    <source srcset="/static/eyecatch-male-lead.webp?v=3" type="image/webp">
-                                    <img src="/static/eyecatch-male-lead.jpg?v=3" alt="男性先行・男性比率が高いお店に女性が集まるデータ法則" width="1200" height="630" loading="lazy" decoding="async">
-                                </picture>
-                                <span class="portal-article-badge">最新データ検証</span>
-                            </div>
-                            <div class="portal-article-body">
-                                <h3>男性先行・男性比率が高いお店ほど女性が急増するって本当？「女性は待たない」新常識</h3>
-                                <p>全国63店舗・6.4万件のログ検証。20時台に男性先行の店舗は22時台の女性ピークが約4.5倍に伸びるメカニズム。</p>
+                                <h3>服装・ドレスコードと<wbr>仕事帰り3分リセット術</h3>
+                                <p>5大ブランドの入店NG基準一覧と、70cmソファ席の間接照明で損しない身だしなみ。</p>
                                 <span class="portal-article-more">記事を読む ›</span>
                             </div>
                         </a>
@@ -1831,23 +1688,8 @@
                                 <span class="portal-article-badge">人気No.1</span>
                             </div>
                             <div class="portal-article-body">
-                                <h3>オリエンタルラウンジ・JIS・agの違いは？年齢層・料金・雰囲気の選び方</h3>
-                                <p>3大ブランドの客層や店内の空気感、その日の気分に合わせたお店の選び方をわかりやすく整理しました。</p>
-                                <span class="portal-article-more">記事を読む ›</span>
-                            </div>
-                        </a>
-
-                        <a href="/guide/weekday-strategy" class="portal-article-card">
-                            <div class="portal-article-thumb">
-                                <picture>
-                                    <source srcset="/static/note-eyecatch-weekday.webp?v=3" type="image/webp">
-                                    <img src="/static/note-eyecatch-weekday.jpg?v=3" alt="水曜・木曜20時〜22時の平日ラウンジ傾向" width="1200" height="630" loading="lazy" decoding="async">
-                                </picture>
-                                <span class="portal-article-badge cyan">データ分析</span>
-                            </div>
-                            <div class="portal-article-body">
-                                <h3>なぜ週末より「水曜・木曜の20時〜22時」が一番入りやすくて話しやすいのか？</h3>
-                                <p>週末の入店待ちや混雑を避けて、仕事帰りの女性と落ち着いて話せる平日の穴場時間をデータで解説。</p>
+                                <h3>オリエンタルラウンジ・<wbr>JIS・agの違いと選び方</h3>
+                                <p>3大ブランドの年齢層・料金・空気感から、その日の目的に合う店舗の選び方を整理。</p>
                                 <span class="portal-article-more">記事を読む ›</span>
                             </div>
                         </a>
@@ -2398,6 +2240,7 @@
                     日々の混雑データや実際のお店の空気感をもとに、<strong>「どこのお店・どの時間帯に行けば外さないか」</strong>をわかりやすくまとめています。気になるテーマからどうぞ。
                 </p>
 
+                <template id="articles-modal-lazy-tpl">
                 <div class="article-cards-grid">
                     <a href="/for-women" class="article-card-item highlight-card">
                         <div class="article-card-thumb">
@@ -2794,6 +2637,7 @@
                         </div>
                     </a>
                 </div>
+                </template>
             </div>
             <button class="modal-bottom-close-btn" data-ui-click="closeArticlesModal">✕ 閉じる</button>
         </div>
@@ -3303,7 +3147,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261206_1" defer></script>
+    <script src="/static/app.js?v=20261207_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

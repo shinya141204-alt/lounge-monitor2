@@ -1935,6 +1935,27 @@ def price_comparison_page():
     core.restore_latest_data_if_empty()
     core.trigger_background_fetch_if_needed()
     raw_area_param = (request.args.get('area') or '').strip().lower()
+    _price_area_aliases = {
+        'umeda': 'osaka-kita',
+        'osaka_kita': 'osaka-kita',
+        'namba': 'osaka-minami',
+        'namba_kansai': 'osaka-minami',
+        'osaka_minami': 'osaka-minami',
+        'kyoto': 'osaka-minami',
+        'kobe': 'osaka-minami',
+        'ueno': 'ueno-east',
+        'ueno_east': 'ueno-east',
+        'yokohama': 'omiya-yokohama',
+        'yokohama_omiya': 'omiya-yokohama',
+        'omiya': 'omiya-yokohama',
+        'hiroshima': 'hiroshima-okayama',
+        'hiroshima_okayama': 'hiroshima-okayama',
+        'okayama': 'hiroshima-okayama',
+        'sapporo': 'sapporo-regional',
+        'sapporo_sendai': 'sapporo-regional',
+        'sendai': 'sapporo-regional',
+    }
+    raw_area_param = _price_area_aliases.get(raw_area_param, raw_area_param)
     valid_ids = {c['id'] for c in price_comparison.COMPARISON_CLUSTERS}
     has_explicit_valid_area = bool(raw_area_param and raw_area_param in valid_ids)
     selected_area = raw_area_param if has_explicit_valid_area else 'shinjuku'

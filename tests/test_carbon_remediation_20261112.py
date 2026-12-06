@@ -476,8 +476,7 @@ class CarbonRemediation20261112Tests(unittest.TestCase):
         top_resp = self.client.get("/")
         self.assertEqual(top_resp.status_code, 200)
         top_html = top_resp.get_data(as_text=True)
-        self.assertIn('<span class="analysis-btn-label">分析</span>', top_html)
-        self.assertIn('aria-label="分析（', top_html)
+        self.assertIn('<span class="detail-label-public">詳細</span>', top_html)
 
 
 if __name__ == "__main__":

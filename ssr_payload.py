@@ -590,7 +590,7 @@ def attach_card_ux_metadata(
         p2_sig_txt = '男性先行中（女性来店待ち）'
         p2_sig_cls = 'is-wait'
     elif has_wait_est:
-        p2_sig_txt = '即相席圏（推定待ち0分）'
+        p2_sig_txt = 'すぐ相席目安・待ちほぼ0分'
         p2_sig_cls = 'is-ok'
     else:
         p2_sig_txt = '女性優位・案内目安算出中' if w >= m else '入店人数を集計中'
@@ -603,8 +603,12 @@ def attach_card_ux_metadata(
         sg_pfx, sg_val, sg_cls = '', '0:0', 'is-closed'
     else:
         diff_wm = w - m
-        sg_pfx = '差 '
-        sg_val = f'+{diff_wm}名' if diff_wm > 0 else (f'{diff_wm}名' if diff_wm < 0 else '±0名')
+        if diff_wm > 0:
+            sg_pfx, sg_val = '女 ', f'+{diff_wm}名'
+        elif diff_wm < 0:
+            sg_pfx, sg_val = '男 ', f'+{abs(diff_wm)}名'
+        else:
+            sg_pfx, sg_val = '', '男女同数'
         has_wait_warn = (is_jis_pos_measured and jis_wait_grp > 0) or (has_wait_est and est_wait_m > 0)
         if has_wait_warn:
             sg_cls = 'is-warn'
@@ -661,7 +665,7 @@ def attach_card_ux_metadata(
     elif fc and fc.get('pred_60m_wpct') is not None:
         wp_val = int(fc['pred_60m_wpct'])
         d_pt = int(fc.get('pred_delta_pt') or 0)
-        fc_sfx = '（好調持続）' if (wp_val >= 65 and d_pt >= -4) else ('（女性上昇傾向）' if d_pt >= 4 else ('（終電・低下注意）' if d_pt <= -8 else '（安定）'))
+        fc_sfx = '（好調持続）' if (wp_val >= 65 and d_pt >= -4) else ('（女性増加傾向）' if d_pt >= 4 else (('（女性優位維持）' if wp_val >= 55 else '（減少傾向）') if d_pt <= -8 else '（安定）'))
         fc_pfx = '60分後予測' if forecast_verified else '60分後目安'
         p2_fc_txt = f'{fc_pfx}：女性{wp_val}%{fc_sfx}'
     elif item.get('core_time_short'):
@@ -1326,3 +1330,22 @@ def enrich_stores_for_status(
         if 'slug' not in item or not item['slug']:
             item['slug'] = store_master.slug_of(raw_n)
     return enriched_ranking
+
+
+_PHRASE_ATOMIC_RE = re.compile(
+    r'(1対1デート|審査制1対1|1対1|2対2|CC\s*BY\s*4\.0|SOLOTTE!|女子のための|待ち0分|待ちゼロ'
+    r'|[0-9]+〜[0-9]+(?:時|分|名|代|円|%)'
+    r'|(?:±|\+|-|¥)?[0-9,]+(?:\.[0-9]+)?(?:名|分|%|pt|円|店舗|店|回|件|時間|日|歳|位)〜?)'
+)
+_PHRASE_BOUNDARY_RE = re.compile(r'([｜・／、」』）])(?=[^\s）)」』、。])')
+
+
+def phrase_wbr(val):
+    from markupsafe import Markup, escape
+    if val is None:
+        return Markup('')
+    escaped = str(escape(str(val)))
+    with_wbr = _PHRASE_BOUNDARY_RE.sub(r'\1<wbr>', escaped)
+    parts = re.split(r'(<wbr>)', with_wbr)
+    out = [p if p == '<wbr>' else _PHRASE_ATOMIC_RE.sub(r'<span class="u-nowrap">\1</span>', p) for p in parts]
+    return Markup(''.join(out))
