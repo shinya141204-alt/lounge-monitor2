@@ -842,7 +842,7 @@
                 compactBtn.classList.toggle('active', themeName === 'list');
             }
             if (compactLbl) {
-                compactLbl.textContent = themeName === 'list' ? 'カード' : '表示切替';
+                compactLbl.textContent = themeName === 'list' ? 'カード' : 'リスト';
             }
             const metaTheme = document.getElementById('meta-theme-color');
             if (metaTheme) {
@@ -881,8 +881,39 @@
 
         function toggleDayNightTheme() {
             const nextTheme = document.body.classList.contains('theme-light') ? 'default' : 'light';
-            setViewTheme(nextTheme, true);
+            setViewTheme(nextTheme, false);
         }
+
+        function toggleCardListView() {
+            const isLightNow = document.body.classList.contains('theme-light');
+            if (currentTheme === 'list') {
+                let restore = 'default';
+                try {
+                    const savedPrev = localStorage.getItem('aiseki_prev_nonlist_theme');
+                    if (savedPrev === 'light' || isLightNow) restore = 'light';
+                } catch (e) {}
+                setViewTheme(restore, false);
+            } else {
+                try {
+                    localStorage.setItem('aiseki_prev_nonlist_theme', isLightNow ? 'light' : 'default');
+                } catch (e) {}
+                setViewTheme('list', false);
+            }
+        }
+        window.toggleCardListView = toggleCardListView;
+
+        function toggleMobileSearch() {
+            const omni = document.getElementById('plan2-omnibar');
+            const btn = document.getElementById('sp-search-toggle-btn');
+            const inp = document.getElementById('search-input');
+            if (!omni) return;
+            const open = omni.classList.toggle('is-search-open');
+            if (btn) btn.classList.toggle('active', open);
+            if (open && inp) {
+                setTimeout(() => { try { inp.focus(); } catch (e) {} }, 30);
+            }
+        }
+        window.toggleMobileSearch = toggleMobileSearch;
 
         // Domain change announcement banner logic
         function initDomainNotice() {
@@ -923,7 +954,7 @@
         function toggleCompact() {
             const idx = THEME_ORDER.indexOf(currentTheme);
             const nextTheme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
-            setViewTheme(nextTheme, true);
+            setViewTheme(nextTheme, false);
         }
 
         // Save Pinned Stores
@@ -1206,39 +1237,18 @@
 
         function setAudienceMode(mode, notify = false) {
             if (IS_STAFF) return;
-            const prevAudience = currentAudience;
             currentAudience = (mode === 'women') ? 'women' : 'men';
             try {
                 localStorage.setItem('aiseki_audience_mode', currentAudience);
             } catch (e) {}
             if (currentAudience === 'women') {
                 currentSort = 'ladies_comfort';
-                try {
-                    if (prevAudience !== 'women') {
-                        localStorage.setItem('aiseki_men_prev_theme', currentTheme || 'default');
-                    }
-                    localStorage.removeItem('aiseki_women_manual_theme');
-                } catch (e) {}
-                setViewTheme('light', false);
-            } else {
-                if (currentSort === 'ladies_comfort') {
-                    currentSort = 'women';
-                }
-                let restoreTheme = 'default';
-                try {
-                    restoreTheme = localStorage.getItem('aiseki_men_prev_theme') || 'default';
-                    localStorage.removeItem('aiseki_women_manual_theme');
-                } catch (e) {}
-                setViewTheme(restoreTheme, false);
+            } else if (currentSort === 'ladies_comfort') {
+                currentSort = 'women';
             }
             applyAudienceModeDOM();
             if (window.lastData) {
                 updateUI(window.lastData);
-            }
-            if (notify && typeof showRefreshToast === 'function') {
-                showRefreshToast(currentAudience === 'women'
-                    ? '女性がすぐ入れる順（ライト配色）に切り替えました'
-                    : '女性が多い順に切り替えました');
             }
             if (!IS_STAFF && !IS_STAFF_SESSION && notify && navigator.sendBeacon) {
                 try {
@@ -1577,10 +1587,10 @@
                     kickerBar.classList.remove('is-stale');
                     if (daytime10m) {
                         if (kickerDot) kickerDot.classList.add('hidden');
-                        kickerText.textContent = `全国${totalStores}店・営業前（夜間1分更新）`;
+                        kickerText.textContent = window.innerWidth <= 520 ? `${totalStores}店・営業前` : `全国${totalStores}店・営業前（夜間1分更新）`;
                     } else {
                         if (kickerDot) kickerDot.classList.remove('hidden');
-                        kickerText.textContent = `全国${totalStores}店舗・1分自動更新`;
+                        kickerText.textContent = window.innerWidth <= 520 ? `${totalStores}店・1分更新` : `全国${totalStores}店舗・1分自動更新`;
                     }
                 } else {
                     kickerBar.classList.add('is-stale');
@@ -3887,35 +3897,32 @@
                 }
                 const showParadoxLink = !IS_STAFF && (fc.alert_code === 'crowd_rush_warn' || fc.alert_code === 'jackpot_hold' || fc.alert_code === 'male_glut_lock');
                 const paradoxLinkHtml = showParadoxLink
-                    ? `<a href="/guide/crowd-rush-paradox" class="moat-modal-link">なぜ22時台は到着時に逆転しやすいのか？（98万件検証） ›</a>`
+                    ? `<a href="/guide/crowd-rush-paradox" class="moat-modal-link">22時逆転の仕組み ›</a>`
                     : '';
                 const accLinkHtml = !IS_STAFF
-                    ? `<a href="/stats#forecast-accuracy" class="moat-modal-link">全店舗の「60分後予測 vs 実際の結果」答え合わせログを見る ›</a>`
+                    ? `<a href="/stats#forecast-accuracy" class="moat-modal-link">予測検証ログ ›</a>`
                     : '';
                 fcCardHtml = `
                     <div class="moat-modal-card tone-${fTone}">
                         <div class="moat-card-eyebrow">
-                            <span>60分後のAI推移予測</span>
+                            <span>60分後予測</span>
                             <span class="moat-delta-chip">${escapeHtml(dLabel)}</span>
                         </div>
                         <div class="moat-card-primary">
-                            予測女性比 <strong>${Number(fc.pred_60m_wpct)}%</strong>
-                            <span class="moat-card-counts">（女 約${Number(fc.pred_60m_women || 0)} : 男 約${Number(fc.pred_60m_men || 0)}）</span>
+                            女性比 <strong>${Number(fc.pred_60m_wpct)}%</strong>
+                            <span class="moat-card-counts">（女${Number(fc.pred_60m_women || 0)} : 男${Number(fc.pred_60m_men || 0)}）</span>
                         </div>
                         <div class="moat-card-status">${subHeadline}</div>
-                        ${fc.reason_short ? `<p class="moat-card-desc">${escapeHtml(fc.reason_short)}</p>` : ''}
                         ${accHtml}
-                        ${paradoxLinkHtml}
-                        ${accLinkHtml}
+                        ${(paradoxLinkHtml || accLinkHtml) ? `<div class="moat-inline-links">${paradoxLinkHtml}${accLinkHtml}</div>` : ''}
                     </div>
                 `;
             } else {
                 fcCardHtml = `
                     <div class="moat-modal-card tone-neutral">
-                        <div class="moat-card-eyebrow"><span>60分後のAI推移予測</span></div>
-                        <div class="moat-card-primary">現在少人数（合計${totNow}名）</div>
-                        <p class="moat-card-desc">店内の男女合計が6名以上に達すると、98万件の実測遷移データから60分後の男女比・逆転確率を自動予測します。</p>
-                        ${!IS_STAFF ? '<a href="/stats#forecast-accuracy" class="moat-modal-link">全店舗の「60分後予測 vs 実測」答え合わせログを見る ›</a>' : ''}
+                        <div class="moat-card-eyebrow"><span>60分後予測</span></div>
+                        <div class="moat-card-primary">少人数（合計${totNow}名・6名以上で算出）</div>
+                        ${!IS_STAFF ? '<div class="moat-inline-links"><a href="/stats#forecast-accuracy" class="moat-modal-link">予測検証ログ ›</a></div>' : ''}
                     </div>
                 `;
             }
@@ -3924,33 +3931,29 @@
             if (we) {
                 const rawModalWTone = isWomenView ? (we.wait_tone_women || we.wait_tone) : we.wait_tone;
                 const wTone = escapeHtml(rawModalWTone || 'neutral');
-                let srcLabel = '推定（JIS実測相関）';
+                let srcLabel = '推定';
                 let srcCls = 'is-inferred';
                 if (we.is_standing_free) {
-                    srcLabel = '自由回遊スタンディング';
+                    srcLabel = '自由回遊';
                     srcCls = 'is-standing';
                 } else if (we.is_measured) {
-                    srcLabel = 'JIS公式POS実測';
+                    srcLabel = 'POS実測';
                     srcCls = 'is-measured';
                 }
                 const mainBadge = stripBadgeEmojiPrefix(isWomenView ? (we.wait_badge_women || '待ち時間情報なし') : (we.wait_badge_men || '待ち時間情報なし'));
                 waitCardHtml = `
                     <div class="moat-modal-card tone-${wTone}">
                         <div class="moat-card-eyebrow">
-                            <span>リアル待ち時間・稼働解析</span>
+                            <span>待ち時間目安</span>
                             <span class="moat-source-chip ${srcCls}">${srcLabel}</span>
                         </div>
                         <div class="moat-card-primary">${escapeHtml(mainBadge)}</div>
-                        ${we.pos_summary_short ? `<p class="moat-card-desc">${escapeHtml(we.pos_summary_short)}</p>` : ''}
                     </div>
                 `;
             }
 
             box.innerHTML = `
-                <div class="moat-modal-head">
-                    <span class="moat-modal-title"><span class="status-dot-live" aria-hidden="true"></span>60分後AI推移予測 ＆ リアル待ち時間解析</span>
-                    ${weatherHtml}
-                </div>
+                ${weatherHtml ? `<div class="moat-modal-head"><span class="moat-modal-title">60分後予測・待ち目安</span>${weatherHtml}</div>` : ''}
                 <div class="moat-modal-grid">
                     ${fcCardHtml}
                     ${waitCardHtml}
@@ -4761,6 +4764,8 @@
         }
 
         let _prevInspectorSnapshot = { storeName: '', w: 0, m: 0, ts: '' };
+        let _pcInspectorSelectedDay = '';
+        const _pcInspectorInFlight = Object.create(null);
 
         function syncPcInspector(visibleStores) {
             const inspector = document.getElementById('pc-store-inspector');
@@ -4943,9 +4948,94 @@
             const detailSlug = (target.region !== 'Korea' && String(target.name || '').indexOf('ソウル') === -1)
                 ? (getStoreSlug(target.name) || '')
                 : '';
-            const sparkSvg = (Array.isArray(curvePoints) && curvePoints.length >= 2)
-                ? _buildInspectorSparklineSvg(curvePoints, isLight)
-                : '<p class="cmi-curve-pending cmi-curve-val" style="margin:8px 0 0;">検証ログ蓄積中</p>';
+
+            // Auto-warm hourly analysis for selected PC inspector store so embedded chart renders without opening a modal
+            if ((!cached || (Date.now() - cached.fetchedAt >= CLIENT_CACHE_TTL)) && isPcSplitActive() && !_pcInspectorInFlight[target.name]) {
+                _pcInspectorInFlight[target.name] = true;
+                fetch('/api/analysis/' + encodeURIComponent(target.name))
+                    .then(r => r.ok ? r.json() : null)
+                    .then(d => {
+                        delete _pcInspectorInFlight[target.name];
+                        if (d && !d.error) {
+                            clientAnalysisCache[target.name] = { data: d, fetchedAt: Date.now() };
+                            if (selectedInspectorStore === target.name && isPcSplitActive()) {
+                                syncPcInspector(lastInspectorVisibleStores);
+                            }
+                        }
+                    })
+                    .catch(() => { delete _pcInspectorInFlight[target.name]; });
+            }
+
+            // Build embedded Hourly x Weekday Dual-Bar Chart directly inside PC Right Inspector
+            const dayDefs = [
+                ['Mon', '月'], ['Tue', '火'], ['Wed', '水'], ['Thu', '木'],
+                ['Fri', '金'], ['Sat', '土'], ['Sun', '日']
+            ];
+            const defaultDayKey = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][getJstBusinessDayIndex()];
+            const activeInspDay = _pcInspectorSelectedDay || defaultDayKey;
+            const nowJstHr = getJstHour();
+            let inspChartHtml = '';
+            if (cached && cached.data && (cached.data.hourly_by_weekday || cached.data.hourly)) {
+                const wMap = (cached.data.hourly_by_weekday && cached.data.hourly_by_weekday[activeInspDay]) || cached.data.hourly || {};
+                const mMap = (cached.data.hourly_men_by_weekday && cached.data.hourly_men_by_weekday[activeInspDay]) || cached.data.hourly_men || {};
+                const hrs = [18, 19, 20, 21, 22, 23, 0, 1, 2, 3];
+                const barRows = hrs.map(h => [h, Math.max(0, Number(wMap[h] || 0)), Math.max(0, Number(mMap[h] || 0))]);
+                const maxBar = Math.max(...barRows.map(r => Math.max(r[1], r[2])), 20);
+                const barsHtml = barRows.map(([h, fw, fm]) => {
+                    const totH = fw + fm;
+                    const pctTxt = totH > 0 ? `${Math.round((fw / totH) * 100)}%` : '-';
+                    const fPx = fw > 0 ? Math.max(4, Math.round((fw / maxBar) * 66)) : 2;
+                    const mPx = fm > 0 ? Math.max(4, Math.round((fm / maxBar) * 66)) : 2;
+                    const isCur = h === nowJstHr;
+                    return `<div class="cmi-hbar-col${isCur ? ' is-now' : ''}">
+                        <span class="cmi-hbar-pct">${pctTxt}</span>
+                        <div class="cmi-hbar-pair">
+                            <span class="cmi-hbar-w" style="height:${fPx}px"></span>
+                            <span class="cmi-hbar-m" style="height:${mPx}px"></span>
+                        </div>
+                        <span class="cmi-hbar-hr">${h}時</span>
+                    </div>`;
+                }).join('');
+                const dayBtnsHtml = dayDefs.map(([dk, dl]) =>
+                    `<button type="button" class="cmi-day-btn${activeInspDay === dk ? ' active' : ''}" data-insp-day="${dk}">${dl}</button>`
+                ).join('');
+                inspChartHtml = `
+                    <div class="cmi-embedded-chart">
+                        <div class="cmi-echart-head">
+                            <span class="cmi-echart-title">時間帯別・曜日別の混雑推移</span>
+                            <div class="cmi-day-strip">${dayBtnsHtml}</div>
+                        </div>
+                        <div class="cmi-hbar-grid">${barsHtml}</div>
+                        <div class="cmi-echart-foot">
+                            <span class="cmi-echart-legend"><i class="is-w"></i>女性 <i class="is-m"></i>男性</span>
+                            <span>${escapeHtml(target.core_time_short ? '狙い目 ' + target.core_time_short : (curveRight || '実測平均'))}</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const sparkSvg = (Array.isArray(curvePoints) && curvePoints.length >= 2)
+                    ? _buildInspectorSparklineSvg(curvePoints, isLight)
+                    : '<p class="cmi-curve-pending cmi-curve-val" style="margin:6px 0 0;">時間帯データを読み込み中...</p>';
+                inspChartHtml = `
+                    <div class="cmi-curve-wrap">
+                        <div class="cmi-curve-head">
+                            <span class="cmi-curve-lbl">${escapeHtml(curveLabel)}</span>
+                            <span class="cmi-curve-val">${escapeHtml(curveRight)}</span>
+                        </div>
+                        ${sparkSvg}
+                    </div>
+                `;
+            }
+
+            const fcPct = (fc && fc.pred_60m_wpct != null && Number.isFinite(Number(fc.pred_60m_wpct))) ? `${Math.round(Number(fc.pred_60m_wpct))}%` : null;
+            const fcSub = fcPct
+                ? `女${Math.round(Number(fc.pred_60m_women || 0))} : 男${Math.round(Number(fc.pred_60m_men || 0))}`
+                : (tot === 0 ? '営業開始後に算出' : '6名以上で算出');
+            const wDiff15 = Number(target.women_diff || 0);
+            const mDiff15 = Number(target.men_diff || 0);
+            const deltaChip = (wDiff15 > 0 || mDiff15 > 0)
+                ? `<span class="cmi-delta-pill">直近15分 ${wDiff15 > 0 ? '女+' + wDiff15 : ''}${wDiff15 > 0 && mDiff15 > 0 ? ' / ' : ''}${mDiff15 > 0 ? '男+' + mDiff15 : ''}</span>`
+                : '';
 
             inspector.innerHTML = `
                 <div>
@@ -4953,48 +5043,58 @@
                         <span class="cmi-status-pill ${statusCls}">${escapeHtml(statusLabel)}</span>
                         <span class="cmi-area-pill">${escapeHtml(areaLabel ? areaLabel + 'エリア' : '')}</span>
                     </div>
-                    <h3 class="cmi-title">${escapeHtml(fullTitle)}</h3>
+                    <div class="cmi-title-row">
+                        <h3 class="cmi-title">${escapeHtml(fullTitle)}</h3>
+                        ${deltaChip}
+                    </div>
                     <p class="cmi-summary">${escapeHtml(summaryText)}</p>
-                    <div class="cmi-metrics-box">
-                        <div class="cmi-counts-row">
-                            <div class="cmi-counts-pair">
-                                <div>
-                                    <div class="cmi-count-lbl">女性人数</div>
-                                    <div class="cmi-count-val is-w"><span class="cmi-num">${w}</span><span class="cmi-count-unit">名</span></div>
+                    <div class="cmi-slim-duo">
+                        <div class="cmi-metrics-box">
+                            <div class="cmi-counts-row">
+                                <div class="cmi-counts-pair">
+                                    <div>
+                                        <div class="cmi-count-lbl">女性</div>
+                                        <div class="cmi-count-val is-w"><span class="cmi-num">${w}</span><span class="cmi-count-unit">名</span></div>
+                                    </div>
+                                    <div>
+                                        <div class="cmi-count-lbl">男性</div>
+                                        <div class="cmi-count-val is-m"><span class="cmi-num">${m}</span><span class="cmi-count-unit">名</span></div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <div class="cmi-count-lbl">男性人数</div>
-                                    <div class="cmi-count-val is-m"><span class="cmi-num">${m}</span><span class="cmi-count-unit">名</span></div>
+                                <div style="text-align:right;">
+                                    <div class="cmi-count-lbl">${isWomenView ? '男性比' : '女性比'}</div>
+                                    <div class="cmi-curve-val cmi-ratio-big">${tot === 0 ? '時間外' : (tot < 10 ? '参考値' : `${isWomenView ? mPct : wPct}%`)}</div>
                                 </div>
                             </div>
-                            <div style="text-align:right;">
-                                <div class="cmi-count-lbl">${isWomenView ? '男性比率' : '女性比率'}</div>
-                                <div class="cmi-curve-val cmi-ratio-big">${tot === 0 ? '営業時間外' : (tot < 10 ? '少人数のため参考値' : `${isWomenView ? mPct : wPct}%`)}</div>
+                            <div class="cmi-ratio-bar${tot === 0 ? ' is-empty' : ''}">
+                                <div class="cmi-bar-w" style="width:${tot > 0 ? wPct : 0}%;"></div>
+                                <div class="cmi-bar-m" style="width:${tot > 0 ? mPct : 0}%;"></div>
                             </div>
                         </div>
-                        <div class="cmi-ratio-bar${tot === 0 ? ' is-empty' : ''}">
-                            <div class="cmi-bar-w" style="width:${tot > 0 ? wPct : 0}%;"></div>
-                            <div class="cmi-bar-m" style="width:${tot > 0 ? mPct : 0}%;"></div>
-                        </div>
-                        <div class="cmi-curve-wrap">
-                            <div class="cmi-curve-head">
-                                <span class="cmi-curve-lbl">${escapeHtml(curveLabel)}</span>
-                                <span class="cmi-curve-val">${escapeHtml(curveRight)}</span>
-                            </div>
-                            ${sparkSvg}
+                        <div class="cmi-forecast-mini">
+                            <div class="cmi-count-lbl">60分後予測</div>
+                            <div class="cmi-fc-main">${fcPct ? escapeHtml(fcPct) : '集計中'}</div>
+                            <div class="cmi-fc-sub">${escapeHtml(fcSub)}</div>
                         </div>
                     </div>
+                    ${inspChartHtml}
                     ${hopHtml}
                 </div>
-                <div class="cmi-actions">
+                <div class="cmi-actions cmi-actions-compact">
+                    <a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta">公式サイト ${UI_SVG_ARROW_NE}</a>
                     ${detailSlug
-                        ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link" data-cushion="1">店舗専用ページ（料金・近隣比較・2軒目） →</a>
-                    <button type="button" class="cmi-secondary-btn">曜日・時間帯グラフを見る</button>
-                    <a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta">公式サイトを確認する ${UI_SVG_ARROW_NE}</a>`
-                        : `<a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta">公式サイト・店舗詳細を確認する ${UI_SVG_ARROW_NE}</a>
-                    <button type="button" class="cmi-secondary-btn">曜日・時間帯グラフを見る</button>`}
+                        ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link" data-cushion="1">料金・詳細ページ →</a>`
+                        : `<button type="button" class="cmi-secondary-btn">詳細ログを見る</button>`}
                 </div>
             `;
+
+            inspector.querySelectorAll('[data-insp-day]').forEach(btn => {
+                btn.onclick = (ev) => {
+                    ev.stopPropagation();
+                    _pcInspectorSelectedDay = btn.getAttribute('data-insp-day') || '';
+                    syncPcInspector(lastInspectorVisibleStores);
+                };
+            });
 
             const curTs = (window.lastData && window.lastData.timestamp) || '';
             if (
@@ -5457,9 +5557,12 @@
             const listEl = document.getElementById('modal-second-venue-list');
             if (!listEl) return;
 
-            const filtered = (category === 'all')
+            const rawFiltered = (category === 'all')
                 ? currentModalSecondVenues
                 : currentModalSecondVenues.filter(v => v.category === category);
+            const filtered = (category === 'all' && Array.isArray(rawFiltered))
+                ? rawFiltered.slice(0, 2)
+                : rawFiltered;
 
             if (!filtered || filtered.length === 0) {
                 listEl.innerHTML = `
@@ -6452,26 +6555,43 @@
             if (coreShort || midPct !== null) {
                 const parts = [];
                 if (coreShort) {
-                    const wpctPart = coreWpct !== null ? `（平均女性比${Math.round(coreWpct)}%）` : '';
-                    parts.push(`<span>狙い目コアタイム: <strong>${escapeHtml(coreShort)}</strong>${wpctPart}</span>`);
+                    const wpctPart = coreWpct !== null ? `（平均${Math.round(coreWpct)}%）` : '';
+                    parts.push(`<span class="lbm-chip">狙い目 <strong>${escapeHtml(coreShort)}</strong>${wpctPart}</span>`);
                 }
                 if (midPct !== null) {
                     const midLabelPart = midLabel ? `（${escapeHtml(midLabel)}）` : '';
-                    parts.push(`<span>終電後残りやすさ: <strong>${Math.round(midPct)}%${midLabelPart}</strong></span>`);
-                } else {
-                    parts.push('<span>終電後残りやすさ: 検証ログ蓄積中</span>');
+                    parts.push(`<span class="lbm-chip">終電後 <strong>${Math.round(midPct)}%${midLabelPart}</strong></span>`);
                 }
-                metricsRow = `<div class="live-banner-metrics">${parts.join('<span class="micro-sep">｜</span>')}</div>`;
+                if (parts.length > 0) {
+                    metricsRow = `<div class="live-banner-metrics">${parts.join('')}</div>`;
+                }
             }
 
             const liveW = Math.max(0, Number(liveStore.women) || 0);
             const liveM = Math.max(0, Number(liveStore.men) || 0);
+            const liveTot = liveW + liveM;
+            const liveWPct = liveTot > 0 ? Math.round((liveW / liveTot) * 100) : 0;
+            const liveMPct = liveTot > 0 ? (100 - liveWPct) : 0;
+            const diffNum = liveW - liveM;
+            const diffStr = liveTot === 0 ? '0:0' : (diffNum > 0 ? `+${diffNum}名` : (diffNum < 0 ? `${diffNum}名` : '±0名'));
             banner.innerHTML = `
+                <div class="slim-sheet-live-top">
+                    <div class="slim-sheet-counts">
+                        <span class="ssl-item">女性 <strong class="ladies-text">${liveW}</strong></span>
+                        <span class="ssl-item">男性 <strong class="men-text">${liveM}</strong></span>
+                    </div>
+                    <div class="slim-sheet-ratio">
+                        ${liveTot > 0 ? `女性比 <strong>${liveWPct}%</strong> ・ 差 ${diffStr}` : '営業時間外'}
+                    </div>
+                </div>
+                <div class="slim-sheet-bar${liveTot === 0 ? ' is-empty' : ''}">
+                    <span class="ssb-w" style="width:${liveWPct}%;"></span>
+                    <span class="ssb-m" style="width:${liveMPct}%;"></span>
+                </div>
                 <div class="live-banner-counts">
-                    <span>現在: <strong class="ladies-text">女性 ${liveW}名</strong> / <strong class="men-text">男性 ${liveM}名</strong></span>
-                    ${momentumBadge}
                     ${diffBadgeW}
                     ${diffBadgeM}
+                    ${momentumBadge}
                 </div>
                 ${metricsRow}
             `;
@@ -6493,16 +6613,25 @@
 
             if (window.Chart) {
                 const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
-                // Split heavy Chart instantiation across frames to keep modal-open INP low
                 await nextFrame();
                 if (currentAnalysisData !== data) return;
-                renderWeekdayChart(data);
-
-                await nextFrame();
-                if (currentAnalysisData !== data) return;
-                // Auto-select current JST business weekday for hourly chart
+                // Render visible 1st-screen Hourly Chart FIRST for instant interactivity
                 const dayKeys = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                 selectHourlyWeekday(dayKeys[getJstBusinessDayIndex()]);
+
+                const deepDetails = document.getElementById('modal-deep-logs-disclosure');
+                if (!deepDetails || deepDetails.open) {
+                    await nextFrame();
+                    if (currentAnalysisData !== data) return;
+                    renderWeekdayChart(data);
+                } else if (!deepDetails.__chartToggleBound) {
+                    deepDetails.__chartToggleBound = true;
+                    deepDetails.addEventListener('toggle', () => {
+                        if (deepDetails.open && currentAnalysisData && window.Chart) {
+                            renderWeekdayChart(currentAnalysisData);
+                        }
+                    });
+                }
             }
         }
 

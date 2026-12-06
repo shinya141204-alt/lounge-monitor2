@@ -1166,7 +1166,7 @@ class GrowthFeaturesTests(unittest.TestCase):
             r = self.client.get(p)
             self.assertEqual(r.status_code, 200, f"Public path {p} returned {r.status_code}")
             body = r.data.decode('utf-8')
-            self.assertIn('/static/calm.css?v=61', body, f"{p} missing /static/calm.css?v=61")
+            self.assertIn('/static/calm.css?v=62', body, f"{p} missing /static/calm.css?v=62")
             if '/static/style.css' in body:
                 self.assertRegex(body, r'/static/style\.css\?v=2026\d+_\d+', f"{p} missing versioned /static/style.css")
             self.assertIn('公式ホームページ', body, f"{p} missing official website verification notice")
@@ -1179,7 +1179,7 @@ class GrowthFeaturesTests(unittest.TestCase):
                 sr = self.client.get(sp)
                 self.assertEqual(sr.status_code, 200, f"Scheduled path {sp} returned {sr.status_code}")
                 sbody = sr.data.decode('utf-8')
-                self.assertIn('/static/calm.css?v=61', sbody, f"{sp} missing /static/calm.css?v=61")
+                self.assertIn('/static/calm.css?v=62', sbody, f"{sp} missing /static/calm.css?v=62")
                 if '/static/style.css' in sbody:
                     self.assertRegex(sbody, r'/static/style\.css\?v=2026\d+_\d+', f"{sp} missing versioned /static/style.css")
                 self.assertIn('公式ホームページ', sbody, f"{sp} missing official website verification notice")
@@ -1781,7 +1781,7 @@ class FullAuditRegressionTests(unittest.TestCase):
         sw_resp = self.client.get('/sw.js')
         try:
             sw_txt = sw_resp.data.decode('utf-8')
-            self.assertIn("CACHE_NAME = 'aiseki-navi-v131'", sw_txt)
+            self.assertIn("CACHE_NAME = 'aiseki-navi-v132'", sw_txt)
             self.assertIn("event.waitUntil", sw_txt)
         finally:
             sw_resp.close()
@@ -3471,9 +3471,6 @@ class WomenFeaturesACDETests(unittest.TestCase):
             'currentAudience',
             'womenCategories',
             'womenItems',
-            "setViewTheme('light', false)",
-            'aiseki_men_prev_theme',
-            'aiseki_women_manual_theme',
         ):
             self.assertIn(sym, app_js)
 
@@ -3482,7 +3479,6 @@ class WomenFeaturesACDETests(unittest.TestCase):
         self.assertIn('.audience-mode-bar', calm_css)
         self.assertIn('body.theme-light .audience-mode-bar', calm_css)
         self.assertIn('body.theme-light.audience-women', calm_css)
-        self.assertIn('aiseki_women_manual_theme', pub_html)
 
     def test_plan_c_for_women_live_seo_page_and_portal_links(self):
         import re
@@ -4556,16 +4552,16 @@ class AIUltraGrowthSuiteTests(unittest.TestCase):
         home_html = self.client.get('/').data.decode('utf-8')
         self.assertIn('class="compact-concierge-link"', home_html)
         self.assertIn('href="/concierge"', home_html)
-        self.assertIn('calm.css?v=61', home_html)
+        self.assertIn('calm.css?v=62', home_html)
 
-        # 3. Subpages & columns include one-tap theme toggle button (.portal-theme-toggle-btn or #for-women-theme-btn) and calm.css?v=61
+        # 3. Subpages & columns include one-tap theme toggle button (.portal-theme-toggle-btn or #for-women-theme-btn) and calm.css?v=62
         for pub_route in ('/concierge', '/areas', '/columns', '/price-comparison', '/for-women', '/stats', '/grooming', '/privacy', '/guide/shinjuku'):
             r_sub = self.client.get(pub_route)
             self.assertEqual(r_sub.status_code, 200, msg=f"{pub_route} failed")
             sub_html = r_sub.data.decode('utf-8')
             expected_btn = 'for-women-theme-btn' if pub_route == '/for-women' else 'portal-theme-toggle-btn'
             self.assertIn(expected_btn, sub_html, msg=f"Missing theme toggle on {pub_route}")
-            self.assertIn('calm.css?v=61', sub_html, msg=f"Outdated calm.css on {pub_route}")
+            self.assertIn('calm.css?v=62', sub_html, msg=f"Outdated calm.css on {pub_route}")
 
         # 4. Staff & Master dashboards support light mode, theme toggle, and fixed reel video player
         with self.client.session_transaction() as s:
@@ -4756,9 +4752,9 @@ class AIUltraGrowthSuiteTests(unittest.TestCase):
 
         app_module.clear_fast_http_caches()
         home_html = self.client.get('/').data.decode('utf-8')
-        self.assertIn('calm.css?v=61', home_html)
-        self.assertIn('app.js?v=20261203_1', home_html)
-        self.assertIn('/sw.js?v=131', home_html)
+        self.assertIn('calm.css?v=62', home_html)
+        self.assertIn('app.js?v=20261206_1', home_html)
+        self.assertIn('/sw.js?v=132', home_html)
 
         # 2. TikTok 9:16 Safe-Zone Reel Templates & Captions (zero bare 'オリエンタル' or 'OLG')
         sample_stores = [

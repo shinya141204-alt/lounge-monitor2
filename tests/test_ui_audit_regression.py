@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=61"
-        expected_portal = "/static/portal.css?v=21"
+        expected_calm = "/static/calm.css?v=62"
+        expected_portal = "/static/portal.css?v=22"
         expected_guide_css = "/static/guide.css?v=1"
-        expected_store_detail_css = "/static/store_detail.css?v=1"
-        expected_app_js = "/static/app.js?v=20261203_1"
+        expected_store_detail_css = "/static/store_detail.css?v=2"
+        expected_app_js = "/static/app.js?v=20261206_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=131"
-        expected_cache_name = "aiseki-navi-v131"
+        expected_sw_url = "/sw.js?v=132"
+        expected_cache_name = "aiseki-navi-v132"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -1246,10 +1246,11 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertEqual(sheet_state["topLeftRadius"], "24px")
                     mpage.evaluate("closeModal()")
 
-                    # 5. Functional UX on Mobile 390px: kana search, 1-tap clear, active filter summary, and 0-hit recovery
+                    # 5. Functional UX on Mobile 390px: expandable search toggle, kana search, 1-tap clear, active filter summary, and 0-hit recovery
                     self.assertTrue(mpage.locator("#search-clear-btn").is_hidden())
                     self.assertTrue(mpage.locator("#active-filter-summary").is_hidden())
 
+                    mpage.click("#sp-search-toggle-btn")
                     mpage.fill("#search-input", "しんじゅく")
                     mpage.wait_for_timeout(80)
                     self.assertFalse(mpage.locator("#search-clear-btn").is_hidden())
@@ -1506,9 +1507,10 @@ class UiAuditRegressionTests(unittest.TestCase):
 
                             self.assertEqual(state["misalignments"], [], f"Subgrid row misalignment at {vw}px ({slot_key}): {state['misalignments']}")
 
-                        # B. /store/oriental-lounge-namba nearby competitor slot pills
+                        # B. /store/oriental-lounge-namba nearby competitor slot pills (switch to 3rd subtab 'rivals')
                         page.goto(base + "/store/oriental-lounge-namba", wait_until="domcontentloaded")
                         page.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important; }")
+                        page.click('[data-sd-tab="rivals"]')
                         for slot_key in ("slot1820", "slot2022", "slot2224", "slot24Last", "auto"):
                             page.click(f'[data-nearby-slot-btn="{slot_key}"]')
                             nb_state = page.evaluate("""() => {
@@ -2863,21 +2865,22 @@ class UiAuditRegressionTests(unittest.TestCase):
                         page.mouse.click(10, 10)
                         self.assertEqual(page.evaluate("getComputedStyle(document.getElementById('metrics-legend-popover')).display"), "none")
 
-                    # R2 & R3 trust bar on PC (default & theme-list)
+                    # R2 & R3 compact top bar + trust bar below cards on PC (default & theme-list)
                     for use_list in (False, True):
                         page.evaluate(f"document.body.classList.toggle('theme-list', {str(use_list).lower()})")
                         hero_geom = page.evaluate("""() => {
-                            const h1 = document.getElementById('main-hero-h1').getBoundingClientRect();
-                            const sub = document.getElementById('main-hero-sub').getBoundingClientRect();
+                            const brand = document.querySelector('.compact-brand-name').getBoundingClientRect();
+                            const rlTop = Math.round(document.getElementById('ranking-list').getBoundingClientRect().top);
                             const tb = document.getElementById('fv-trust-bar');
                             return {
-                                h1Center: (h1.left + h1.right) / 2,
-                                subCenter: (sub.left + sub.right) / 2,
+                                brandW: Math.round(brand.width),
+                                rlTop,
                                 tbAlign: getComputedStyle(tb).textAlign,
                                 docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                             };
                         }""")
-                        self.assertLessEqual(abs(hero_geom["subCenter"] - hero_geom["h1Center"]), 2.0, f"R2 #main-hero-sub off-center (list={use_list}): {hero_geom}")
+                        self.assertGreaterEqual(hero_geom["brandW"], 50, f"Compact brand lockup missing (list={use_list}): {hero_geom}")
+                        self.assertLessEqual(hero_geom["rlTop"], 245, f"PC ranking list should start high in FV (list={use_list}): {hero_geom}")
                         self.assertEqual(hero_geom["tbAlign"], "left")
                         self.assertLessEqual(hero_geom["docOV"], 0)
 
@@ -2925,7 +2928,7 @@ class UiAuditRegressionTests(unittest.TestCase):
                     mob_metrics = mp.evaluate("""() => {
                         const rl = document.getElementById('ranking-list');
                         const tb = document.getElementById('fv-trust-bar');
-                        const sub = document.getElementById('main-hero-sub');
+                        const bnav = document.getElementById('mobile-bottom-tabbar');
                         const cards = document.querySelectorAll('#ranking-list .ranking-item');
                         const c1 = cards[0];
                         const c2 = cards[1];
@@ -2940,22 +2943,21 @@ class UiAuditRegressionTests(unittest.TestCase):
                             docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                             rankingTop: Math.round(rl.getBoundingClientRect().top),
                             tbCollapsedH: Math.round(tb.getBoundingClientRect().height),
-                            subWS: getComputedStyle(sub).whiteSpace,
-                            subSW: sub.scrollWidth,
-                            subCW: sub.clientWidth,
+                            bnavTabs: bnav ? bnav.querySelectorAll('.mbt-item').length : 0,
+                            bnavDisp: bnav ? getComputedStyle(bnav).display : 'none',
                             c1H: Math.round(c1r.height),
                             c2H: Math.round(c2r.height),
                             c2InfoW: Math.round(si.width),
                             mrSW: mr.scrollWidth,
                             mrCW: mr.clientWidth,
-                            minVisBtnH: Math.min(...visBtns),
+                            minVisBtnH: visBtns.length ? Math.min(...visBtns) : 38,
                         };
                     }""")
                     self.assertLessEqual(mob_metrics["docOV"], 0)
-                    self.assertLessEqual(mob_metrics["rankingTop"], 360)
+                    self.assertLessEqual(mob_metrics["rankingTop"], 195)
                     self.assertLessEqual(mob_metrics["tbCollapsedH"], 44)
-                    self.assertEqual(mob_metrics["subWS"], "normal")
-                    self.assertLessEqual(mob_metrics["subSW"], mob_metrics["subCW"] + 1)
+                    self.assertEqual(mob_metrics["bnavTabs"], 4)
+                    self.assertEqual(mob_metrics["bnavDisp"], "grid")
                     self.assertGreaterEqual(mob_metrics["c2InfoW"], 180)
                     self.assertLessEqual(mob_metrics["c1H"], 250)
                     self.assertLessEqual(mob_metrics["c2H"], 250)

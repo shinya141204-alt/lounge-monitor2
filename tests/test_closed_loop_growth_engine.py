@@ -176,7 +176,10 @@ class ClosedLoopGrowthEngineTests(unittest.TestCase):
         self.assertIsNone(fb["reel_diagnostics"]["avg_skip_rate_pct"])
 
     def test_threads_api_collection_and_evaluator_prompt_feedback(self):
-        now_dt = datetime.datetime(2026, 11, 10, 22, 15, tzinfo=JST)
+        now_dt = (datetime.datetime.now(JST) - datetime.timedelta(days=1)).replace(hour=22, minute=15, second=0, microsecond=0)
+        ts_d0 = now_dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
+        ts_d1 = (now_dt - datetime.timedelta(days=1)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
+        ts_d2 = (now_dt - datetime.timedelta(days=2)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
         sns_insights_loop.register_published_post(
             channel="threads",
             post_id="th_101",
@@ -208,9 +211,9 @@ class ClosedLoopGrowthEngineTests(unittest.TestCase):
             if url.endswith("/threads"):
                 resp.json.return_value = {
                     "data": [
-                        {"id": "th_101", "text": "XIX岡山、1時間前は女性比100%だったのに今は女性28名・男性14名まで動いてる。", "timestamp": "2026-11-10T13:15:00+0000"},
-                        {"id": "th_102", "text": "コートいらないくらい夜風が心地いい金曜ですね。", "timestamp": "2026-11-09T13:15:00+0000"},
-                        {"id": "th_103", "text": "コートを羽織って出るにはまだ少し早い夜、東京は曇り空ですね。", "timestamp": "2026-11-08T13:15:00+0000"},
+                        {"id": "th_101", "text": "XIX岡山、1時間前は女性比100%だったのに今は女性28名・男性14名まで動いてる。", "timestamp": ts_d0},
+                        {"id": "th_102", "text": "コートいらないくらい夜風が心地いい金曜ですね。", "timestamp": ts_d1},
+                        {"id": "th_103", "text": "コートを羽織って出るにはまだ少し早い夜、東京は曇り空ですね。", "timestamp": ts_d2},
                     ]
                 }
             elif "th_101/insights" in url:
@@ -288,7 +291,7 @@ class ClosedLoopGrowthEngineTests(unittest.TestCase):
         pdca_engine.update_pdca_settings(auto_optimize_sns=True)
 
     def test_carbon_vision_screenshot_ingestion_and_note_ctr_prompt(self):
-        now_dt = datetime.datetime(2026, 11, 10, 23, 0, tzinfo=JST)
+        now_dt = (datetime.datetime.now(JST) - datetime.timedelta(days=1)).replace(hour=23, minute=0, second=0, microsecond=0)
         captured_req = {}
 
         def fake_post(url, headers=None, json=None, timeout=None):
@@ -369,7 +372,9 @@ class ClosedLoopGrowthEngineTests(unittest.TestCase):
     # Loop 2: Reel Frame 0 (`t=0.0s`) Fix & UCB1 Multi-Armed Bandit
     # ------------------------------------------------------------------
     def test_reel_frame_zero_is_opaque_and_ucb1_bandit_preserves_invariants(self):
-        now_dt = datetime.datetime(2026, 11, 13, 22, 0, tzinfo=JST)
+        _today = datetime.datetime.now(JST)
+        _days_since_fri = (_today.weekday() - 4) % 7
+        now_dt = (_today - datetime.timedelta(days=_days_since_fri)).replace(hour=22, minute=0, second=0, microsecond=0)
         ctx = reel_generator.build_reel_context(self.sample_stores, reel_type="area_battle", now_jst=now_dt)
         renderer = reel_generator._ReelSceneRenderer(ctx)
         try:
@@ -416,7 +421,8 @@ class ClosedLoopGrowthEngineTests(unittest.TestCase):
         self.assertNotEqual(chosen_next, "tiktok_gap_shock")
 
     def test_instagram_api_watch_time_ms_conversion(self):
-        now_dt = datetime.datetime(2026, 11, 10, 22, 30, tzinfo=JST)
+        now_dt = (datetime.datetime.now(JST) - datetime.timedelta(days=1)).replace(hour=22, minute=30, second=0, microsecond=0)
+        ig_ts = now_dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
 
         def fake_ig_get(url, params=None, timeout=None):
             resp = mock.MagicMock()
@@ -429,7 +435,7 @@ class ClosedLoopGrowthEngineTests(unittest.TestCase):
                             "media_type": "VIDEO",
                             "media_product_type": "REELS",
                             "caption": "同じ新宿駅・徒歩4分でも男女比が割れてる #相席ラウンジ",
-                            "timestamp": "2026-11-10T11:05:00+0000",
+                            "timestamp": ig_ts,
                             "like_count": 6,
                             "comments_count": 1,
                         }

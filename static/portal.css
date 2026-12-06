@@ -1408,8 +1408,277 @@ body.theme-light:not(.staff-mode) .apple-open-section .store-comp-table thead th
     }
 }
 
-/* ---- モバイル横スクロールリボン右端フェード ＆ 日本語見出しの自然な文節改行 ---- */
-@media (max-width: 859px) {
+/* ---- モバイル共通4タブ下部ナビ ＆ 下層ヘッダー文字切れ解消 ＆ 日本語組版（Modern Web Guidance） ---- */
+.portal-mobile-home-back,
+.portal-mobile-home-back:visited {
+    display: none;
+    color: var(--calm-sub, #b4b4be);
+    text-decoration: none;
+}
+
+body.theme-light .portal-mobile-home-back,
+body.theme-light .portal-mobile-home-back:visited {
+    color: var(--calm-light-sub, #52525b);
+}
+
+.mobile-bottom-tabbar {
+    display: none;
+}
+
+.mobile-bottom-tabbar .mbt-item,
+.mobile-bottom-tabbar .mbt-item:visited {
+    color: var(--calm-sub, #b4b4be);
+    text-decoration: none;
+}
+
+body.theme-light .mobile-bottom-tabbar .mbt-item,
+body.theme-light .mobile-bottom-tabbar .mbt-item:visited {
+    color: var(--calm-light-sub, #52525b);
+}
+
+.mobile-guide-hub-popover {
+    display: none;
+    margin: auto 0 0 0;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 82dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: var(--calm-surface, #1a1a1e);
+    color: var(--calm-text, #f4f4f5);
+    border: none;
+    border-top: 1px solid var(--calm-border-strong, rgba(255, 255, 255, 0.16));
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.48);
+    box-sizing: border-box;
+}
+
+.mobile-guide-hub-popover:popover-open {
+    display: block;
+}
+
+.mobile-guide-hub-popover::backdrop {
+    background: rgba(0, 0, 0, 0.56);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+body.theme-light .mobile-guide-hub-popover {
+    background: var(--calm-light-surface, #ffffff);
+    color: var(--calm-light-text, #18181b);
+    border-top-color: var(--calm-light-border-strong, rgba(24, 24, 27, 0.16));
+    box-shadow: 0 -12px 34px rgba(17, 17, 19, 0.16);
+}
+
+.mgh-sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--calm-border-strong, rgba(255, 255, 255, 0.16));
+    margin: 2px auto 10px;
+}
+
+body.theme-light .mgh-sheet-handle {
+    background: var(--calm-light-border-strong, rgba(24, 24, 27, 0.16));
+}
+
+.mgh-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--calm-border, rgba(255, 255, 255, 0.08));
+}
+
+body.theme-light .mgh-head {
+    border-bottom-color: var(--calm-light-border, rgba(24, 24, 27, 0.09));
+}
+
+.mgh-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--calm-text, #f4f4f5);
+}
+
+body.theme-light .mgh-title {
+    color: var(--calm-light-text, #18181b);
+}
+
+.mgh-close-btn {
+    appearance: none;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--calm-border-strong, rgba(255, 255, 255, 0.16));
+    background: var(--calm-surface-2, #232329);
+    color: var(--calm-text, #f4f4f5);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+body.theme-light .mgh-close-btn {
+    border-color: var(--calm-light-border-strong, rgba(24, 24, 27, 0.16));
+    background: var(--calm-light-surface-2, #f2f2f5);
+    color: var(--calm-light-text, #18181b);
+}
+
+.mgh-links {
+    display: grid;
+    gap: 8px;
+}
+
+.mgh-link {
+    display: block;
+    text-decoration: none;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: var(--calm-surface-2, #232329);
+    border: 1px solid var(--calm-border, rgba(255, 255, 255, 0.08));
+    color: var(--calm-text, #f4f4f5);
+}
+
+.mgh-link.is-current {
+    border-color: var(--calm-border-strong, rgba(255, 255, 255, 0.16));
+}
+
+body.theme-light .mgh-link {
+    background: var(--calm-light-surface-2, #f2f2f5);
+    border-color: var(--calm-light-border, rgba(24, 24, 27, 0.09));
+    color: var(--calm-light-text, #18181b);
+}
+
+.mgh-link-main {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.mgh-link-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    color: var(--calm-sub, #b4b4be);
+    line-height: 1.4;
+}
+
+body.theme-light .mgh-link-sub {
+    color: var(--calm-light-sub, #52525b);
+}
+
+@media (max-width: 768px) {
+    body:not(.staff-mode) {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .portal-top-header {
+        padding-bottom: 6px !important;
+        margin-bottom: 2px !important;
+        gap: 6px 10px !important;
+    }
+
+    .portal-brand-sub {
+        display: none !important;
+    }
+
+    /* 横スクロールで左右が文字切れしていた下層ナビをスマホで整理し、戻る導線＋テーマ切替1行へ圧縮 */
+    .portal-global-nav-row {
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 0 6px;
+        margin-bottom: 10px !important;
+        border-top: none;
+    }
+
+    .portal-global-nav-row > .portal-global-nav {
+        display: none !important;
+    }
+
+    .portal-mobile-home-back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--calm-sub, #b4b4be);
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    body.theme-light .portal-mobile-home-back {
+        color: var(--calm-light-sub, #52525b);
+    }
+
+    .portal-theme-toggle-btn {
+        min-height: 36px;
+        min-block-size: 36px;
+        padding: 5px 11px !important;
+        font-size: 0.74rem !important;
+        border-radius: 999px !important;
+    }
+
+    body:not(.staff-mode) .mobile-bottom-tabbar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 940;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        min-height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+        background: var(--calm-surface, #1a1a1e);
+        border-top: 1px solid var(--calm-border-strong, rgba(255, 255, 255, 0.16));
+        box-sizing: border-box;
+    }
+
+    body.theme-light:not(.staff-mode) .mobile-bottom-tabbar {
+        background: var(--calm-light-surface, #ffffff);
+        border-top-color: var(--calm-light-border-strong, rgba(24, 24, 27, 0.16));
+    }
+
+    .mobile-bottom-tabbar .mbt-item {
+        appearance: none;
+        border: none;
+        background: transparent;
+        margin: 0;
+        padding: 4px 2px;
+        min-height: 46px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        text-decoration: none;
+        font-family: inherit;
+        font-size: 0.69rem;
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--calm-sub, #b4b4be);
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    body.theme-light .mobile-bottom-tabbar .mbt-item {
+        color: var(--calm-light-sub, #52525b);
+    }
+
+    .mobile-bottom-tabbar .mbt-item.is-active {
+        color: var(--calm-text, #f4f4f5);
+        font-weight: 800;
+    }
+
+    body.theme-light .mobile-bottom-tabbar .mbt-item.is-active {
+        color: var(--calm-light-text, #18181b);
+    }
+}
+
+@media (min-width: 769px) and (max-width: 859px) {
     .portal-global-nav-row {
         gap: 6px;
         padding: 4px 0 6px;
@@ -1421,21 +1690,27 @@ body.theme-light:not(.staff-mode) .apple-open-section .store-comp-table thead th
         -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
         mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
     }
-
-    .portal-theme-toggle-btn {
-        min-height: 38px;
-        min-block-size: 38px;
-        padding: 6px 10px !important;
-        font-size: 0.72rem !important;
-    }
 }
 
 body:not(.staff-mode) h1,
 body:not(.staff-mode) h2,
 body:not(.staff-mode) .page-title,
 body:not(.staff-mode) .store-hero-title {
-    word-break: auto-phrase;
+    text-wrap: balance;
+    word-break: keep-all;
     overflow-wrap: anywhere;
+}
+
+.sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
 }
 
 /* ---- below-the-fold 長大セクションの描画遅延（contain-intrinsic-size とペアで CLS 防止） ---- */

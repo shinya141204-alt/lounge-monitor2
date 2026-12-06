@@ -107,7 +107,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="/static/portal.css?v=21">
+    <link rel="stylesheet" href="/static/portal.css?v=22">
     <style>
         :root {
             --bg-dark: var(--calm-bg, #111113);
@@ -598,39 +598,62 @@
         }
         @media (max-width: 1023px) {
             .concierge-ctrl-toggle {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 8px;
-                width: 100%;
-                min-height: 42px;
-                padding: 8px 12px;
-                border-radius: 12px;
-                border: 1px solid var(--border-subtle);
-                background: var(--card-bg-2);
-                color: var(--text-main);
-                font-family: inherit;
-                font-size: 0.8rem;
-                font-weight: 700;
-                cursor: pointer;
-                text-align: left;
-                margin-bottom: 4px;
+                display: none !important;
             }
-            .concierge-ctrl-summary {
-                font-weight: 500;
-                color: var(--text-sub);
-                font-size: 0.75rem;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                min-width: 0;
-                flex: 1 1 auto;
+            .concierge-kicker,
+            .concierge-lead,
+            .area-status-comment {
+                display: none !important;
             }
-            .concierge-ctrl-groups.is-mobile-collapsed {
+            .concierge-console {
+                padding: 12px 12px !important;
+                margin-bottom: 10px !important;
+            }
+            .concierge-console h1 {
+                font-size: 1.04rem !important;
+                margin-bottom: 8px !important;
+            }
+            .concierge-ctrl-groups {
+                display: block !important;
+                margin-top: 0 !important;
+            }
+            .ctrl-group {
+                margin-bottom: 8px !important;
+            }
+            .ctrl-label {
+                font-size: 0.7rem !important;
+                margin-bottom: 4px !important;
+            }
+            .ctrl-row--areas {
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
+                scrollbar-width: none;
+                padding-right: 16px;
+                -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%);
+            }
+            .ctrl-row--areas::-webkit-scrollbar {
                 display: none;
             }
-            .concierge-ctrl-groups:not(.is-mobile-collapsed) {
-                margin-top: 10px;
+            .ctrl-row--areas .c-pill {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+            .c-pill {
+                min-height: 36px !important;
+                padding: 5px 10px !important;
+                font-size: 0.75rem !important;
+            }
+            .ctrl-row--audience {
+                grid-template-columns: 1fr 1fr !important;
+                gap: 6px !important;
+            }
+            .c-lbl-long {
+                display: none;
+            }
+            .area-status-strip {
+                padding: 8px 12px !important;
+                margin-bottom: 10px !important;
             }
         }
         .btn-primary-action {
@@ -679,14 +702,11 @@
             text-align: center;
         }
         @media (max-width: 560px) {
-            .ctrl-row--audience {
-                grid-template-columns: 1fr;
-            }
             .concierge-console {
-                padding: 16px 14px;
+                padding: 12px 12px;
             }
             .verdict-card {
-                padding: 16px 14px;
+                padding: 14px 13px;
             }
         }
         .btn-subtle-action:hover {
@@ -825,7 +845,7 @@
             color: var(--text-sub);
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=61">
+    <link rel="stylesheet" href="/static/calm.css?v=62">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -943,28 +963,14 @@
         <div class="concierge-split-layout">
         <!-- Interactive Concierge Console -->
         <section class="concierge-console" aria-label="診断条件の選択">
-            <div class="concierge-kicker">REALTIME × HISTORICAL LOGS × WALKING DISTANCE</div>
-            <h1>今夜どこ行く？穴場＆徒歩ハシゴ診断</h1>
+            <div class="concierge-kicker">リアルタイム人数 × 過去ログ × 徒歩距離</div>
+            <h1>いま入りやすい本命店＆<wbr>徒歩ハシゴ診断</h1>
             <p class="concierge-lead">全国63店舗の現在男女比・過去ログの終電後定着率・店舗間の徒歩距離から、「いま入りやすい第1候補」と「混雑時の徒歩ハシゴ第2候補」を算出します。</p>
 
-            <button type="button" id="concierge-ctrl-toggle" class="concierge-ctrl-toggle" aria-expanded="false" aria-controls="concierge-ctrl-groups">
-                <span>条件を変更（5項目）</span>
-                <span class="concierge-ctrl-summary" id="concierge-ctrl-summary">{{ res.area_label }}</span>
-                <span id="concierge-ctrl-chevron" aria-hidden="true">▾</span>
-            </button>
-
-            <div id="concierge-ctrl-groups" class="concierge-ctrl-groups is-mobile-collapsed">
+            <div id="concierge-ctrl-groups" class="concierge-ctrl-groups">
             <div class="ctrl-group">
-                <span class="ctrl-label">1. どちらの目線で探す？</span>
-                <div class="ctrl-row ctrl-row--audience">
-                    <button type="button" class="c-pill {% if res.audience == 'men' %}active{% endif %}" data-param="audience" data-val="men">男性目線（女性優位・待ち回避）</button>
-                    <button type="button" class="c-pill {% if res.audience == 'women' %}active{% endif %}" data-param="audience" data-val="women">女性目線（待ち0分・快適着席）</button>
-                </div>
-            </div>
-
-            <div class="ctrl-group">
-                <span class="ctrl-label">2. これから向かうエリア</span>
-                <div class="ctrl-row">
+                <span class="ctrl-label">① エリアを選ぶ</span>
+                <div class="ctrl-row ctrl-row--areas">
                     {% for a in areas_list %}
                     <button type="button" class="c-pill {% if res.area_key == a.key %}active{% endif %}" data-param="area" data-val="{{ a.key }}">{{ a.short_label }}</button>
                     {% endfor %}
@@ -972,25 +978,29 @@
             </div>
 
             <div class="ctrl-group">
-                <span class="ctrl-label">3. 入店する時間帯</span>
+                <span class="ctrl-label">② 目線と人数</span>
+                <div class="ctrl-row ctrl-row--audience" style="margin-bottom: 6px;">
+                    <button type="button" class="c-pill {% if res.audience == 'men' %}active{% endif %}" data-param="audience" data-val="men">男性目線<span class="c-lbl-long">（女性優位）</span></button>
+                    <button type="button" class="c-pill {% if res.audience == 'women' %}active{% endif %}" data-param="audience" data-val="women">女性目線<span class="c-lbl-long">（待ち0分）</span></button>
+                </div>
                 <div class="ctrl-row">
-                    <button type="button" class="c-pill {% if res.timing == 'now' %}active{% endif %}" data-param="timing" data-val="now">今から直行（現在人数重視）</button>
-                    <button type="button" class="c-pill {% if res.timing == 'prime_21' %}active{% endif %}" data-param="timing" data-val="prime_21">20〜22時（1軒目コア帯）</button>
-                    <button type="button" class="c-pill {% if res.timing == 'late_23' %}active{% endif %}" data-param="timing" data-val="late_23">23時以降（終電後・2回転目）</button>
+                    <button type="button" class="c-pill {% if res.party_size == 'solo' %}active{% endif %}" data-param="party_size" data-val="solo">1人<span class="c-lbl-long">（ソロ可）</span></button>
+                    <button type="button" class="c-pill {% if res.party_size == 'pair' %}active{% endif %}" data-param="party_size" data-val="pair">2人組</button>
+                    <button type="button" class="c-pill {% if res.party_size == 'group' %}active{% endif %}" data-param="party_size" data-val="group">3人以上</button>
                 </div>
             </div>
 
             <div class="ctrl-group">
-                <span class="ctrl-label">4. 今夜の人数 / 5. 希望の雰囲気</span>
-                <div class="ctrl-row" style="margin-bottom: 7px;">
-                    <button type="button" class="c-pill {% if res.party_size == 'solo' %}active{% endif %}" data-param="party_size" data-val="solo">1人参戦（ソロ対応店優先）</button>
-                    <button type="button" class="c-pill {% if res.party_size == 'pair' %}active{% endif %}" data-param="party_size" data-val="pair">2人組（王道ペア）</button>
-                    <button type="button" class="c-pill {% if res.party_size == 'group' %}active{% endif %}" data-param="party_size" data-val="group">3人以上（大型フロア優先）</button>
+                <span class="ctrl-label">③ 入店時間・雰囲気</span>
+                <div class="ctrl-row" style="margin-bottom: 6px;">
+                    <button type="button" class="c-pill {% if res.timing == 'now' %}active{% endif %}" data-param="timing" data-val="now">いま入店</button>
+                    <button type="button" class="c-pill {% if res.timing == 'prime_21' %}active{% endif %}" data-param="timing" data-val="prime_21">20〜22時</button>
+                    <button type="button" class="c-pill {% if res.timing == 'late_23' %}active{% endif %}" data-param="timing" data-val="late_23">終電後</button>
                 </div>
                 <div class="ctrl-row">
-                    <button type="button" class="c-pill {% if res.vibe == 'any' %}active{% endif %}" data-param="vibe" data-val="any">バランス重視</button>
-                    <button type="button" class="c-pill {% if res.vibe == 'lively' %}active{% endif %}" data-param="vibe" data-val="lively">ワイワイ・20代前半多め</button>
-                    <button type="button" class="c-pill {% if res.vibe == 'calm' %}active{% endif %}" data-param="vibe" data-val="calm">落ち着いて会話・大人め</button>
+                    <button type="button" class="c-pill {% if res.vibe == 'any' %}active{% endif %}" data-param="vibe" data-val="any">バランス</button>
+                    <button type="button" class="c-pill {% if res.vibe == 'lively' %}active{% endif %}" data-param="vibe" data-val="lively">ワイワイ</button>
+                    <button type="button" class="c-pill {% if res.vibe == 'calm' %}active{% endif %}" data-param="vibe" data-val="calm">落ち着き</button>
                 </div>
             </div>
             </div>

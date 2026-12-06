@@ -14915,3 +14915,886 @@ body.theme-light.staff-mode:not(.theme-list):not(.compact-mode) .plan2-footer-de
 body.theme-light.staff-mode:not(.theme-list):not(.compact-mode) .ranking-item:hover .plan2-footer-detail {
     color: var(--calm-light-text) !important;
 }
+
+
+/* ==========================================================================
+   31. Mobbin構造参照 全画面UI/UX刷新レイヤー（SPトップFV圧縮・共通4タブ・ボトムシート断捨離・PC右パネル時間帯グラフ内蔵）
+   ========================================================================== */
+
+body:not(.staff-mode) .sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* ブランドロックアップ（相席ナビ ＋ ライブ更新バッジ） */
+body:not(.staff-mode) .compact-brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+body:not(.staff-mode) .compact-brand-name {
+    font-size: 1.16rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--calm-text);
+    white-space: nowrap;
+}
+
+body.theme-light:not(.staff-mode) .compact-brand-name {
+    color: var(--calm-light-text);
+}
+
+/* 出典・精度バー：カード群の下へ配置してFVの店舗密度を最大化 */
+body:not(.staff-mode) #fv-trust-bar.is-below-cards {
+    margin: 12px 0 8px 0 !important;
+    text-align: left !important;
+}
+
+/* ---- PC (>= 769px) 公開トップ：2段コンパクトツールバー（旧5段414px → 約118px） ---- */
+@media (min-width: 769px) {
+    body:not(.staff-mode) .mobile-bottom-tabbar {
+        display: none !important;
+    }
+
+    body:not(.staff-mode) .container {
+        padding-top: 10px !important;
+    }
+
+    body:not(.staff-mode) .container > header {
+        padding: 4px 0 8px 0 !important;
+        margin-bottom: 8px !important;
+        border-bottom: 1px solid var(--calm-border) !important;
+    }
+
+    body.theme-light:not(.staff-mode) .container > header {
+        border-bottom-color: var(--calm-light-border) !important;
+    }
+
+    body:not(.staff-mode) .container > header > .theme-switcher-bar {
+        display: none !important;
+    }
+
+    body:not(.staff-mode) .header-top-row {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: wrap !important;
+        gap: 8px 14px !important;
+        margin: 0 !important;
+    }
+
+    body:not(.staff-mode) .header-brand-block {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        text-align: left !important;
+        margin: 0 !important;
+    }
+
+    /* SEO用のh1/subtitleはDOM保持しつつ、視覚重複を排して1行ロックアップ化 */
+    body:not(.staff-mode) #main-hero-h1,
+    body:not(.staff-mode) #main-hero-sub {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    body:not(.staff-mode) .header-top-row > .portal-global-nav-compact {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+        margin: 0 auto 0 6px !important;
+        padding: 0 !important;
+        border: none !important;
+        background: transparent !important;
+    }
+
+    body:not(.staff-mode) .header-top-row > .header-controls {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        margin: 0 !important;
+    }
+
+    /* PC 統合オムニバーをコンパクト化（エリア＋検索1段目、目線ソート2段目スリム） */
+    body:not(.staff-mode) #plan2-omnibar {
+        padding: 8px 12px !important;
+        margin: 0 0 10px 0 !important;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 240px !important;
+        grid-template-areas:
+            "areas search"
+            "aud aud" !important;
+        column-gap: 12px !important;
+        row-gap: 6px !important;
+        align-items: center !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar #area-quick-chips {
+        grid-area: areas !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar .search-sort-container {
+        grid-area: search !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar #audience-mode-bar {
+        grid-area: aud !important;
+        padding-top: 6px !important;
+    }
+}
+
+/* ---- スマホ (<= 768px) 公開トップ：1行アプリバー ＋ 検索折りたたみ ＋ 共通4タブ下部ナビ ---- */
+@media (max-width: 768px) {
+    body:not(.staff-mode) {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    body:not(.staff-mode) #pwa-install-banner {
+        bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    body:not(.staff-mode) .container > header {
+        padding: 2px 0 4px 0 !important;
+        margin-bottom: 4px !important;
+    }
+
+    body:not(.staff-mode) .header-top-row {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        margin: 0 !important;
+    }
+
+    body:not(.staff-mode) .header-top-row > .header-controls {
+        display: inline-flex !important;
+        flex-wrap: nowrap !important;
+        flex-shrink: 0 !important;
+        align-items: center !important;
+        gap: 5px !important;
+        margin: 0 !important;
+    }
+
+    body:not(.staff-mode) .header-brand-block {
+        display: inline-flex !important;
+        align-items: center !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
+    body:not(.staff-mode) .compact-brand-lockup {
+        min-width: 0 !important;
+        gap: 6px !important;
+    }
+
+    body:not(.staff-mode) .compact-brand-name {
+        font-size: 1.02rem;
+        flex-shrink: 0;
+    }
+
+    body:not(.staff-mode) #live-kicker-bar {
+        padding: 2px 7px !important;
+        border-radius: 999px !important;
+        background: var(--calm-surface) !important;
+        border: 1px solid var(--calm-border) !important;
+        font-size: 0.65rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    body.theme-light:not(.staff-mode) #live-kicker-bar {
+        background: var(--calm-light-surface) !important;
+        border-color: var(--calm-light-border) !important;
+    }
+
+    /* モバイルでは巨大見出し・上部重複ナビを隠して1店舗目を y≈145px へ引き上げ */
+    body:not(.staff-mode) .header-top-row > .portal-global-nav-compact,
+    body:not(.staff-mode) #ranking-section-head {
+        display: none !important;
+    }
+
+    body:not(.staff-mode) #main-hero-h1,
+    body:not(.staff-mode) #main-hero-sub {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    body:not(.staff-mode) #compact-btn {
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 9px !important;
+        font-size: 0.72rem !important;
+    }
+
+    body:not(.staff-mode) #quick-daylight-btn,
+    body:not(.staff-mode) #sp-search-toggle-btn {
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 !important;
+        justify-content: center !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar {
+        padding: 7px 9px !important;
+        margin: 0 0 8px 0 !important;
+        border-radius: 14px !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar #area-quick-chips {
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+        padding-right: 16px !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar .area-quick-chips .filter-btn,
+    body:not(.staff-mode) #plan2-omnibar .area-quick-chips .more-areas-trigger {
+        min-height: 34px !important;
+        padding: 5px 10px !important;
+        font-size: 0.75rem !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar #audience-mode-bar {
+        padding-top: 6px !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar .audience-pill-btn {
+        min-height: 34px !important;
+        padding: 5px 10px !important;
+        font-size: 0.74rem !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar .compact-concierge-link {
+        display: none !important;
+    }
+
+    /* 検索ボックスは 🔍 タップ時のみ展開 */
+    body:not(.staff-mode) #plan2-omnibar:not(.is-search-open) .search-sort-container {
+        display: none !important;
+    }
+
+    body:not(.staff-mode) #plan2-omnibar.is-search-open .search-sort-container {
+        display: block !important;
+        margin-top: 6px !important;
+    }
+
+    /* スマホ共通4タブ下部ナビ（index.html は portal.css 非読込のため calm.css にも定義） */
+    body:not(.staff-mode) .mobile-bottom-tabbar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 940;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        min-height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+        background: var(--calm-surface);
+        border-top: 1px solid var(--calm-border-strong);
+        box-sizing: border-box;
+    }
+
+    body.theme-light:not(.staff-mode) .mobile-bottom-tabbar {
+        background: var(--calm-light-surface);
+        border-top-color: var(--calm-light-border-strong);
+    }
+
+    body:not(.staff-mode) .mobile-bottom-tabbar .mbt-item {
+        appearance: none;
+        border: none;
+        background: transparent;
+        margin: 0;
+        padding: 4px 2px;
+        min-height: 46px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        text-decoration: none;
+        font-family: inherit;
+        font-size: 0.69rem;
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--calm-sub);
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    body.theme-light:not(.staff-mode) .mobile-bottom-tabbar .mbt-item {
+        color: var(--calm-light-sub);
+    }
+
+    body:not(.staff-mode) .mobile-bottom-tabbar .mbt-item.is-active {
+        color: var(--calm-text);
+        font-weight: 800;
+    }
+
+    body.theme-light:not(.staff-mode) .mobile-bottom-tabbar .mbt-item.is-active {
+        color: var(--calm-light-text);
+    }
+}
+
+body:not(.staff-mode) .mobile-bottom-tabbar .mbt-item,
+body:not(.staff-mode) .mobile-bottom-tabbar .mbt-item:visited {
+    color: var(--calm-sub);
+    text-decoration: none;
+}
+
+body.theme-light:not(.staff-mode) .mobile-bottom-tabbar .mbt-item,
+body.theme-light:not(.staff-mode) .mobile-bottom-tabbar .mbt-item:visited {
+    color: var(--calm-light-sub);
+}
+
+/* ---- PC 右インスペクタ（#pc-store-inspector）：スリム1統一 ＆ 時間帯×曜日デュアルバーチャート内蔵 ---- */
+body:not(.staff-mode) .cm-pc-inspector {
+    padding: 16px 18px !important;
+    gap: 12px !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-title {
+    font-size: 1.16rem !important;
+    margin: 2px 0 !important;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-delta-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--calm-surface-2);
+    color: var(--calm-text);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-delta-pill {
+    background: var(--calm-light-surface-2);
+    color: var(--calm-light-text);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-slim-duo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 8px;
+    margin: 8px 0;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-slim-duo .cmi-metrics-box {
+    margin: 0 !important;
+    padding: 10px 12px !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-slim-duo .cmi-count-val {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-slim-duo .cmi-num {
+    font-size: 1.54rem !important;
+    line-height: 1.1 !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-slim-duo .cmi-count-unit {
+    font-size: 0.78rem !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-forecast-mini {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--calm-surface-2);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-forecast-mini {
+    background: var(--calm-light-surface-2);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-fc-main {
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--calm-text);
+    margin: 3px 0 2px;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-fc-main {
+    color: var(--calm-light-text);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-fc-sub {
+    font-size: 0.72rem;
+    color: var(--calm-sub);
+    white-space: nowrap;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-fc-sub {
+    color: var(--calm-light-sub);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-ratio-bar {
+    display: flex !important;
+    gap: 3px !important;
+    height: 3px !important;
+    background: transparent !important;
+    margin-top: 8px !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-bar-w {
+    background: var(--calm-women) !important;
+    border-radius: 999px;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-bar-w {
+    background: var(--calm-light-women) !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-bar-m {
+    background: var(--calm-men) !important;
+    opacity: 0.85;
+    border-radius: 999px;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-bar-m {
+    background: var(--calm-light-men) !important;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-embedded-chart {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--calm-surface-2);
+    margin-bottom: 8px;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-embedded-chart {
+    background: var(--calm-light-surface-2);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--calm-text);
+    white-space: nowrap;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-echart-title {
+    color: var(--calm-light-text);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-day-strip {
+    display: inline-flex;
+    gap: 2px;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-day-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--calm-sub);
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-day-btn {
+    color: var(--calm-light-sub);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-day-btn.active {
+    background: var(--cm-cta-bg);
+    color: var(--cm-cta-text);
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-day-btn.active {
+    background: var(--calm-light-accent);
+    color: #ffffff;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+    align-items: end;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-variant-numeric: tabular-nums;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-pct,
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-hr {
+    font-size: 0.64rem;
+    color: var(--calm-sub);
+    white-space: nowrap;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-pct,
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-hr {
+    color: var(--calm-light-sub);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col.is-now .cmi-hbar-pct,
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col.is-now .cmi-hbar-hr {
+    color: var(--calm-text);
+    font-weight: 800;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col.is-now .cmi-hbar-pct,
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col.is-now .cmi-hbar-hr {
+    color: var(--calm-light-text);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-pair {
+    width: 100%;
+    height: 70px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px 2px 0;
+    border-radius: 5px;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col.is-now .cmi-hbar-pair {
+    background: var(--calm-bg);
+    box-shadow: inset 0 0 0 1px var(--calm-border-strong);
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-col.is-now .cmi-hbar-pair {
+    background: var(--calm-light-surface);
+    box-shadow: inset 0 0 0 1px var(--calm-light-border-strong);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-w {
+    width: 44%;
+    background: var(--calm-women);
+    border-radius: 3px 3px 0 0;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-w {
+    background: var(--calm-light-women);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-hbar-m {
+    width: 44%;
+    background: var(--calm-men);
+    opacity: 0.85;
+    border-radius: 3px 3px 0 0;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-hbar-m {
+    background: var(--calm-light-men);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--calm-border);
+    font-size: 0.7rem;
+    color: var(--calm-sub);
+    font-variant-numeric: tabular-nums;
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-echart-foot {
+    border-top-color: var(--calm-light-border);
+    color: var(--calm-light-sub);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-legend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-legend i.is-w {
+    background: var(--calm-women);
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-echart-legend i.is-w {
+    background: var(--calm-light-women);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-echart-legend i.is-m {
+    background: var(--calm-men);
+}
+
+body.theme-light:not(.staff-mode) .cm-pc-inspector .cmi-echart-legend i.is-m {
+    background: var(--calm-light-men);
+}
+
+body:not(.staff-mode) .cm-pc-inspector .cmi-actions.cmi-actions-compact {
+    display: grid !important;
+    grid-template-columns: 1fr 1.35fr !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+}
+
+/* ---- 詳細ボトムシート（#analysis-modal）スリム1統一 ＆ 1画面目グラフ配置 ---- */
+#analysis-modal .comparison-banner {
+    padding: 10px 12px !important;
+    margin: 0 0 8px 0 !important;
+    border-radius: 14px !important;
+}
+
+#analysis-modal .slim-sheet-live-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+#analysis-modal .slim-sheet-counts {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+#analysis-modal .slim-sheet-counts .ssl-item {
+    font-size: 0.76rem;
+    color: var(--calm-sub);
+    white-space: nowrap;
+}
+
+body.theme-light #analysis-modal .slim-sheet-counts .ssl-item {
+    color: var(--calm-light-sub);
+}
+
+#analysis-modal .slim-sheet-counts .ladies-text,
+#analysis-modal .slim-sheet-counts .men-text {
+    font-size: 1.48rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+#analysis-modal .slim-sheet-ratio {
+    font-size: 0.78rem;
+    color: var(--calm-sub);
+    white-space: nowrap;
+}
+
+body.theme-light #analysis-modal .slim-sheet-ratio {
+    color: var(--calm-light-sub);
+}
+
+#analysis-modal .slim-sheet-ratio strong {
+    font-size: 0.96rem;
+    color: var(--calm-text);
+}
+
+body.theme-light #analysis-modal .slim-sheet-ratio strong {
+    color: var(--calm-light-text);
+}
+
+#analysis-modal .slim-sheet-bar {
+    display: flex;
+    gap: 3px;
+    height: 3px;
+    margin: 6px 0;
+}
+
+#analysis-modal .slim-sheet-bar.is-empty {
+    background: var(--calm-border);
+    border-radius: 999px;
+}
+
+#analysis-modal .slim-sheet-bar .ssb-w {
+    background: var(--calm-women);
+    border-radius: 999px;
+}
+
+body.theme-light #analysis-modal .slim-sheet-bar .ssb-w {
+    background: var(--calm-light-women);
+}
+
+#analysis-modal .slim-sheet-bar .ssb-m {
+    background: var(--calm-men);
+    opacity: 0.85;
+    border-radius: 999px;
+}
+
+body.theme-light #analysis-modal .slim-sheet-bar .ssb-m {
+    background: var(--calm-light-men);
+}
+
+#analysis-modal .live-banner-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+#analysis-modal .live-banner-metrics .lbm-chip {
+    font-size: 0.72rem;
+    color: var(--calm-sub);
+    background: var(--calm-bg);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+body.theme-light #analysis-modal .live-banner-metrics .lbm-chip {
+    color: var(--calm-light-sub);
+    background: var(--calm-light-bg);
+}
+
+#analysis-modal #modal-moat-forecast-box {
+    margin: 0 0 8px 0 !important;
+    padding: 8px 10px !important;
+    border-radius: 14px !important;
+}
+
+#analysis-modal .moat-modal-card {
+    padding: 8px 10px !important;
+}
+
+#analysis-modal .moat-inline-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+#analysis-modal .hourly-analysis-section {
+    padding: 10px 12px !important;
+    margin: 0 0 8px 0 !important;
+}
+
+#analysis-modal .hourly-head-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+#analysis-modal .hourly-head-inline h3 {
+    margin: 0 !important;
+    font-size: 0.84rem !important;
+    white-space: nowrap;
+}
+
+#analysis-modal .hourly-head-inline .chart-filters {
+    margin: 0 !important;
+    gap: 3px !important;
+}
+
+#analysis-modal .hourly-head-inline .chart-filter-btn {
+    min-width: 26px !important;
+    min-height: 28px !important;
+    padding: 3px 6px !important;
+    font-size: 0.72rem !important;
+}
+
+#analysis-modal .sheet-more-details {
+    margin: 8px 0;
+    border: 1px solid var(--calm-border);
+    border-radius: 14px;
+    background: var(--calm-surface-2);
+    overflow: hidden;
+}
+
+body.theme-light #analysis-modal .sheet-more-details {
+    border-color: var(--calm-light-border);
+    background: var(--calm-light-surface-2);
+}
+
+#analysis-modal .sheet-more-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 13px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--calm-text);
+    cursor: pointer;
+}
+
+#analysis-modal .sheet-more-summary::-webkit-details-marker {
+    display: none;
+}
+
+body.theme-light #analysis-modal .sheet-more-summary {
+    color: var(--calm-light-text);
+}
+
+#analysis-modal .sheet-more-body {
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--calm-border);
+}
+
+body.theme-light #analysis-modal .sheet-more-body {
+    border-top-color: var(--calm-light-border);
+}

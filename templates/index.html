@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=61" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261203_1" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=62" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261206_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -239,31 +239,12 @@
                 var _qm = (_qs.get('mode') || '').toLowerCase();
                 var _prevAud = localStorage.getItem('aiseki_audience_mode') || 'men';
                 if (_qm === 'women' || _qm === 'ladies') {
-                    if (_prevAud !== 'women') {
-                        localStorage.setItem('aiseki_men_prev_theme', localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default'));
-                        localStorage.removeItem('aiseki_women_manual_theme');
-                        localStorage.setItem('olg_view_theme', 'light');
-                        localStorage.setItem('olg_compact_view', 'false');
-                    } else if (!localStorage.getItem('aiseki_women_manual_theme')) {
-                        localStorage.setItem('olg_view_theme', 'light');
-                        localStorage.setItem('olg_compact_view', 'false');
-                    }
                     localStorage.setItem('aiseki_audience_mode', 'women');
                     document.body.classList.add('audience-women');
                 } else if (_qm === 'men') {
-                    if (_prevAud === 'women') {
-                        var _rest = localStorage.getItem('aiseki_men_prev_theme') || 'default';
-                        localStorage.setItem('olg_view_theme', _rest);
-                        localStorage.setItem('olg_compact_view', _rest === 'list' ? 'true' : 'false');
-                        localStorage.removeItem('aiseki_women_manual_theme');
-                    }
                     localStorage.setItem('aiseki_audience_mode', 'men');
                 } else if (_prevAud === 'women') {
                     document.body.classList.add('audience-women');
-                    if (!localStorage.getItem('aiseki_women_manual_theme')) {
-                        localStorage.setItem('olg_view_theme', 'light');
-                        localStorage.setItem('olg_compact_view', 'false');
-                    }
                 }
             }
             var _t = localStorage.getItem('olg_view_theme') || (localStorage.getItem('olg_compact_view') === 'true' ? 'list' : 'default');
@@ -350,16 +331,62 @@
             <div class="header-top-row">
                 <div class="header-brand-block">
                     {% if not is_staff %}
-                    <span id="live-kicker-bar" class="masthead-kicker{% if tp_stale in ('halted', 'delayed') %} is-stale{% endif %}" data-stale="{{ tp_stale }}">
-                        <span id="live-kicker-dot" class="cm-live-dot{% if tp_stale != 'live' or tp_daytime_10m %} hidden{% endif %}" aria-hidden="true"></span>
-                        <span id="live-kicker-text">{% if tp_stale in ('halted', 'delayed') %}{{ tp_last_hm }}時点のデータ（更新停止中）{% elif tp_daytime_10m %}全国{{ tp_total_stores }}店・営業前（夜間1分更新）{% else %}全国{{ tp_total_stores }}店舗・1分自動更新{% endif %}</span>
-                    </span>
+                    <div class="compact-brand-lockup">
+                        <span class="compact-brand-name">相席ナビ</span>
+                        <span id="live-kicker-bar" class="masthead-kicker{% if tp_stale in ('halted', 'delayed') %} is-stale{% endif %}" data-stale="{{ tp_stale }}">
+                            <span id="live-kicker-dot" class="cm-live-dot{% if tp_stale != 'live' or tp_daytime_10m %} hidden{% endif %}" aria-hidden="true"></span>
+                            <span id="live-kicker-text">{% if tp_stale in ('halted', 'delayed') %}{{ tp_last_hm }}時点のデータ（更新停止中）{% elif tp_daytime_10m %}全国{{ tp_total_stores }}店・営業前（夜間1分更新）{% else %}{{ tp_last_hm }}更新・全{{ tp_total_stores }}店{% endif %}</span>
+                        </span>
+                    </div>
                     {% endif %}
                     <h1 id="main-hero-h1">{% if is_staff and is_master %}相席ナビ マスター管理{% elif is_staff %}相席ナビ 業務モニター{% elif tp_stale != 'live' or tp_daytime_10m %}相席ラウンジ、いま入れる店は？全国{{ tp_total_stores }}店の男女人数を横断チェック{% else %}相席ラウンジ、いま入れる店は？全国{{ tp_total_stores }}店の男女人数を1分更新{% endif %}</h1>
                     <p id="main-hero-sub" class="subtitle">{% if is_staff %}全国ラウンジの今わかる人数ランキング{% else %}<span class="hero-sub-brand-prefix">オリエンタルラウンジ・JIS（ジス）・ag（アグ）・ASOBIBAR（アソビバー）など全{{ tp_total_stores }}店の</span>現在人数と{% if tp.forecast_verified %}「60分後の男女比予測」{% else %}「過去傾向からの60分後目安」{% endif %}・<span class="hero-sub-brand-prefix">ブランド横断の</span>待ち目安を1画面で比較。{% endif %}</p>
                 </div>
+                {% if not is_staff %}
+                <!-- Compact Global Navigation inline on PC (Hidden on mobile where bottom 4-tab bar takes over) -->
+                <nav class="portal-global-nav portal-global-nav-compact" aria-label="サイト内メニュー">
+                    <a href="/" class="portal-nav-link active" aria-current="page">今の順位</a>
+                    <a href="/price-comparison" class="portal-nav-link">料金比較</a>
+                    <a href="/concierge" class="portal-nav-link">穴場診断</a>
+                    <a href="/for-women" class="portal-nav-link">初めての女性向け安心ガイド</a>
+                    <button type="button" class="portal-nav-link portal-nav-more-btn" data-ui-click="openMenuModal" aria-haspopup="dialog" aria-label="メニュー（穴場診断・統計・記事）">統計・記事</button>
+                </nav>
+                {% endif %}
                 <div class="header-controls">
-                    <!-- Mobile & Desktop Common Primary Actions -->
+                    {% if not is_staff %}
+                    <button id="compact-btn" type="button" class="header-btn labeled-btn" data-ui-click="toggleCardListView" title="カード表示・リスト表示を切り替え" aria-label="カード・リスト表示切替">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+                        </svg>
+                        <span id="compact-btn-label">リスト</span>
+                    </button>
+                    <button id="quick-daylight-btn" type="button" class="header-btn labeled-btn" data-ui-click="toggleDayNightTheme" title="昼・ライト表示とニュートラル黒ダーク表示を切り替え" aria-label="ライト・ダーク表示切替">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                        </svg>
+                        <span id="quick-daylight-label" class="hdr-btn-txt-sp-hide">ライト</span>
+                    </button>
+                    <a id="header-x-btn" href="https://x.com/aiseki_navi" target="_blank" rel="noopener noreferrer" class="header-btn labeled-btn desktop-only" style="text-decoration: none;" title="公式Xで今夜の女性速報を見る">
+                        <span class="beacon-dot" style="margin-right: 2px;"></span>
+                        <span>X速報</span>
+                    </a>
+                    <button id="pc-tools-btn" type="button" class="header-btn labeled-btn desktop-only" data-ui-click="openMenuModal" title="週間集計・系列比較・イベント・使い方メニュー">
+                        <span>その他ツール ▾</span>
+                    </button>
+                    <button id="sp-search-toggle-btn" type="button" class="header-btn labeled-btn mobile-only-btn" data-ui-click="toggleMobileSearch" aria-label="店舗名・駅名で検索" title="検索欄を開閉">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </button>
+                    <!-- Retained hidden action hooks for keyboard/modal tests -->
+                    <button id="refresh-btn" class="header-btn labeled-btn refresh-btn sr-only" data-ui-click="manualRefresh" title="最新データに更新" aria-label="最新データに更新"><span class="hdr-btn-txt-sp-hide">更新</span></button>
+                    <button id="events-btn" class="header-btn labeled-btn sr-only" data-ui-click="openEventsModal"><span>イベント</span></button>
+                    <button id="mobile-menu-btn" class="header-btn labeled-btn sr-only" data-ui-click="openMenuModal"><span>メニュー</span></button>
+                    <button id="report-btn" class="header-btn labeled-btn sr-only" data-ui-click="openReportModal"><span>週間集計</span></button>
+                    <button id="compare-btn" class="header-btn labeled-btn sr-only" data-ui-click="openComparisonModal"><span>系列比較</span></button>
+                    <button id="howto-btn" class="header-btn labeled-btn sr-only" data-ui-click="openHowToModal"><span>使い方</span></button>
+                    <button type="button" id="guide-link-btn" class="header-btn labeled-btn sr-only" data-ui-click="openArticlesModal"><span>攻略記事</span></button>
+                    <button id="share-btn" class="header-btn labeled-btn sr-only" data-ui-click="openSnsModal"><span>速報共有</span></button>
+                    {% else %}
                     <button id="refresh-btn" class="header-btn labeled-btn refresh-btn" data-ui-click="manualRefresh" title="最新データに更新" aria-label="最新データに更新">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
@@ -373,18 +400,12 @@
                         </svg>
                         <span id="quick-daylight-label" class="hdr-btn-txt-sp-hide">ライト</span>
                     </button>
-                    <button id="events-btn" class="header-btn labeled-btn desktop-only" data-ui-click="openEventsModal" title="最新イベント・キャンペーン速報">
+                    <button id="compact-btn" class="header-btn labeled-btn" data-ui-click="toggleCompact" title="デザイン・表示モード切替">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
                         </svg>
-                        <span>イベント</span>
+                        <span id="compact-btn-label">表示切替</span>
                     </button>
-                    <a id="header-x-btn" href="https://x.com/aiseki_navi" target="_blank" rel="noopener noreferrer" class="header-btn labeled-btn desktop-only" style="text-decoration: none;" title="公式Xで今夜の女性速報を見る">
-                        <span class="beacon-dot" style="margin-right: 2px;"></span>
-                        <span>X速報</span>
-                    </a>
-
-                    <!-- Mobile Menu Hamburger Button (Visible on mobile <= 768px) -->
                     <button id="mobile-menu-btn" class="header-btn labeled-btn mobile-only-btn" data-ui-click="openMenuModal" title="メニューを開く">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -393,48 +414,6 @@
                         </svg>
                         <span>メニュー</span>
                     </button>
-
-                    <!-- Desktop-only controls (Hidden on mobile to keep header clean) -->
-                    <button id="report-btn" class="header-btn labeled-btn desktop-only" data-ui-click="openReportModal" title="週間レポート">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                        <span>週間集計</span>
-                    </button>
-                    <button id="compare-btn" class="header-btn labeled-btn desktop-only" data-ui-click="openComparisonModal" title="競合比較ダッシュボード">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path>
-                        </svg>
-                        <span>系列比較</span>
-                    </button>
-                    <button id="compact-btn" class="header-btn labeled-btn{% if not is_staff %} desktop-only{% endif %}" data-ui-click="toggleCompact" title="デザイン・表示モード切替">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
-                        </svg>
-                        <span id="compact-btn-label">表示切替</span>
-                    </button>
-                    {% if not is_staff %}
-                    <button id="howto-btn" class="header-btn labeled-btn desktop-only" data-ui-click="openHowToModal" title="相席ナビのカンタン使い方ガイド">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                        <span>使い方</span>
-                    </button>
-                    <button type="button" id="guide-link-btn" class="header-btn labeled-btn desktop-only" data-ui-click="openArticlesModal" title="攻略コラム・記事一覧から選ぶ">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        <span>攻略記事</span>
-                    </button>
-                    <button id="share-btn" class="header-btn labeled-btn desktop-only" data-ui-click="openSnsModal" title="SNS速報ポスト作成・共有">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                        </svg>
-                        <span>速報共有</span>
-                    </button>
-                    {% else %}
                     {% if not is_master %}
                     <a href="/staff?switch=1" class="header-btn labeled-btn staff-master-switch-btn" title="マスター権限パスコードでログイン">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -453,31 +432,11 @@
                 </div>
             </div>
             <div class="theme-switcher-bar desktop-only" role="group" aria-label="デザイン切替">
-                <button type="button" class="theme-pill-btn active" data-theme="default" data-ui-click="setViewTheme" data-ui-arg="default" data-ui-arg2="true">ダーク</button>
-                <button type="button" class="theme-pill-btn" data-theme="list" data-ui-click="setViewTheme" data-ui-arg="list" data-ui-arg2="true">リスト</button>
-                <button type="button" class="theme-pill-btn" data-theme="light" data-ui-click="setViewTheme" data-ui-arg="light" data-ui-arg2="true">ライト</button>
+                <button type="button" class="theme-pill-btn active" data-theme="default" data-ui-click="setViewTheme" data-ui-arg="default" data-ui-arg2="false">ダーク</button>
+                <button type="button" class="theme-pill-btn" data-theme="list" data-ui-click="setViewTheme" data-ui-arg="list" data-ui-arg2="false">リスト</button>
+                <button type="button" class="theme-pill-btn" data-theme="light" data-ui-click="setViewTheme" data-ui-arg="light" data-ui-arg2="false">ライト</button>
             </div>
             {% if not is_staff %}
-            <!-- Compact 3-Primary-Item Global Navigation (Remaining 6 items stored in Menu Drawer) -->
-            <nav class="portal-global-nav portal-global-nav-compact" aria-label="サイト内メニュー">
-                <a href="/" class="portal-nav-link active" aria-current="page">今の順位</a>
-                <a href="/price-comparison" class="portal-nav-link">料金比較</a>
-                <a href="/for-women" class="portal-nav-link">初めての女性向け安心ガイド</a>
-                <button type="button" class="portal-nav-link portal-nav-more-btn" data-ui-click="openMenuModal" aria-haspopup="dialog">メニュー（穴場診断・記事・白書）</button>
-            </nav>
-            <!-- FV 1-Line Data Provenance & Trust Bar (1-line collapsible on mobile; full bar on desktop) -->
-            <div id="fv-trust-bar" class="fv-trust-bar" aria-label="データの取得元と運営方針">
-                <div class="fv-trust-summary-row">
-                    <span class="fv-trust-text">
-                        <span class="fv-trust-detail-seg">JIS（ジス）＝公式POS実測／他ブランド＝公式公開人数を取得 ｜ </span>最終取得 <span id="last-update">{{ tp_last_hm }}</span><span class="fv-trust-detail-seg">{% if tp.raw_snapshots and tp.raw_snapshots > 0 %} ｜ 蓄積 {{ "{:,}".format(tp.raw_snapshots | int) }}件（{{ tp.collection_since }}）{% endif %}{% if tp.forecast_verified %} ｜ 60分後予測誤差 平均±{{ tp.forecast_mae_pt }}pt（直近30日 n={{ "{:,}".format(tp.forecast_resolved_count | int) }}）{% else %} ｜ 60分後＝過去傾向からの目安{% endif %}</span> ｜ <span class="fv-trust-nowrap">公式非提携・広告収益運営</span>
-                    </span>
-                    <button type="button" class="fv-trust-toggle-btn" data-ui-click="toggleMobileTrustBar" aria-expanded="false" aria-controls="fv-trust-links-wrap">出典・精度 ▾</button>
-                </div>
-                <span id="fv-trust-links-wrap" class="fv-trust-links">
-                    <a href="/stats#data-provenance" class="fv-trust-link">データの取り方と予測の当たり具合を見る ›</a>
-                    <a href="/about" class="fv-trust-link">運営者情報</a>
-                </span>
-            </div>
             {% include '_nav_loader.html' %}
             {% endif %}
         </header>
@@ -510,6 +469,7 @@
                     <button type="button" class="filter-btn filter-btn-city" data-region="City:shinjuku">新宿</button>
                     <button type="button" class="filter-btn filter-btn-city" data-region="City:shibuya">渋谷</button>
                     <button type="button" class="filter-btn filter-btn-city" data-region="City:umeda">梅田</button>
+                    <button type="button" class="filter-btn filter-btn-city" data-region="City:namba">難波</button>
                     <button type="button" class="filter-btn filter-btn-city" data-region="City:nagoya">名古屋</button>
                     <button type="button" class="filter-btn filter-btn-city" data-region="City:fukuoka">福岡</button>
                     <button type="button" class="more-areas-trigger" id="more-areas-btn" popovertarget="more-areas-popover" aria-label="その他の地域を選択">その他 ▾</button>
@@ -520,7 +480,6 @@
                         <button type="button" class="popover-close-inline" popovertarget="more-areas-popover" popovertargetaction="hide" aria-label="閉じる">✕</button>
                     </div>
                     <div class="more-areas-grid">
-                        <button type="button" class="filter-btn filter-btn-city" data-region="City:namba">難波・心斎橋</button>
                         <button type="button" class="filter-btn" data-region="Kanto">関東全域</button>
                         <button type="button" class="filter-btn" data-region="Kinki">関西全域</button>
                         <button type="button" class="filter-btn" data-region="Chubu">中部</button>
@@ -1673,6 +1632,19 @@
                 </script>
 
                 {% if not is_staff %}
+                <!-- Data Provenance & Trust Bar (Moved below ranking cards to maximize First View store density) -->
+                <div id="fv-trust-bar" class="fv-trust-bar is-below-cards" aria-label="データの取得元と運営方針">
+                    <div class="fv-trust-summary-row">
+                        <span class="fv-trust-text">
+                            <span class="fv-trust-detail-seg">JIS（ジス）＝公式POS実測／他ブランド＝公式公開人数を取得 ｜ </span>最終取得 <span id="last-update">{{ tp_last_hm }}</span><span class="fv-trust-detail-seg">{% if tp.raw_snapshots and tp.raw_snapshots > 0 %} ｜ 蓄積 {{ "{:,}".format(tp.raw_snapshots | int) }}件（{{ tp.collection_since }}）{% endif %}{% if tp.forecast_verified %} ｜ 60分後予測誤差 平均±{{ tp.forecast_mae_pt }}pt（直近30日 n={{ "{:,}".format(tp.forecast_resolved_count | int) }}）{% else %} ｜ 60分後＝過去傾向からの目安{% endif %}</span> ｜ <span class="fv-trust-nowrap">JIS＝POS実測・他＝公式公開（非提携）</span>
+                        </span>
+                        <button type="button" class="fv-trust-toggle-btn" data-ui-click="toggleMobileTrustBar" aria-expanded="false" aria-controls="fv-trust-links-wrap">出典・精度 ▾</button>
+                    </div>
+                    <span id="fv-trust-links-wrap" class="fv-trust-links">
+                        <a href="/stats#data-provenance" class="fv-trust-link">データの取り方と予測の当たり具合を見る ›</a>
+                        <a href="/about" class="fv-trust-link">運営者情報</a>
+                    </span>
+                </div>
                 <!-- Truthful Ranking Neutrality Statement -->
                 <p id="ranking-neutrality-note" class="ranking-neutrality-note">
                     ランキング順位はリアルタイムの人数データのみで自動決定しています。広告費や公式提携の有無による順位変動はありません（店舗名の「公式特典」「公式フェア」は各店舗公式Webの公開イベント情報であり、広告枠ではありません）。
@@ -2150,13 +2122,33 @@
             </div>
             <div id="modal-quick-spec-bar" class="modal-quick-spec-bar hidden"></div>
             
-            <!-- Live vs Historical Comparison Banner -->
+            <!-- Live vs Historical Comparison Banner (Slim 1 Unified) -->
             <div id="live-comparison-banner" class="comparison-banner hidden"></div>
 
-            <!-- 60-Min AI Ratio Forecast & JIS-Calibrated Real Wait Inference Box -->
+            <!-- 60-Min AI Ratio Forecast & Real Wait Inference (Compact 2-Card Summary) -->
             <div id="modal-moat-forecast-box" class="modal-moat-box hidden"></div>
 
-            <!-- Modal Store Detail Bridge (Share bar consolidated at #modal-share-bar below) -->
+            <!-- Immediate Hourly Average by Weekday Section (Visible in 1st Screen per Google Maps / Swarm pattern) -->
+            <div class="chart-container hourly-analysis-section">
+                <div class="hourly-head-inline">
+                    <h3>時間帯別の男女推移</h3>
+                    <div id="weekday-filter-buttons" class="chart-filters">
+                        <button class="chart-filter-btn active" data-day="ALL" data-ui-click="selectHourlyWeekday" data-ui-arg="ALL">全</button>
+                        <button class="chart-filter-btn" data-day="Mon" data-ui-click="selectHourlyWeekday" data-ui-arg="Mon">月</button>
+                        <button class="chart-filter-btn" data-day="Tue" data-ui-click="selectHourlyWeekday" data-ui-arg="Tue">火</button>
+                        <button class="chart-filter-btn" data-day="Wed" data-ui-click="selectHourlyWeekday" data-ui-arg="Wed">水</button>
+                        <button class="chart-filter-btn" data-day="Thu" data-ui-click="selectHourlyWeekday" data-ui-arg="Thu">木</button>
+                        <button class="chart-filter-btn" data-day="Fri" data-ui-click="selectHourlyWeekday" data-ui-arg="Fri">金</button>
+                        <button class="chart-filter-btn" data-day="Sat" data-ui-click="selectHourlyWeekday" data-ui-arg="Sat">土</button>
+                        <button class="chart-filter-btn" data-day="Sun" data-ui-click="selectHourlyWeekday" data-ui-arg="Sun">日</button>
+                    </div>
+                </div>
+                <div id="hourly-chart-container" style="height: 168px;">
+                    <canvas id="hourlyWeekdayChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Modal Store Detail Bridge -->
             <a id="modal-store-detail-link" href="/areas" class="modal-store-page-cta hidden" data-cushion="1">
                 <span class="modal-store-cta-main">
                     <span class="modal-store-cta-title">この店舗の専用ページ</span>
@@ -2165,88 +2157,77 @@
                 <span class="modal-store-cta-pill">詳細を見る ›</span>
             </a>
 
-            <!-- Store Events & Campaign Section -->
-            <div id="modal-event-section" class="modal-event-box hidden">
-                <div class="modal-event-header">
-                    <span class="modal-event-badge">開催中イベント・キャンペーン</span>
-                </div>
-                <div id="modal-event-list" class="modal-event-list"></div>
-                <p class="modal-event-note">
-                    ※イベントの開催有無・適用条件・料金システムは変更される場合があります。ご来店の際は必ず各店舗の公式ホームページ・公式アプリをご確認ください。
-                </p>
-            </div>
+            <!-- Deep Historical & UGC Logs (Collapsed on public mobile to eliminate 5,726px scroll wall; open in staff mode) -->
+            <details id="modal-deep-logs-disclosure" class="sheet-more-details"{% if is_staff %} open{% endif %}>
+                <summary class="sheet-more-summary">
+                    <span>曜日別ピーク・日別詳細ログ・現場投票を見る</span>
+                    <span class="sheet-more-chevron" aria-hidden="true">▾</span>
+                </summary>
+                <div class="sheet-more-body">
+                    <!-- Store Events & Campaign Section -->
+                    <div id="modal-event-section" class="modal-event-box hidden">
+                        <div class="modal-event-header">
+                            <span class="modal-event-badge">開催中イベント・キャンペーン</span>
+                        </div>
+                        <div id="modal-event-list" class="modal-event-list"></div>
+                        <p class="modal-event-note">
+                            ※イベントの開催有無・適用条件・料金システムは変更される場合があります。ご来店の際は必ず各店舗の公式ホームページ・公式アプリをご確認ください。
+                        </p>
+                    </div>
 
-            <!-- Live User Crowd Vote Box (UGC) -->
-            <div id="modal-crowd-vote-box" class="modal-vote-box">
-                <div class="modal-vote-header">
-                    <span class="modal-vote-title">今お店にいる方のワンタップ現場レポート（直近4時間）</span>
-                </div>
-                <div class="modal-vote-buttons">
-                    <button type="button" class="vote-pill-btn smooth" data-ui-click="submitCrowdVote" data-ui-arg="smooth">
-                        <span>待ちなしで入れた</span>
-                        <span id="vote-count-smooth" class="vote-num">0</span>
-                    </button>
-                    <button type="button" class="vote-pill-btn waiting" data-ui-click="submitCrowdVote" data-ui-arg="waiting">
-                        <span>男性待ちあり</span>
-                        <span id="vote-count-waiting" class="vote-num">0</span>
-                    </button>
-                    <button type="button" class="vote-pill-btn lively" data-ui-click="submitCrowdVote" data-ui-arg="lively">
-                        <span>盛り上がってる</span>
-                        <span id="vote-count-lively" class="vote-num">0</span>
-                    </button>
-                </div>
-                <div id="modal-vote-wait-row" class="modal-vote-wait-row">
-                    <span class="modal-vote-wait-label">受付待ち実測（任意）：</span>
-                    <div class="modal-vote-wait-btns">
-                        <button type="button" class="vote-pill-btn vote-wait-pill" data-wait-min="0" data-ui-click="submitCrowdWaitMinutes" data-ui-arg="0">待ち0分</button>
-                        <button type="button" class="vote-pill-btn vote-wait-pill" data-wait-min="15" data-ui-click="submitCrowdWaitMinutes" data-ui-arg="15">約15分</button>
-                        <button type="button" class="vote-pill-btn vote-wait-pill" data-wait-min="30" data-ui-click="submitCrowdWaitMinutes" data-ui-arg="30">30分+</button>
+                    <!-- Live User Crowd Vote Box (UGC) -->
+                    <div id="modal-crowd-vote-box" class="modal-vote-box">
+                        <div class="modal-vote-header">
+                            <span class="modal-vote-title">今お店にいる方のワンタップ現場レポート（直近4時間）</span>
+                        </div>
+                        <div class="modal-vote-buttons">
+                            <button type="button" class="vote-pill-btn smooth" data-ui-click="submitCrowdVote" data-ui-arg="smooth">
+                                <span>待ちなしで入れた</span>
+                                <span id="vote-count-smooth" class="vote-num">0</span>
+                            </button>
+                            <button type="button" class="vote-pill-btn waiting" data-ui-click="submitCrowdVote" data-ui-arg="waiting">
+                                <span>男性待ちあり</span>
+                                <span id="vote-count-waiting" class="vote-num">0</span>
+                            </button>
+                            <button type="button" class="vote-pill-btn lively" data-ui-click="submitCrowdVote" data-ui-arg="lively">
+                                <span>盛り上がってる</span>
+                                <span id="vote-count-lively" class="vote-num">0</span>
+                            </button>
+                        </div>
+                        <div id="modal-vote-wait-row" class="modal-vote-wait-row">
+                            <span class="modal-vote-wait-label">受付待ち実測（任意）：</span>
+                            <div class="modal-vote-wait-btns">
+                                <button type="button" class="vote-pill-btn vote-wait-pill" data-wait-min="0" data-ui-click="submitCrowdWaitMinutes" data-ui-arg="0">待ち0分</button>
+                                <button type="button" class="vote-pill-btn vote-wait-pill" data-wait-min="15" data-ui-click="submitCrowdWaitMinutes" data-ui-arg="15">約15分</button>
+                                <button type="button" class="vote-pill-btn vote-wait-pill" data-wait-min="30" data-ui-click="submitCrowdWaitMinutes" data-ui-arg="30">30分+</button>
+                            </div>
+                        </div>
+                        <div id="modal-vote-wait-summary" class="modal-vote-wait-summary"></div>
+                        <div id="modal-vote-feedback" class="modal-vote-feedback hidden"></div>
+                    </div>
+
+                    <!-- Weekday Average Section -->
+                    <div class="chart-container weekday-analysis-section">
+                        <div class="section-header-row">
+                            <h3>曜日別ピーク平均 (20:00〜翌2:00)</h3>
+                            <span class="chart-hint">※棒をタップで時間帯別へ連動</span>
+                        </div>
+                        <div id="weekday-chart-container" style="height: 175px;">
+                            <canvas id="weekdayChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Daily Detail Section -->
+                    <div class="chart-container daily-detail-section">
+                        <h3>日別詳細ログ (営業日ベース)</h3>
+                        <div id="date-buttons" class="date-button-container"></div>
+                        <div id="daily-chart-container" class="hidden" style="height: 195px;">
+                            <canvas id="dailyChart"></canvas>
+                        </div>
+                        <div id="daily-log-table-wrap" class="hidden" style="margin-top: 12px;"></div>
                     </div>
                 </div>
-                <div id="modal-vote-wait-summary" class="modal-vote-wait-summary"></div>
-                <div id="modal-vote-feedback" class="modal-vote-feedback hidden"></div>
-            </div>
-
-            <!-- 1. Weekday Average Section -->
-            <div class="chart-container weekday-analysis-section">
-                <div class="section-header-row">
-                    <h3>曜日別ピーク平均 (20:00〜翌2:00)</h3>
-                    <span class="chart-hint">※棒をタップで時間帯別へ連動</span>
-                </div>
-                <div id="weekday-chart-container" style="height: 190px;">
-                    <canvas id="weekdayChart"></canvas>
-                </div>
-            </div>
-
-            <!-- 2. Hourly Average by Weekday Section -->
-            <div class="chart-container hourly-analysis-section">
-                <h3>曜日×時間帯別の平均推移 (18:00〜翌6:00)</h3>
-                <div id="weekday-filter-buttons" class="chart-filters">
-                    <button class="chart-filter-btn active" data-day="ALL" data-ui-click="selectHourlyWeekday" data-ui-arg="ALL">全曜日</button>
-                    <button class="chart-filter-btn" data-day="Mon" data-ui-click="selectHourlyWeekday" data-ui-arg="Mon">月</button>
-                    <button class="chart-filter-btn" data-day="Tue" data-ui-click="selectHourlyWeekday" data-ui-arg="Tue">火</button>
-                    <button class="chart-filter-btn" data-day="Wed" data-ui-click="selectHourlyWeekday" data-ui-arg="Wed">水</button>
-                    <button class="chart-filter-btn" data-day="Thu" data-ui-click="selectHourlyWeekday" data-ui-arg="Thu">木</button>
-                    <button class="chart-filter-btn" data-day="Fri" data-ui-click="selectHourlyWeekday" data-ui-arg="Fri">金</button>
-                    <button class="chart-filter-btn" data-day="Sat" data-ui-click="selectHourlyWeekday" data-ui-arg="Sat">土</button>
-                    <button class="chart-filter-btn" data-day="Sun" data-ui-click="selectHourlyWeekday" data-ui-arg="Sun">日</button>
-                </div>
-                <div id="hourly-chart-container" style="height: 200px;">
-                    <canvas id="hourlyWeekdayChart"></canvas>
-                </div>
-            </div>
-
-            <!-- 3. Daily Detail Section -->
-            <div class="chart-container daily-detail-section">
-                <h3>日別詳細ログ (営業日ベース)</h3>
-                <div id="date-buttons" class="date-button-container">
-                    <!-- Date buttons will be generated by JS -->
-                </div>
-                <div id="daily-chart-container" class="hidden" style="height: 210px;">
-                    <canvas id="dailyChart"></canvas>
-                </div>
-                <div id="daily-log-table-wrap" class="hidden" style="margin-top: 12px;"></div>
-            </div>
+            </details>
 
             <!-- 4. Nearby 2nd Venue Guide & Timing Box -->
             <div id="modal-second-venue-box" class="modal-second-venue-box">
@@ -3313,6 +3294,8 @@
         </div>
     </div>
     <!-- End Menu Modal -->
+    {% set bnav_mode = 'home' %}
+    {% include '_mobile_bottom_nav.html' %}
 
     {% if initial_status %}
     <script>
@@ -3320,7 +3303,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261203_1" defer></script>
+    <script src="/static/app.js?v=20261206_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

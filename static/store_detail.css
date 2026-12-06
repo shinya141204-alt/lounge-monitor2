@@ -1044,3 +1044,173 @@ body.theme-light .store-dossier-byline { border-top-color: rgba(24, 24, 27, 0.10
     .store-dossier-col { padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.09); }
     body.theme-light .store-dossier-col { border-top-color: rgba(24, 24, 27, 0.10); }
 }
+
+
+/* ==========================================================================
+   Slim 1 Hero Card Unification & 3-Tab Sub-Navigation (Mobbin Google Maps / Swarm pattern)
+   ========================================================================== */
+.nowrap-token {
+    white-space: nowrap;
+}
+
+.sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.live-hero-card[data-slim-hero="1"] {
+    padding: 16px 16px !important;
+}
+
+.live-hero-card .store-slim-h1 {
+    margin: 4px 0 10px !important;
+    font-size: 1.28rem !important;
+    line-height: 1.32 !important;
+    letter-spacing: -0.02em !important;
+    text-wrap: balance;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.live-hero-card .big-counts-grid.slim-hero-counts {
+    display: grid !important;
+    grid-template-columns: auto auto 1fr !important;
+    align-items: end !important;
+    gap: 16px !important;
+    margin: 8px 0 8px !important;
+    padding: 0 !important;
+}
+
+.live-hero-card .big-counts-grid.slim-hero-counts .count-box {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.live-hero-card .big-counts-grid.slim-hero-counts .count-box.is-slim-r {
+    text-align: right !important;
+}
+
+.live-hero-card .big-counts-grid.slim-hero-counts .count-label {
+    font-size: 0.72rem !important;
+    margin-bottom: 1px;
+}
+
+.live-hero-card .big-counts-grid.slim-hero-counts .count-num {
+    font-size: 1.92rem !important;
+    line-height: 1.1 !important;
+    margin-top: 0 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.live-hero-card .big-counts-grid.slim-hero-counts .count-box.is-slim-r .count-num {
+    font-size: 1.38rem !important;
+}
+
+.live-hero-card .slim-count-delta {
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-top: 3px;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.live-hero-card .slim-count-usual {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-top: 3px;
+    line-height: 1.35;
+}
+
+.live-hero-card .ratio-bar-lg {
+    display: flex !important;
+    gap: 3px !important;
+    height: 3px !important;
+    background: transparent !important;
+    margin: 8px 0 10px !important;
+    border-radius: 999px !important;
+    overflow: visible !important;
+}
+
+.live-hero-card .ratio-bar-lg.is-empty {
+    background: var(--border-subtle) !important;
+}
+
+.live-hero-card .ratio-bar-lg .ratio-fill-lg {
+    height: 100% !important;
+    background: var(--women) !important;
+    border-radius: 999px !important;
+}
+
+.live-hero-card .ratio-bar-lg .ratio-fill-men-lg {
+    height: 100% !important;
+    background: var(--men) !important;
+    opacity: 0.85;
+    border-radius: 999px !important;
+}
+
+.live-hero-card .ratio-bar-lg.is-empty .ratio-fill-lg,
+.live-hero-card .ratio-bar-lg.is-empty .ratio-fill-men-lg {
+    width: 0% !important;
+}
+
+/* 3-Tab Segmented Switcher */
+.store-subtab-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: var(--card-elevated);
+    border: 1px solid var(--border-subtle);
+}
+
+.store-subtab-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    min-height: 38px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.store-subtab-btn.active {
+    background: var(--card-bg);
+    color: var(--text-main);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+body.theme-light .store-subtab-btn.active {
+    background: #ffffff;
+    color: #18181b;
+    box-shadow: 0 1px 3px rgba(17, 17, 19, 0.1);
+}
+
+.store-detail-layout[data-store-tab="crowd"] [data-sd-panel]:not([data-sd-panel="crowd"]),
+.store-detail-layout[data-store-tab="price"] [data-sd-panel]:not([data-sd-panel="price"]),
+.store-detail-layout[data-store-tab="rivals"] [data-sd-panel]:not([data-sd-panel="rivals"]) {
+    display: none !important;
+}
+
+@media (max-width: 768px) {
+    .breadcrumb {
+        margin-bottom: 8px !important;
+        font-size: 0.74rem !important;
+    }
+}

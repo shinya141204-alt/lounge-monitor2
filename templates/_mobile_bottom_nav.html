@@ -1,0 +1,67 @@
+{#- スマホ共通 4タブ下部ナビゲーション（<= 768px のみ表示、staff-mode では非表示）
+    bnav_mode: 'home'（index.html 用：4枠目で #menu-modal を開く） | 'portal'（下層ページ用：4枠目でガイド・白書シートを開く）
+    nav_active: 'ranking' | 'price_comparison' | 'concierge' | 'areas' | 'for_women' | 'columns' | 'stats' | 'comparison' | 'grooming' -#}
+{% if not is_staff %}
+{% set _bnav_is_home = (bnav_mode is defined and bnav_mode == 'home') %}
+{% set _bnav_act = 'ranking' if (_bnav_is_home or nav_active in ['ranking', 'areas']) else ('price' if nav_active == 'price_comparison' else ('concierge' if nav_active == 'concierge' else ('hub' if nav_active in ['for_women', 'columns', 'stats', 'comparison', 'grooming'] else 'ranking'))) %}
+<nav id="mobile-bottom-tabbar" class="mobile-bottom-tabbar" aria-label="スマホ主要ナビゲーション">
+    <a href="/" class="mbt-item{% if _bnav_act == 'ranking' %} is-active{% endif %}"{% if _bnav_is_home %} aria-current="page"{% endif %}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 13h4v7H4v-7zm6-7h4v14h-4V6zm6 4h4v10h-4V10z"/></svg>
+        <span class="mbt-label">今の順位</span>
+    </a>
+    <a href="/price-comparison" class="mbt-item{% if _bnav_act == 'price' %} is-active{% endif %}"{% if nav_active == 'price_comparison' %} aria-current="page"{% endif %}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <span class="mbt-label">料金比較</span>
+    </a>
+    <a href="/concierge" class="mbt-item{% if _bnav_act == 'concierge' %} is-active{% endif %}"{% if nav_active == 'concierge' %} aria-current="page"{% endif %}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/></svg>
+        <span class="mbt-label">穴場診断</span>
+    </a>
+    {% if _bnav_is_home %}
+    <button type="button" class="mbt-item{% if _bnav_act == 'hub' %} is-active{% endif %}" data-ui-click="openMenuModal" aria-haspopup="dialog">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+        <span class="mbt-label">ガイド・白書</span>
+    </button>
+    {% else %}
+    <button type="button" class="mbt-item{% if _bnav_act == 'hub' %} is-active{% endif %}" popovertarget="mobile-guide-hub-popover" aria-haspopup="dialog">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>
+        <span class="mbt-label">ガイド・白書</span>
+    </button>
+    {% endif %}
+</nav>
+{% if not _bnav_is_home %}
+<div id="mobile-guide-hub-popover" class="mobile-guide-hub-popover" popover="auto" role="region" aria-label="ガイド・統計白書メニュー">
+    <div class="mgh-sheet-handle" aria-hidden="true"></div>
+    <div class="mgh-head">
+        <strong class="mgh-title">ガイド・記事・統計白書</strong>
+        <button type="button" class="mgh-close-btn" popovertarget="mobile-guide-hub-popover" popovertargetaction="hide" aria-label="閉じる">✕ 閉じる</button>
+    </div>
+    <div class="mgh-links">
+        <a href="/for-women" class="mgh-link{% if nav_active == 'for_women' %} is-current{% endif %}">
+            <span class="mgh-link-main">初めての女性向け安心ガイド</span>
+            <span class="mgh-link-sub">受付待ちゼロ店・客層・角が立たない席替え術</span>
+        </a>
+        <a href="/columns" class="mgh-link{% if nav_active == 'columns' %} is-current{% endif %}">
+            <span class="mgh-link-main">コラム・攻略記事一覧</span>
+            <span class="mgh-link-sub">時間帯・曜日・1人入店・終電後の実測分析</span>
+        </a>
+        <a href="/stats" class="mgh-link{% if nav_active == 'stats' %} is-current{% endif %}">
+            <span class="mgh-link-main">統計データ白書・予測検証</span>
+            <span class="mgh-link-sub">全国63店舗の蓄積ログ・60分後予測の答え合わせ</span>
+        </a>
+        <a href="/areas" class="mgh-link{% if nav_active == 'areas' %} is-current{% endif %}">
+            <span class="mgh-link-main">全国エリア・ブランド一覧</span>
+            <span class="mgh-link-sub">街別・オリエンタルラウンジ / JIS / ag 別に探す</span>
+        </a>
+        <a href="/guide/brand-comparison" class="mgh-link{% if nav_active == 'comparison' %} is-current{% endif %}">
+            <span class="mgh-link-main">3大ブランド徹底比較</span>
+            <span class="mgh-link-sub">年齢層・料金・盛り上がりの違い</span>
+        </a>
+        <a href="/grooming" class="mgh-link{% if nav_active == 'grooming' %} is-current{% endif %}">
+            <span class="mgh-link-main">服装・事前準備チェック</span>
+            <span class="mgh-link-sub">ドレスコード・清潔感・入店前の要点</span>
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endif %}
