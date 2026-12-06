@@ -5383,11 +5383,11 @@ body.theme-light .afs-metrics {
 
 .afs-title {
     font-weight: 700;
-    color: var(--calm-accent-text);
+    color: var(--calm-text);
 }
 
 body.theme-light .afs-title {
-    color: var(--calm-light-accent);
+    color: var(--calm-light-text);
 }
 
 .afs-sep,
@@ -15521,14 +15521,21 @@ body.staff-mode.staff-watch-compact #ranking-list .ranking-item {
     }
     body.staff-mode .staff-quickbar-actions {
         display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 6px !important;
     }
     body.staff-mode .staff-action-pill {
         min-height: 36px !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
         padding: 5px 8px !important;
         font-size: 0.72rem !important;
         justify-content: flex-start !important;
+    }
+    body.staff-mode .staff-action-pill span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 

@@ -885,7 +885,8 @@
 
         function syncStaffPinFocusState() {
             if (!IS_STAFF) return;
-            const hasPins = Array.isArray(pinnedStores) && pinnedStores.length > 0;
+            const renderedPinCount = document.querySelectorAll('#pinned-list .ranking-item').length;
+            const hasPins = renderedPinCount > 0;
             document.body.classList.toggle('staff-watch-compact', staffPinFocus);
             document.body.classList.toggle('has-staff-pins', staffPinFocus && hasPins);
             const btn = document.getElementById('staff-pin-focus-btn');
@@ -894,8 +895,8 @@
             if (btn) btn.classList.toggle('active', staffPinFocus);
             if (lbl) {
                 lbl.textContent = staffPinFocus
-                    ? (hasPins ? `1画面競合ウォッチ: ON（固定${pinnedStores.length}店）` : '1画面競合ウォッチ: ON（1行スリム）')
-                    : '1画面競合ウォッチ: OFF';
+                    ? (hasPins ? `1画面ウォッチ: ON（固定${renderedPinCount}店）` : '1画面ウォッチ: ON（1行スリム）')
+                    : '1画面競合ウォッチ';
             }
             if (hint) {
                 hint.classList.toggle('hidden', !(staffPinFocus && !hasPins));
@@ -3577,6 +3578,9 @@
                 });
                 rankingList.replaceChildren(rankingFrag);
             }
+            if (IS_STAFF) {
+                syncStaffPinFocusState();
+            }
 
             if (preopenDetails && preopenList) {
                 if (preopenItems.length > 0) {
@@ -5423,10 +5427,11 @@
                     hopWrap.appendChild(hopLbl);
                     rivals.forEach(rv => {
                         const rb = detectBrandInfo(rv);
+                        const shortLabel = rb.code === 'オリエンタルラウンジ' ? rb.cleanName : rb.fullDisplayTitle;
                         const btn = document.createElement('button');
                         btn.type = 'button';
                         btn.className = 'mqs-rival-pill mqs-rival-chip';
-                        btn.textContent = `${rb.shortBrand ? rb.shortBrand + ' ' : ''}${rb.cleanName}（女${rv.women || 0}・男${rv.men || 0}）`;
+                        btn.textContent = `${shortLabel}（女${rv.women || 0}・男${rv.men || 0}）`;
                         btn.addEventListener('click', () => openModal(rv.name));
                         hopWrap.appendChild(btn);
                     });
@@ -6735,7 +6740,7 @@
             const liveWPct = liveTot > 0 ? Math.round((liveW / liveTot) * 100) : 0;
             const liveMPct = liveTot > 0 ? (100 - liveWPct) : 0;
             const diffNum = liveW - liveM;
-            const diffStr = liveTot === 0 ? '0:0' : (diffNum > 0 ? `+${diffNum}名` : (diffNum < 0 ? `${diffNum}名` : '±0名'));
+            const diffStr = liveTot === 0 ? '0:0' : (diffNum > 0 ? `女 +${diffNum}名` : (diffNum < 0 ? `男 +${Math.abs(diffNum)}名` : '男女同数'));
             banner.innerHTML = `
                 <div class="slim-sheet-live-top">
                     <div class="slim-sheet-counts">
@@ -6743,7 +6748,7 @@
                         <span class="ssl-item">男性 <strong class="men-text">${liveM}</strong></span>
                     </div>
                     <div class="slim-sheet-ratio">
-                        ${liveTot > 0 ? `女性比 <strong>${liveWPct}%</strong> ・ 差 ${diffStr}` : '営業時間外'}
+                        ${liveTot > 0 ? `女性比 <strong>${liveWPct}%</strong> ・ ${diffStr}` : '営業時間外'}
                     </div>
                 </div>
                 <div class="slim-sheet-bar${liveTot === 0 ? ' is-empty' : ''}">

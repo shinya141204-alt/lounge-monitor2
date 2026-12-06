@@ -1708,7 +1708,8 @@ body:not(.staff-mode) .store-hero-title {
 .apple-spec-store-title a,
 .official-ext-link,
 .portal-area-all-link,
-.editorial-inline-link {
+.editorial-inline-link,
+.apple-spec-fold > summary {
     display: inline-flex;
     align-items: center;
     gap: 4px;
