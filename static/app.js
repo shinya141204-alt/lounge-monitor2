@@ -935,7 +935,7 @@
                 localStorage.setItem('aiseki_color_scheme', currentScheme);
                 localStorage.setItem('aiseki_view_density', currentDensity);
                 localStorage.setItem('olg_compact_view', currentDensity === 'list' ? 'true' : 'false');
-                localStorage.setItem('olg_view_theme', currentDensity === 'list' ? 'list' : (currentScheme === 'light' ? 'light' : 'default'));
+                localStorage.setItem('olg_view_theme', currentScheme === 'light' ? 'light' : 'default');
             } catch (e) {}
         }
 
@@ -3060,19 +3060,9 @@
                         vClosed = true;
                     }
                 } else if (isWomenBentoView) {
-                    if (menCount >= 4 && menCount >= ladiesCount) {
-                        vLabel = '女性待ち0・即案内圏';
-                        vOk = true;
-                    } else if (menCount >= 4 && ladiesPct <= 60) {
-                        vLabel = '案内スムーズ（待ちほぼ0）';
-                        vOk = true;
-                    } else if (ladiesCount > 0 && menCount === 0) {
-                        vLabel = '男性来店待ち（女性先行中）';
-                        vOk = false;
-                    } else {
-                        vLabel = '女性多め・待ち注意';
-                        vOk = false;
-                    }
+                    const lEv = ladiesEval || evaluateLadiesStoreJs(store);
+                    vLabel = lEv.badge;
+                    vOk = (lEv.tier === 'zero_wait_vip' || lEv.tier === 'smooth_rotation');
                 } else if (isJisPosMeasured) {
                     vLabel = jisWaitGrp === 0 ? 'いま待ち0組（公式POS実測）' : `男性待ち${jisWaitGrp}組（公式POS実測）`;
                     vOk = jisWaitGrp === 0;
@@ -3328,7 +3318,7 @@
                     const m = Math.max(0, Number(st.men) || 0);
                     sumW += w;
                     sumM += m;
-                    if (m >= 4 && m >= w) vipZeroWait++;
+                    if (w >= 3 && (w + m) >= 8 && m >= 4 && m >= w) vipZeroWait++;
                 }
                 const tot = sumW + sumM;
                 const wPct = tot > 0 ? Math.round((sumW / tot) * 100) : 0;
@@ -4423,12 +4413,19 @@
             const hm = (window.lastData && window.lastData.timestamp && String(window.lastData.timestamp).includes(' '))
                 ? String(window.lastData.timestamp).split(' ')[1].slice(0, 5)
                 : '現在';
-            let text = `今夜のおすすめ3店（${areaTitle}・${hm}時点）\n`;
+            const isWomenShare = !IS_STAFF && currentAudience === 'women';
+            let text = isWomenShare
+                ? `いま待ちなしで座りやすい3店（${areaTitle}・${hm}時点・女性無料）\n`
+                : `今夜のおすすめ3店（${areaTitle}・${hm}時点）\n`;
             if (window.lastData && window.lastData.ranking) {
-                const list = window.lastData.ranking.filter(s => {
+                const basePool = window.lastData.ranking.filter(s => {
                     if (currentFilter === 'All') return s.region !== 'Korea';
                     return matchesRegionOrCityFilter(s, currentFilter);
-                }).filter(s => ((s.women || 0) + (s.men || 0)) > 0).slice(0, 3);
+                }).filter(s => ((s.women || 0) + (s.men || 0)) > 0);
+                if (isWomenShare) {
+                    basePool.sort((a, b) => evaluateLadiesStoreJs(b).score - evaluateLadiesStoreJs(a).score);
+                }
+                const list = basePool.slice(0, 3);
                 const rankLabels = ['1位', '2位', '3位'];
                 list.forEach((s, i) => {
                     const b = detectBrandInfo(s);
@@ -4436,9 +4433,15 @@
                     const m = Number(s.men || 0);
                     const tot = w + m;
                     let note = '';
-                    if (m === 0 && w > 0) note = '・男性すぐ相席';
-                    else if (tot >= 10 && Math.abs(w - m) <= Math.ceil(tot * 0.1)) note = '・男女ほぼ同数';
-                    else if (tot >= 10 && w > m) note = '・女性多め';
+                    if (isWomenShare) {
+                        note = (w >= 3 && m >= w) ? '・待ち0目安' : '・案内スムーズ';
+                    } else if (m === 0 && w > 0) {
+                        note = '・男性すぐ相席';
+                    } else if (tot >= 10 && Math.abs(w - m) <= Math.ceil(tot * 0.1)) {
+                        note = '・男女ほぼ同数';
+                    } else if (tot >= 10 && w > m) {
+                        note = '・女性多め';
+                    }
                     text += `${rankLabels[i]} ${b.fullDisplayTitle}（女性${w}名・男性${m}名${note}）\n`;
                 });
             }
@@ -4447,7 +4450,8 @@
 
         async function shareCurrentRanking(platform) {
             const areaParam = _resolveCleanShareAreaParam();
-            const shareQs = areaParam ? `?share=top3&area=${encodeURIComponent(areaParam)}` : '?share=top3';
+            const modeQs = (!IS_STAFF && currentAudience === 'women') ? '&mode=women' : '';
+            const shareQs = areaParam ? `?share=top3&area=${encodeURIComponent(areaParam)}${modeQs}` : `?share=top3${modeQs}`;
             const shareUrl = window.location.origin + '/' + shareQs;
             const shareText = buildRankingShareText();
 

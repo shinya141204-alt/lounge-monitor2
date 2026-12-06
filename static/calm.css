@@ -12442,7 +12442,9 @@ body:is(.theme-list, .compact-mode) .slim-gap-chip {
 }
 
 body:is(.theme-list, .compact-mode) .slim-gap-chip .gap-pfx {
-    display: none !important;
+    display: inline !important;
+    font-size: 0.68rem !important;
+    opacity: 0.85;
 }
 
 body:not(.theme-light):is(.theme-list, .compact-mode) .slim-gap-chip.is-ok {

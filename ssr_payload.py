@@ -576,6 +576,9 @@ def attach_card_ux_metadata(
         else:
             p2_sig_txt = '営業時間外'
             p2_sig_cls = 'is-wait is-closed'
+    elif w == 0 and m > 0:
+        p2_sig_txt = '男性先行中（女性来店待ち）'
+        p2_sig_cls = 'is-wait'
     elif is_jis_pos_measured:
         if jis_wait_grp == 0:
             p2_sig_txt = 'いま待ち0組（公式POS実測）'
@@ -585,9 +588,6 @@ def attach_card_ux_metadata(
             p2_sig_cls = 'is-wait'
     elif has_wait_est and est_wait_m > 0:
         p2_sig_txt = f'やや混雑（男性待ち約{est_wait_m}分）'
-        p2_sig_cls = 'is-wait'
-    elif w == 0 and m > 0:
-        p2_sig_txt = '男性先行中（女性来店待ち）'
         p2_sig_cls = 'is-wait'
     elif has_wait_est:
         p2_sig_txt = 'すぐ相席目安・待ちほぼ0分'
@@ -1333,7 +1333,7 @@ def enrich_stores_for_status(
 
 
 _PHRASE_ATOMIC_RE = re.compile(
-    r'(1対1デート|審査制1対1|1対1|2対2|CC\s*BY\s*4\.0|SOLOTTE!|女子のための|待ち0分|待ちゼロ'
+    r'(審査制1対1デート|1対1デート|審査制1対1|1対1|2対2|CC\s*BY\s*4\.0|SOLOTTE!|女子のための|待ち0分|待ちゼロ'
     r'|[0-9]+〜[0-9]+(?:時|分|名|代|円|%)'
     r'|(?:±|\+|-|¥)?[0-9,]+(?:\.[0-9]+)?(?:名|分|%|pt|円|店舗|店|回|件|時間|日|歳|位)〜?)'
 )

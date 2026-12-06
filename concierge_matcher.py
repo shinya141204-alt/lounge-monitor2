@@ -552,17 +552,21 @@ def _evaluate_store_candidate(
             else:
                 raw_score -= 22.0
             if tot > 0:
-                raw_score += min(24.0, m * 0.95)
-                male_lead = m - w
-                if male_lead >= 2 and m >= 6:
-                    raw_score += min(18.0, 8.0 + male_lead * 0.7)
-                elif tot >= 8 and 35 <= female_pct <= 52:
-                    raw_score += 8.0
-                elif female_pct >= 66 and w >= 12:
-                    # 女性過多による受付待機リスク
-                    raw_score -= 16.0
-                if m_diff > 0:
-                    raw_score += min(5.0, m_diff * 1.1)
+                if w == 0 and m > 0:
+                    # 女性0名（1組目案内になるプレッシャー）は本命推薦から抑制
+                    raw_score -= 18.0
+                else:
+                    raw_score += min(24.0, m * 0.95)
+                    male_lead = m - w
+                    if w >= 3 and male_lead >= 2 and m >= 6:
+                        raw_score += min(18.0, 8.0 + male_lead * 0.7)
+                    elif tot >= 8 and 35 <= female_pct <= 52:
+                        raw_score += 8.0
+                    elif female_pct >= 66 and w >= 12:
+                        # 女性過多による受付待機リスク
+                        raw_score -= 16.0
+                    if m_diff > 0:
+                        raw_score += min(5.0, m_diff * 1.1)
             else:
                 raw_score += min(14.0, score_peak_w * 0.45)
         elif timing == "prime_21":

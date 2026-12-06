@@ -82,7 +82,7 @@
     <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <link rel="stylesheet" href="/static/style.css?v=20261119_1">
     <link rel="stylesheet" href="/static/store_detail.css?v=3">
-    <link rel="stylesheet" href="/static/calm.css?v=64">
+    <link rel="stylesheet" href="/static/calm.css?v=65">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -416,7 +416,7 @@
                     <span class="store-instant-v">{% if store_analytics.best_slot_name %}{{ store_analytics.best_slot_name }}（最高女性{{ store_analytics.max_7d_women }}名）{% else %}直近7日 最高女性{{ store_analytics.max_7d_women }}名{% endif %}</span>
                     <span>{% if store_analytics.best_slot_pct is not none and store_analytics.best_slot_pct is number %}平均女性比 {{ store_analytics.best_slot_pct }}%{% else %}直近7日実測{% endif %}</span>
                     {% else %}
-                    <span class="store-instant-v">{{ ('狙い目 ' ~ store.core_time_short) if store.core_time_short else '21:00〜23:00中心' }}</span>
+                    <span class="store-instant-v">{{ ('狙い目 ' ~ store.core_time_short) if store.core_time_short else '検証ログ蓄積中' }}</span>
                     <span>{% if store_dossier and store_dossier.catch %}{% set _c0 = store_dossier.catch.split('。')[0] %}{{ _c0 }}{% if not _c0.endswith(('。', '！', '？', '!', '?')) %}。{% endif %}{% else %}曜日・時間帯別傾向は下部グラフを参照{% endif %}</span>
                     {% endif %}
                 </div>
@@ -3002,7 +3002,7 @@
 
             async function syncBackgroundPushSubscription(condToUse) {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-                const reg = await navigator.serviceWorker.register('/sw.js?v=134', { updateViaCache: 'none' });
+                const reg = await navigator.serviceWorker.register('/sw.js?v=135', { updateViaCache: 'none' });
                 await navigator.serviceWorker.ready;
                 let sub = await reg.pushManager.getSubscription();
                 if (!sub) {
