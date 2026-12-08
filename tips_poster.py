@@ -373,10 +373,16 @@ TIPS_LIST = [
         "18:30に女性10名以上いる確率は金曜10.7%・土曜36.9%。"
         "逆に19時台の男性は金曜が約半数で、深夜0時台は土曜のほうが余白が2倍残りやすい。"
     ),
+    # 83: 月曜・火曜（週前半）の主要14店89.5% vs 残り47店45.9%
+    (
+        "「月火は人がいないから水木まで待て」は半分だけ本当で、残りは店選びの錯覚。\n"
+        "祝日除外の実測では、残り47店は水木まで待っても+5.3pt（45.9%→51.2%）。一方、主要14店へ変えれば89.5%（+43.6pt）。月火に効くのは曜日より店選び。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測", "/guide/monday-tuesday-lounge"),
     ("相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測", "/guide/friday-vs-saturday-lounge"),
     ("相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測", "/guide/large-vs-small-lounge"),
     ("早割18時入店は得か損か｜女性ゼロ74.8%と金土18:50・平日19:20の境目", "/guide/early-bird-timing"),
@@ -565,6 +571,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("friday-vs-saturday-lounge"):
             return ("相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測", "/guide/friday-vs-saturday-lounge")
         return ("金曜・土曜ピークの待ち時間を避けるハシゴの組み方", "/guide/weekend-strategy")
+    if idx == 83:
+        import scheduled_articles
+        if scheduled_articles.is_published("monday-tuesday-lounge"):
+            return ("月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測", "/guide/monday-tuesday-lounge")
+        return ("水曜・木曜の20時〜22時が穴場になる理由", "/guide/weekday-strategy")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -832,6 +843,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "dome_concert_after_surge", "lens": "ドームやアリーナの終演60〜90分後、余韻のまま主要駅の店舗へ流れてくるライブ帰り女性組の空気と混雑を避ける店選び", "related_path": "/guide/dome-live-after-surge"},
     {"key": "large_vs_small_lounge", "lens": "『大きい店は混んでそうだから小さい店にしよう』と入ると思いのほか席替えが回らない理由と、大箱が0時に男性先行へ反転する境目・中小型店の全店ソロOKという強み", "related_path": "/guide/large-vs-small-lounge"},
     {"key": "friday_vs_saturday_lounge", "lens": "同じ週末料金でも金曜と土曜で30分ずれる女性の立ち上がり速度と、仕事終わりの男性が合流する金曜0時の男余り反転・土曜深夜の粘りやすさの違い", "related_path": "/guide/friday-vs-saturday-lounge"},
+    {"key": "monday_tuesday_lounge", "lens": "『月曜・火曜はガラガラだから水木まで待て』という定説の裏で、大型旗艦14店は月火でも89.5%が女性10名以上を保ち、中小型47店だけが半数割れするという週前半の二極化", "related_path": "/guide/monday-tuesday-lounge"},
 )
 
 

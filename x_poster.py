@@ -541,6 +541,19 @@ def build_pinned_tweet_thread(app_url: str = "") -> tuple:
 
 COLUMN_PROMO_LIST = [
     {
+        "slug": "monday-tuesday-lounge",
+        "path": "/guide/monday-tuesday-lounge",
+        "eyecatch": "/static/eyecatch-monday-tuesday-lounge.jpg",
+        "title": "月曜・火曜の相席ラウンジは本当にガラガラか｜水木まで待つより店を変えたほうが効く",
+        "main_text": (
+            "「月曜・火曜の相席ラウンジはガラガラだから水木まで待て」は本当か？\n\n"
+            "25,027件の実測では、残り47店は水木まで待っても+5.3pt（45.9%→51.2%）。\n"
+            "一方、主要14店へ変えれば89.5%（+43.6pt）。\n\n"
+            "月火に効くのは曜日より店選びでした。詳細はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
+    {
         "slug": "friday-vs-saturday-lounge",
         "path": "/guide/friday-vs-saturday-lounge",
         "eyecatch": "/static/eyecatch-friday-vs-saturday-lounge.jpg",

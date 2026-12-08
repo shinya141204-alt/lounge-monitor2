@@ -2541,6 +2541,12 @@ def guide_friday_vs_saturday_lounge():
     return _render_scheduled_guide('friday-vs-saturday-lounge')
 
 
+@portal_bp.route('/guide/monday-tuesday-lounge')
+def guide_monday_tuesday_lounge():
+    """Scheduled editorial data study testing whether Monday/Tuesday lounges are truly empty across 25,027 non-holiday weekday logs."""
+    return _render_scheduled_guide('monday-tuesday-lounge')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""

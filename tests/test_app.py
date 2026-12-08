@@ -2365,7 +2365,7 @@ class ColumnEditorialRoomTests(unittest.TestCase):
         r_pub = self.client.post('/api/column-editorial/publish', json={
             'candidate': winner,
             'publish_mode': 'schedule',
-            'publish_at': '2026-12-10T19:00',
+            'publish_at': '2027-01-10T19:00',
             'slug': 'umeda-midnight-test',
             'eyecatch_key': 'last-train',
         }, headers={'Origin': 'http://localhost'})
@@ -2375,7 +2375,7 @@ class ColumnEditorialRoomTests(unittest.TestCase):
         self.assertEqual(pub_json['path'], '/guide/umeda-midnight-test')
 
         # Before scheduled time: staff gets 200 noindex preview; public visitor gets 404; unknown slug always 404
-        t_before = datetime.datetime(2026, 12, 10, 18, 0, 0)
+        t_before = datetime.datetime(2027, 1, 10, 18, 0, 0)
         with mock.patch('scheduled_articles.now_jst_naive', return_value=t_before):
             app_module.clear_fast_http_caches()
             r_staff_prev = self.client.get('/guide/umeda-midnight-test')
@@ -2394,7 +2394,7 @@ class ColumnEditorialRoomTests(unittest.TestCase):
             self.assertNotIn('/guide/umeda-midnight-test', col_before)
 
         # After scheduled time: public gets 200, listed on /columns & /sitemap.xml, analytics resolves title, X thread fires once
-        t_after = datetime.datetime(2026, 12, 10, 19, 10, 0)
+        t_after = datetime.datetime(2027, 1, 10, 19, 10, 0)
         with mock.patch('scheduled_articles.now_jst_naive', return_value=t_after):
             app_module.clear_fast_http_caches()
             r_live = self.client.get('/guide/umeda-midnight-test')

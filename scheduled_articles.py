@@ -426,6 +426,31 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "monday-tuesday-lounge",
+        "path": "/guide/monday-tuesday-lounge",
+        "template": "guide_monday_tuesday_lounge.html",
+        "publish_at": "2026-12-09 19:00:00",
+        "publish_at_ja": "2026年12月9日(水) 19:00",
+        "lastmod": "2026-12-09",
+        "eyecatch_jpg": "/static/eyecatch-monday-tuesday-lounge.jpg",
+        "eyecatch_webp": "/static/eyecatch-monday-tuesday-lounge.webp",
+        "badge": "月火vs水木実測",
+        "read_time": "約6分で読める",
+        "tag_primary": ("tag-pink", "祝日除外25,027件実測"),
+        "tag_secondary": ("tag-cyan", "待って+5.3pt vs 店替え+43.6pt"),
+        "title": "月曜・火曜の相席ラウンジは本当にガラガラか｜水木まで待つより店を変えたほうが効く",
+        "short_title": "月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測",
+        "desc": "「月曜と火曜は人がいないから水木まで待つべき」は本当か。祝日・祝前日を除いた純粋平日の営業時間中ログ25,027件（全曜日40,985件）を検証すると、残り47店は水木まで待っても+5.3pt（45.9%→51.2%）しか増えない一方、主要拠点14店へ変えると89.5%（+43.6pt）へ上がることが分かりました。",
+        "x_title": "月曜・火曜の相席ラウンジは本当にガラガラか｜水木まで待つより店を変えたほうが効く",
+        "x_main_text": (
+            "「月曜・火曜の相席ラウンジはガラガラだから水木まで待て」は本当か？\n\n"
+            "25,027件の実測では、残り47店は水木まで待っても+5.3pt（45.9%→51.2%）。\n"
+            "一方、主要14店へ変えれば89.5%（+43.6pt）。\n\n"
+            "月火に効くのは曜日より店選びでした。詳細はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 

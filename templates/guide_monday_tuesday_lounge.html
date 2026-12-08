@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <meta name="google-site-verification" content="9kZaSJbaCuvn8QpGErUwI59w7Lf4N8ILhb_nWqDHI2s">
+    <title>月曜・火曜の相席ラウンジは本当にガラガラか｜水木まで待つより店を変えたほうが効く｜相席ナビ</title>
+    <meta name="description" content="「月曜と火曜の相席ラウンジは人がいないから水木まで待つべき」は本当か。祝日・祝前日を除外した純粋平日の営業時間中ログ25,027件（全曜日40,985件）を検証すると、残り47店は水木まで待っても+5.3pt（45.9%→51.2%）しか上がらない一方、主要拠点14店へ変えると89.5%（+43.6pt）へ跳ね上がることが分かりました。">
+    <meta name="keywords" content="相席ラウンジ 月曜日,相席ラウンジ 火曜日,オリエンタルラウンジ 月曜 火曜,相席ラウンジ 平日 どこ,JIS（ジス） ag（アグ）,相席ナビ">
+    <link rel="canonical" href="https://aiseki-navi.com/guide/monday-tuesday-lounge">
+    {% include '_head_llmo.html' %}
+    {% if is_scheduled_preview %}
+    <meta name="robots" content="noindex, nofollow">
+    {% else %}
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    {% endif %}
+
+    <!-- OGP / SNS Card Settings -->
+    <meta property="og:title" content="月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件のログで見た店ごとの差｜相席ナビ">
+    <meta property="og:description" content="主要拠点14店は月火でも女性平均31.7名・10名以上率89.5%。残り47店は水木まで待っても51.2%（+5.3pt）で、店を変えたほうが+43.6pt効く実測データ。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://aiseki-navi.com/guide/monday-tuesday-lounge">
+    <meta property="og:site_name" content="相席ナビ">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:image" content="https://aiseki-navi.com/static/eyecatch-monday-tuesday-lounge.jpg?v=1">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件のログで見た店ごとの差">
+    <meta name="twitter:description" content="水木まで待っても増えるのは5.3ポイント、店を変えれば43.6ポイント。月火に効く店選びと時間帯の境界線を実測で整理しました。">
+    <meta name="twitter:image" content="https://aiseki-navi.com/static/eyecatch-monday-tuesday-lounge.jpg?v=1">
+
+    <!-- Structured Data (Article + BreadcrumbList + FAQPage) -->
+    <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "月曜・火曜の相席ラウンジは本当にガラガラか｜水木まで待つより店を変えたほうが効く",
+        "image": ["https://aiseki-navi.com/static/eyecatch-monday-tuesday-lounge.jpg"],
+        "datePublished": "2026-12-09T19:00:00+09:00",
+        "dateModified": "2026-12-09T19:00:00+09:00",
+        "author": {"@type": "Person", "name": "くわもん", "jobTitle": "相席ナビ編集長", "url": "https://aiseki-navi.com/about"},
+        "publisher": {"@type": "Organization", "name": "相席ナビ編集部", "logo": {"@type": "ImageObject", "url": "https://aiseki-navi.com/static/icon-512.png"}},
+        "speakable": {
+          "@type": "SpeakableSpecification",
+          "cssSelector": [".article-title", ".highlight-box"]
+        },
+        "description": "2026年8月14日〜11月19日の国内営業中ログ（祝日・祝前日を除く18時〜翌1時台・全曜日40,985件／月〜木25,027件／月火9,665件）および2026年2月13日〜11月10日の9ヶ月1時間粒度ロールアップを用いて、月曜・火曜（週前半）の人数推移、店舗別の差、4ブランドの傾向を検証した記事。"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "ホーム", "item": "https://aiseki-navi.com/"},
+          {"@type": "ListItem", "position": 2, "name": "コラム一覧", "item": "https://aiseki-navi.com/columns"},
+          {"@type": "ListItem", "position": 3, "name": "月曜・火曜の相席ラウンジ実測検証", "item": "https://aiseki-navi.com/guide/monday-tuesday-lounge"}
+        ]
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "月曜・火曜の相席ラウンジは、やはり人が少なくて避けたほうがいいですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "全国平均で見ると、祝日・祝前日を除いた18〜翌1時台の女性平均は月曜13.6名・火曜14.0名で、水曜14.7名・木曜14.3名と約1名しか変わりません。ただし店舗によって差が大きく、主要拠点14店は月火20〜23時台でも女性10名以上率89.5%（平均31.7名）を保つ一方、残り47店は45.9%（平均10.8名）で、水木まで待っても51.2%（+5.3pt）にとどまります。大型拠点を選べるエリアなら週前半でも相席が成立します。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "月曜日と火曜日では、どちらのほうが遅い時間まで人が残りますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "20〜21時台は月曜（21時台17.1名）が火曜（15.1名）をやや上回りますが、22時台になると火曜が19.5名（木曜19.5名と同水準）へ追い上げます。0時台は、月曜が男性先行（男＞女）率33.6%まで反転しやすいのに対し、火曜は0時台15.3名・翌1時台15.7名と水木並みの平均を保ちます（翌1時台は一部店舗の閉店後、営業中店舗のみの平均）。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "月曜・火曜に1人（ソロ）でも入りやすいブランドはどこですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "月火の20〜23時台は、JIS（ジス）が平均女性24.6名・女性10名以上率73.2%・男性先行（男＞女）率10.2%と週前半でも席替え余白が厚く、新宿店以外は1名入店（シングルチャージ+1,100円等）にも対応しています。都心のオリエンタルラウンジ旗艦店（渋谷本店・恵比寿・新宿・大阪駅前）は2名以上必須が多いため、1名ならJIS（ジス）梅田・JIS（ジス）西新宿・オリエンタルラウンジ 横浜やag（アグ）仙台などのソロ対応店をリアルタイム人数で確認して選ぶのが安全です。"
+            }
+          }
+        ]
+      }
+    ]
+    </script>
+
+    <link rel="manifest" href="/static/manifest.json?v=3">
+    <meta name="theme-color" content="#111113">
+    <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
+    <link rel="apple-touch-icon" href="/static/icon.png?v=3">
+    <link rel="stylesheet" href="/static/portal.css?v=24">
+    <link rel="stylesheet" href="/static/guide.css?v=2">
+    <link rel="stylesheet" href="/static/calm.css?v=65">
+    {% if not is_staff and not session.get('is_staff') and not is_scheduled_preview %}
+    <meta name="google-adsense-account" content="ca-pub-3043764334238627">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
+         crossorigin="anonymous"></script>
+    {% endif %}
+</head>
+
+<body>
+    <script>try{if(localStorage.getItem('olg_view_theme')==='light')document.body.classList.add('theme-light');}catch(e){}</script>
+    <div class="article-container">
+        <div class="portal-top-header">
+            <a href="/" class="portal-brand-link">
+                <span class="portal-brand-title">相席ナビ</span>
+                <span class="portal-brand-sub">全国ラウンジのリアルタイム人数＆統計メディア</span>
+            </a>
+        </div>
+
+        {% set nav_active = 'columns' %}
+        {% include '_portal_nav.html' %}
+
+        <main>
+        {% if is_scheduled_preview %}
+        <div class="preview-banner">
+            社内限定プレビュー中（2026年12月9日(水) 19:00 公開予定・一般非公開・検索除外）
+        </div>
+        {% endif %}
+
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">ホーム</a><span>›</span>
+            <a href="/columns">コラム一覧</a><span>›</span>
+            <span>月曜・火曜の相席ラウンジ実測検証</span>
+        </nav>
+
+        <header class="article-header">
+            <span class="article-cat-tag">DATA STUDY ｜ 週前半（月火）の実測検証</span>
+            <h1 class="article-title">月曜・火曜の相席ラウンジは本当にガラガラか｜水木まで待つより店を変えたほうが効く</h1>
+            <p class="article-meta-sub">公開日：2026年12月9日 ｜ 執筆・検証：<a href="/about" class="article-author-link">くわもん（相席ナビ編集長）</a> ｜ 読了目安：約6分</p>
+        </header>
+
+        <div class="article-eyecatch">
+            <picture>
+                <source srcset="/static/eyecatch-monday-tuesday-lounge.webp?v=1" type="image/webp">
+                <img src="/static/eyecatch-monday-tuesday-lounge.jpg?v=1" alt="月曜・火曜の相席ラウンジ実測データ：主要拠点14店は女性10名以上率89.5%、残り47店は45.9%、22時ピークは火曜と木曜が19.5名で同水準" width="1280" height="720" fetchpriority="high" decoding="async">
+            </picture>
+        </div>
+
+        <article class="article-body">
+            <p>
+                「月曜の相席ラウンジなんて、行くだけ損でしょ」。そう思って水曜まで待っている人に、先に数字をひとつ。
+            </p>
+            <p>
+                祝日と祝前日を抜いた月曜の22時台、全国の相席ラウンジにいる女性は1店あたり平均<strong>18.7名</strong>。水曜・木曜の平均は<strong>19.8名</strong>です。差はわずか1.1名しかありません。
+            </p>
+            <p>
+                じゃあ、月曜に行って誰もいなかったあの夜は何だったのか。あれも本当です。食い違いの原因は曜日ではなく、入った店にありました。
+            </p>
+            <p>
+                使ったのは2026年8月14日〜11月19日、18時〜翌1時台の営業中ログ<strong>40,985件</strong>（うち月〜木 <strong>25,027件</strong>、月火だけなら <strong>9,665件</strong>）と、2月13日〜11月10日の1時間粒度ロールアップです。主要都市の拠点14店は、月火の20〜23時台でもログの<strong>89.5%</strong>で女性が10名以上いました。残りの47店は<strong>45.9%</strong>。ただしこの47店は、水木まで待っても<strong>51.2%</strong>です。待って増えるのは<strong>5.3ポイント</strong>、店を変えれば<strong>43.6ポイント</strong>。月火に効くのは、曜日選びより店選びでした。
+            </p>
+
+            <div class="highlight-box">
+                <span class="highlight-kicker">先に結論：月火の差は、曜日ではなく店で決まる</span>
+                <ul style="margin:0;padding-left:18px;">
+                    <li><strong>全国平均では水木と約1名しか変わらない</strong>：祝日・祝前日を除いた18〜翌1時台で、女性平均は月曜<strong>13.6名</strong>・火曜<strong>14.0名</strong>に対し、水曜<strong>14.7名</strong>・木曜<strong>14.3名</strong>。22時台だけを見れば火曜（女性<strong>19.5名</strong>）と木曜（<strong>19.5名</strong>）が同じ水準です。</li>
+                    <li><strong>水木まで待っても+5.3pt、店を変えれば+43.6pt</strong>：20〜23時台の「女性10名以上率（席替えが回る基準）」は、主要拠点14店なら月火でも<strong>89.5%</strong>（平均女性<strong>31.7名</strong>・9ヶ月ロールアップでも<strong>96.3%</strong>）。残り47店は月火<strong>45.9%</strong>（平均<strong>10.8名</strong>）で、水木でも<strong>51.2%</strong>にとどまります。</li>
+                    <li><strong>月曜は前半、火曜は後半</strong>：20〜21時台は月曜（21時台<strong>17.1名</strong>）が火曜（<strong>15.1名</strong>）を上回る一方、0時台は月曜の男性先行（男＞女）率が<strong>33.6%</strong>へ跳ねます。火曜は22時台（<strong>19.5名</strong>）で追いつき、0時台<strong>15.3名</strong>・翌1時台<strong>15.7名</strong>を保ちます。</li>
+                </ul>
+            </div>
+
+            <div class="stat-card-grid">
+                <div class="stat-card">
+                    <div class="stat-card-title">主要拠点14店（月火 20〜23時）</div>
+                    <div class="stat-card-value">89.5%</div>
+                    <div class="stat-card-sub">女性10名以上率（平均女性 31.7名 / 水木 34.5名）</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">残り47店（月火 20〜23時）</div>
+                    <div class="stat-card-value">45.9%</div>
+                    <div class="stat-card-sub">水木まで待っても 51.2%（+5.3pt差にとどまる）</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-title">22時台ピークの女性平均</div>
+                    <div class="stat-card-value">19.5名</div>
+                    <div class="stat-card-sub">火曜 19.5名 ＝ 木曜 19.5名（水曜 20.1名と僅差）</div>
+                </div>
+            </div>
+
+            <h2>1. 祝日を抜くと、月曜から木曜はほぼ同じ人数だった</h2>
+            <p>
+                月曜のデータには罠があります。ハッピーマンデーです。祝日の月曜は20〜23時台の女性平均が<strong>22.7名</strong>（10名以上率<strong>68.0%</strong>）まで増えます。ふつうの月曜は<strong>16.5名</strong>・<strong>59.0%</strong>。混ぜると月曜が実力以上に見えるので、祝日と祝前日はすべて抜きました。
+            </p>
+            <p>
+                国内61店舗が各店の公式営業時間内に開いている18時台〜翌1時台（<strong>40,985件</strong>）を曜日ごとに並べます。なお祝日・祝前日を除いた対象実日数は月曜9日・火曜11日・水曜11日・木曜12日で、収集頻度の差も重なり月火合算（9,665件）のうち約7割が火曜日のログです。表中の「男性先行（男＞女）率」は男性人数が女性人数を上回っている割合、「余白+10名率」は女性が男性より10名以上多い割合を指します。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="祝日除外・国内営業中全店の曜日別実測サマリー（18時〜翌1時台）">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>曜日（祝日・祝前日除く）</th>
+                            <th>平均 女性 / 男性</th>
+                            <th>平均 女性比率</th>
+                            <th>女性10名以上率</th>
+                            <th>男性先行（男＞女）率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>月曜日</strong>（9日・n=2,833）</td>
+                            <td><span class="tone-women">13.6名</span> / <span class="tone-men">9.6名</span></td>
+                            <td><strong>64.4%</strong></td>
+                            <td>46.7%</td>
+                            <td>16.4%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>火曜日</strong>（11日・n=6,832）</td>
+                            <td><span class="tone-women">14.0名</span> / <span class="tone-men">10.6名</span></td>
+                            <td>62.2%</td>
+                            <td>47.2%</td>
+                            <td>17.1%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>水曜日</strong>（11日・n=7,408）</td>
+                            <td><span class="tone-women">14.7名</span> / <span class="tone-men">9.8名</span></td>
+                            <td><strong>64.7%</strong></td>
+                            <td>53.1%</td>
+                            <td>15.0%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>木曜日</strong>（12日・n=7,954）</td>
+                            <td><span class="tone-women">14.3名</span> / <span class="tone-men">9.8名</span></td>
+                            <td>62.8%</td>
+                            <td>50.2%</td>
+                            <td>18.1%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>金曜日</strong>（12日・n=6,086）</td>
+                            <td><span class="tone-women">33.6名</span> / <span class="tone-men">23.7名</span></td>
+                            <td>65.1%</td>
+                            <td>79.6%</td>
+                            <td>17.7%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>土曜日</strong>（11日・n=4,977）</td>
+                            <td><span class="tone-women">43.0名</span> / <span class="tone-men">34.1名</span></td>
+                            <td>61.2%</td>
+                            <td>82.5%</td>
+                            <td>20.4%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>日曜日</strong>（10日・n=4,895）</td>
+                            <td><span class="tone-women">11.0名</span> / <span class="tone-men">7.3名</span></td>
+                            <td>63.6%</td>
+                            <td>36.4%</td>
+                            <td>9.4%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                金曜33.6名、土曜43.0名。週末は別の数字です。月〜木は13.6〜14.7名の幅に4日とも収まっていて、水木が飛び抜けているわけではありません（水木の定番タイム帯は<a href="/guide/weekday-strategy">水曜・木曜の20〜22時検証</a>も参照してください）。
+            </p>
+            <p>
+                それでも「月火はやめとけ」と言われます。18時台から翌1時台まで<strong>1時間ごと</strong>に割ると、月曜と火曜は別の動きをしていました。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="純粋平日の月曜・火曜・水木平均の1時間刻み比較">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>時間帯（JST）</th>
+                            <th>月曜：女 / 男<br>（女10+ / 男＞女）</th>
+                            <th>火曜：女 / 男<br>（女10+ / 男＞女）</th>
+                            <th>水木平均：女 / 男<br>（女10+ / 男＞女）</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>18時台</strong></td>
+                            <td>3.0 / 0.6名<br>（3.7% / 2.4%）</td>
+                            <td>3.1 / 0.5名<br>（8.8% / 3.3%）</td>
+                            <td>3.4 / 0.7名<br>（9.2% / 3.4%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>19時台</strong></td>
+                            <td>8.1 / 1.6名<br>（32.7% / 0.8%）</td>
+                            <td>7.4 / 1.8名<br>（31.7% / 3.0%）</td>
+                            <td>9.1 / 2.1名<br>（38.5% / 3.8%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>20時台</strong></td>
+                            <td>13.7 / 4.6名<br>（<strong>56.5%</strong> / 3.1%）</td>
+                            <td>13.3 / 5.1名<br>（49.8% / 6.8%）</td>
+                            <td>14.8 / 5.4名<br>（56.1% / 7.4%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>21時台</strong></td>
+                            <td>17.1 / 9.5名<br>（61.3% / 9.7%）</td>
+                            <td>15.1 / 8.9名<br>（54.1% / 7.9%）</td>
+                            <td>17.5 / 9.9名<br>（63.9% / 12.0%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>22時台（ピーク）</strong></td>
+                            <td>18.7 / 14.7名<br>（64.7% / 21.9%）</td>
+                            <td><strong>19.5</strong> / 14.7名<br>（64.9% / <strong>13.5%</strong>）</td>
+                            <td><strong>19.8</strong> / 14.6名<br>（67.5% / 18.7%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>23時台</strong></td>
+                            <td>16.5 / 14.8名<br>（52.8% / 29.4%）</td>
+                            <td>17.2 / 16.1名<br>（58.3% / 30.3%）</td>
+                            <td>17.7 / 15.8名<br>（63.2% / 29.3%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>0時台</strong></td>
+                            <td>14.0 / 14.0名<br>（45.1% / <strong>33.6%</strong>）</td>
+                            <td><strong>15.3</strong> / 14.6名<br>（<strong>50.0%</strong> / 28.2%）</td>
+                            <td>14.6 / 13.4名<br>（50.1% / 29.6%）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>翌1時台</strong><br><span style="font-size:0.74rem;color:var(--text-sub);">※営業継続店のみ</span></td>
+                            <td>14.3 / 13.0名<br>（44.8% / 22.0%）</td>
+                            <td><strong>15.7</strong> / 14.1名<br>（47.4% / 24.1%）</td>
+                            <td>15.2 / 12.7名<br>（49.2% / 21.3%）</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                月曜の20時に入った2人組の120分を、全店平均でなぞります。入った時点で女性13.7名に男性4.6名、ほぼ3対1です。21時台は17.1名対9.5名。22時台には18.7名対14.7名まで男性が追いつきます。月曜は早い時間ほど男性に有利で、22時を過ぎるとふつうの夜になります。火曜は逆です。21時台は15.1名と立ち上がりが遅く、22時台に19.5名まで伸びて、男性先行（男＞女）率は<strong>13.5%</strong>と平日でいちばん低くなります。
+            </p>
+            <p>
+                月曜は0時台に男女が14.0名ずつで並びます。22時台の18.7名から女性が4.7名減り（火曜も22時台19.5名から0時台15.3名へ−4.2名と減少幅は大差ありませんが）、月曜は男性も14名台のまま動かないため、男性先行率が<strong>33.6%</strong>、約3回に1回に上がります。なお翌1時台の平均（月14.3名・火15.7名）が0時台より高く見えるのは、日〜木に翌1時で閉まる一部店舗（上野・西新宿・錦糸町など）が抜け、深夜営業を続ける都心・繁華街店だけが残って平均されるためです。
+            </p>
+
+            <h2>2. 「月曜に行ったら誰もいなかった」も本当。違うのは店だった</h2>
+            <p>
+                平均は水木と変わらない。なのに「月曜に行ったら誰もいなかった」という話は消えません。どちらも本当です。8〜11月とは別期間の本番直近30日データ（12月8日時点）でも上位帯に並ぶ<strong>主要拠点14店</strong>と、<strong>残りの47店</strong>に割ると理由が分かります。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="店舗区分別（主要拠点14店 vs 残り47店）の月火・水木比較（20〜23時台）">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>店舗区分（20〜23時台）</th>
+                            <th>月火：平均 女 / 男<br>（女10+率 / 余白+10名率）</th>
+                            <th>水木：平均 女 / 男<br>（女10+率 / 余白+10名率）</th>
+                            <th>9ヶ月ロールアップ<br>（月火 vs 水木 10+率）</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>主要拠点 14店</strong><br><span style="font-size:0.78rem;color:var(--text-sub);">JIS（ジス）梅田・新宿・難波・札幌・福岡／オリエンタルラウンジ 渋谷本店・恵比寿・大阪駅前・難波・新宿・名古屋 錦・横浜・福岡／ag（アグ）上野</span></td>
+                            <td><span class="tone-women">31.7名</span> / <span class="tone-men">21.1名</span><br>（<strong>89.5%</strong> / <strong>48.0%</strong>）</td>
+                            <td><span class="tone-women">34.5名</span> / <span class="tone-men">21.6名</span><br>（95.9% / 57.9%）</td>
+                            <td>96.3% vs 95.8%<br>（平均 32.6名 vs 34.2名）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>残り 47店</strong><br><span style="font-size:0.78rem;color:var(--text-sub);">上記以外の国内47店舗</span></td>
+                            <td><span class="tone-women">10.8名</span> / <span class="tone-men">7.5名</span><br>（<strong>45.9%</strong> / <strong>12.6%</strong>）</td>
+                            <td><span class="tone-women">11.5名</span> / <span class="tone-men">7.9名</span><br>（51.2% / 14.1%）</td>
+                            <td>47.3% vs 50.3%<br>（平均 11.1名 vs 11.7名）</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                主要拠点14店は月火でも女性平均<strong>31.7名</strong>、10名以上率<strong>89.5%</strong>（9ヶ月ロールアップでも<strong>96.3%</strong>）。女性が男性より10名以上多い状態（余白+10名）も<strong>48.0%</strong>あります。ターミナルの大きい店は、月曜でも席替えが回ります。
+            </p>
+            <p>
+                残り47店は<strong>45.9%</strong>。2回に1回は女性が10名に届きません。家の近くの店を月曜20時前にのぞいたら女性が2組だけ、1セット話して終わり。その夜の記憶が「月火はガラガラ」になります。間違ってはいません。ただ、それは月曜の話ではなく、その店の話です。しかも残り47店は水木まで待っても<strong>51.2%</strong>（+5.3pt）にとどまるため、店を14拠点へ変えるほうが<strong>+43.6pt</strong>と8倍以上効きます（規模ごとの構造差は<a href="/guide/large-vs-small-lounge">大型店と中小型店の規模別実測</a>も参照）。
+            </p>
+            <p>
+                店舗別に20〜23時台を並べると、週前半の店舗は大きく3つの型に分かれます。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="主要店舗の月火 vs 水木（20〜23時台）実測比較">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>店舗名（3類型）</th>
+                            <th>月火 20〜23時（女 / 男）</th>
+                            <th>月火 女10+率</th>
+                            <th>水木 20〜23時（女 / 男）</th>
+                            <th>水木 女10+率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong><a href="/store/jis-shinjuku">JIS（ジス）新宿</a></strong></td>
+                            <td>51.2名 / 32.1名</td>
+                            <td><strong>93%</strong></td>
+                            <td>58.8名 / 30.2名</td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/jis-umeda">JIS（ジス）梅田</a></strong></td>
+                            <td><strong>48.0名</strong> / 30.4名</td>
+                            <td><strong>93%</strong></td>
+                            <td>41.8名 / 28.1名</td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/ag-shibuya">ag（アグ）渋谷</a></strong></td>
+                            <td>43.6名 / 33.6名</td>
+                            <td><strong>92%</strong></td>
+                            <td>45.4名 / 29.6名</td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-osaka-ekimae">オリエンタルラウンジ 大阪駅前</a></strong></td>
+                            <td>42.4名 / 33.0名</td>
+                            <td><strong>92%</strong></td>
+                            <td>59.4名 / 46.5名</td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-ebisu">オリエンタルラウンジ 恵比寿</a></strong></td>
+                            <td>36.1名 / 29.5名</td>
+                            <td><strong>91%</strong></td>
+                            <td>38.7名 / 29.9名</td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-yokohama">オリエンタルラウンジ 横浜</a></strong> ※</td>
+                            <td><strong>30.3名</strong> / 24.2名</td>
+                            <td>92%</td>
+                            <td>22.3名 / 15.0名</td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-shibuya-honten">オリエンタルラウンジ 渋谷本店</a></strong></td>
+                            <td><strong>27.5名</strong> / 13.3名</td>
+                            <td><strong>92%</strong></td>
+                            <td>24.4名 / 11.0名</td>
+                            <td>96%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-shinjuku">オリエンタルラウンジ 新宿</a></strong></td>
+                            <td>24.2名 / 8.4名</td>
+                            <td>85%</td>
+                            <td>25.8名 / 7.8名</td>
+                            <td>96%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-nagoya-nishiki">オリエンタルラウンジ 名古屋 錦</a></strong></td>
+                            <td>26.1名 / 20.5名</td>
+                            <td>81%</td>
+                            <td>29.1名 / 22.3名</td>
+                            <td>94%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/ag-sendai">ag（アグ）仙台</a></strong></td>
+                            <td>14.8名 / 7.1名</td>
+                            <td>81%</td>
+                            <td>15.0名 / 9.1名</td>
+                            <td>79%</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-machida">オリエンタルラウンジ 町田</a></strong></td>
+                            <td>11.1名 / 7.7名</td>
+                            <td><strong>47%</strong></td>
+                            <td>17.1名 / 9.6名</td>
+                            <td><strong>93%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-kyoto">オリエンタルラウンジ 京都</a></strong></td>
+                            <td>8.5名 / 5.1名</td>
+                            <td><strong>40%</strong></td>
+                            <td>13.5名 / 10.9名</td>
+                            <td><strong>77%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/store/oriental-lounge-nagasaki">オリエンタルラウンジ 長崎</a></strong></td>
+                            <td>5.0名 / 3.2名</td>
+                            <td>0%</td>
+                            <td>5.2名 / 4.0名</td>
+                            <td>3%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p style="font-size:0.82rem;color:var(--text-sub);margin-top:-6px;">
+                ※オリエンタルラウンジ 横浜は月火に6件の0名記録（一時的なデータ更新前のリセット等）が含まれるため10名以上率が92%となっていますが、それを除く時刻は12〜54名で推移しており、期間平均（30.3名）は水木（10〜36名・平均22.3名）を上回っています。
+            </p>
+            <p>
+                店舗表からは3つのタイプが見えます。①<strong>月火でも変わらない店</strong>（<a href="/store/jis-umeda">JIS（ジス）梅田</a>・<a href="/store/oriental-lounge-shibuya-honten">オリエンタルラウンジ 渋谷本店</a>・<a href="/store/oriental-lounge-yokohama">横浜</a>は、この期間の平均だと月火のほうが女性が多く出ました。ちなみに<a href="/store/ag-shibuya">ag（アグ）渋谷</a>も14拠点外ながら月火43.6名・92%と高水準です）。②<strong>水木まで待つ意味がある店</strong>（<a href="/store/oriental-lounge-machida">オリエンタルラウンジ 町田</a>は47%→93%、<a href="/store/oriental-lounge-kyoto">京都</a>は40%→77%）。③<strong>水木まで待っても10名未満が多い店</strong>（<a href="/store/oriental-lounge-nagasaki">長崎</a>は0%→3%）。自分の生活圏の店が①〜③のどれに当てはまるかで、週前半に動く意味が変わります。
+            </p>
+
+            <h2>3. 月曜は前半、火曜は後半。4ブランドの週前半</h2>
+            <p>
+                ここからは数字の外側、男女の行動とブランドの相性です。
+            </p>
+
+            <div class="dialogue-box">
+                <p style="margin:0 0 8px 0;"><strong class="tone-men">月曜19時半、会社を出たところの男性2人組（場面の再構成）</strong><br>「月曜だぞ。誰もいなかったら、男2人で待機料金払って帰るだけだろ」<br>「いや、渋谷本店けっこう入ってる。20時前なら10分550円だし、1時間だけ」<br>「……1時間な。延長したらお前のおごり」</p>
+                <p style="margin:0;"><strong class="tone-women">同じ月曜、20時前に入った女性2人組（場面の再構成）</strong><br>「月曜から終電コースは無理。22時半には出るからね」<br>「わかってる。すぐ座れただけで、今日はもう十分」</p>
+            </div>
+
+            <p>
+                男性にとっての月火は、まず安い。そして週末より男性が少ない。たとえば<a href="/store/oriental-lounge-shibuya-honten">オリエンタルラウンジ 渋谷本店</a>の平日単価は20時まで550円・20〜22時660円/10分（週末より各220円安）、<a href="/store/ag-shibuya">ag（アグ）渋谷</a>なら20時まで440円・20〜22時550円/10分です（全店比較は<a href="/price-comparison">店舗別料金比較ボード</a>）。同じ60分で週末より1,300円ほど、店によっては2,600円ほど軽くなります。人さえいれば月火に行きたい、と考えるのは当然です。
+            </p>
+            <p>
+                女性側の事情はログからは直接見えません。ここからは編集部の仮説です。月曜は翌日以降の勤務が長いので早めに入って早めに出る、火曜は職場の飲み会が終わったあとの2軒目が重なりやすい。そう読むと、月曜の0時台に男性先行（男＞女）率が<strong>33.6%</strong>まで増え、火曜は22時台<strong>19.5名</strong>から翌1時台<strong>15.7名</strong>まで残る動きと噛み合います。
+            </p>
+
+            <div class="dialogue-box">
+                <p style="margin:0 0 8px 0;"><strong class="tone-women">火曜21時45分、職場の飲み会を抜けてきた女性2人組（場面の再構成）</strong><br>「部長の話、長かった……。ねえ、飲んだ気しなくない？」<br>「しない。明日まだ水曜だけど、1時間だけ寄ってく？ 終電には乗るから」</p>
+                <p style="margin:0;"><strong class="tone-men">月曜23時50分、店の前でスマホを見ている男性（場面の再構成）</strong><br>「21時に見たときは女性のほうが多かったのに、いま同数か。……今日はやめとこ。明日、22時前に出直す」</p>
+            </div>
+
+            <p>
+                さらに4ブランドの20〜23時台を比べると、週前半にどの看板から確認すべきかが分かります。
+            </p>
+
+            <div class="table-scroll-frame">
+                <span class="table-scroll-hint">横にスクロールできます →</span>
+                <div class="data-table-wrap" tabindex="0" role="region" aria-label="主要4ブランドの月火 vs 水木（20〜23時台）比較">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ブランド（20〜23時台）</th>
+                            <th>月火：平均 女 / 男<br>（女10+率 / 男＞女率）</th>
+                            <th>水木：平均 女 / 男<br>（女10+率 / 男＞女率）</th>
+                            <th>週前半の特徴</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong><a href="/jis">JIS（ジス）</a></strong></td>
+                            <td><span class="tone-women">24.6名</span> / <span class="tone-men">15.8名</span><br>（<strong>73.2%</strong> / <strong>10.2%</strong>）</td>
+                            <td>26.3名 / 15.5名<br>（78.1% / 8.4%）</td>
+                            <td>月火でも崩れにくい。余白+10名率も<strong>41.2%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/ag">ag（アグ）</a></strong></td>
+                            <td><span class="tone-women">18.6名</span> / <span class="tone-men">13.6名</span><br>（63.5% / 19.2%）</td>
+                            <td>20.2名 / 14.1名<br>（70.8% / 19.0%）</td>
+                            <td>20代前半中心。平日早割との相性が高い</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/oriental-lounge">オリエンタルラウンジ</a></strong></td>
+                            <td><span class="tone-women">13.9名</span> / <span class="tone-men">9.5名</span><br>（50.5% / 16.3%）</td>
+                            <td>15.7名 / 10.2名<br>（59.4% / 15.4%）</td>
+                            <td>都心大型店は8〜9割安定、周辺店は4割前後</td>
+                        </tr>
+                        <tr>
+                            <td><strong><a href="/asobibar">ASOBIBAR（アソビバー）</a></strong></td>
+                            <td>9.5名 / 17.7名<br>（33.3% / 76.2%）</td>
+                            <td>6.0名 / 9.6名<br>（26.4% / 67.3%）</td>
+                            <td>立ち飲み定額制。月火は男性先行76.2%に注意</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            </div>
+
+            <p>
+                いちばん崩れないのは<a href="/jis">JIS（ジス）</a>です。月火でも女性平均<strong>24.6名</strong>、10名以上率<strong>73.2%</strong>、男性先行（男＞女）率は<strong>10.2%</strong>。<a href="/ag">ag（アグ）</a>も<strong>63.5%</strong>あります。<a href="/oriental-lounge">オリエンタルラウンジ</a>の50.5%は、都心の8〜9割と郊外の4割を混ぜた数字で、どの店の実態でもありません。看板ではなく、その店にいま女性が10名いるかを見てください。
+            </p>
+
+            <h2>4. 月曜・火曜に行く前に決めておく5つのこと</h2>
+            <ol>
+                <li><strong>主要拠点14店、またはJIS（ジス）・ag（アグ）から先に確認する</strong>：残り47店は水木まで待っても10名以上率が51.2%にとどまります。移動できる範囲に<a href="/store/jis-shinjuku">JIS（ジス）新宿</a>・<a href="/store/oriental-lounge-shibuya-honten">オリエンタルラウンジ 渋谷本店</a>・<a href="/store/oriental-lounge-ebisu">恵比寿</a>・<a href="/store/jis-umeda">JIS（ジス）梅田</a>・<a href="/store/oriental-lounge-osaka-ekimae">大阪駅前</a>・<a href="/store/oriental-lounge-nagoya-nishiki">名古屋 錦</a>・<a href="/store/oriental-lounge-yokohama">横浜</a>などがあるなら、まずはそちらを優先してください。</li>
+                <li><strong>入店は19:30〜22:00に寄せ、月曜の0時突入を避ける</strong>：月火とも18時台の女性10名以上率は3.7〜8.8%です（早割の境界は<a href="/guide/early-bird-timing">早割18時入店の実測データ</a>）。月曜なら19:30〜21:30、遅めの合流なら22時台に19.5名まで伸びる火曜21:30〜23:00が噛み合います。</li>
+                <li><strong>「女性10名以上」かつ「女性−男性＝＋5〜10名以上」を見てから入る</strong>：月火の損は「誰もいない店で単独待機料金（10分220〜330円）を払う」か「0時台の男性先行帯に入る」のどちらかです。入店前に引き算で余白を確認してください（<a href="/guide/even-ratio-wait-trap">総人数表示と待ち時間の関係</a>）。</li>
+                <li><strong>男性1名（ソロ）は「1名OK＋月火に強い店」を選ぶ</strong>：<a href="/store/oriental-lounge-shibuya-honten">オリエンタルラウンジ 渋谷本店</a>・<a href="/store/oriental-lounge-ebisu">恵比寿</a>・<a href="/store/oriental-lounge-shinjuku">新宿</a>・<a href="/store/ag-shibuya">ag（アグ）渋谷</a>・<a href="/store/jis-shinjuku">JIS（ジス）新宿</a>などは原則2名以上必須（または推奨）です。月火の1名入店は<a href="/store/jis-umeda">JIS（ジス）梅田</a>・<a href="/store/jis-nishishinjuku">JIS（ジス）西新宿</a>・<a href="/store/oriental-lounge-yokohama">オリエンタルラウンジ 横浜</a>・<a href="/store/ag-sendai">ag（アグ）仙台</a>などのソロ対応店を優先してください（一覧は<a href="/guide/solo-vs-pair">1人（ソロ）入店可否一覧</a>）。なお<a href="/asobibar">ASOBIBAR（アソビバー）</a>は待機課金のない定額制ですが、月火は男性先行率76.2%と男性比率が高いため、自動相席ではなくセルフ声かけの立ち飲み2軒目として使い分けるのが現実的です。</li>
+                <li><strong>女性2人組は「月火の20〜22時×主要拠点」で待ち時間を抑える</strong>：月火の20〜22時台は、主要拠点14店でも女性平均が金曜（33.6名）や土曜（43.0名）より少なく、席に着くまでが早い時間帯です（いま待ちにくい店舗は<a href="/for-women">女性向けボード</a>で確認できます）。</li>
+            </ol>
+
+            <div class="dialogue-box">
+                <p style="margin:0 0 8px 0;"><strong class="tone-men">月火のルールを決めた男性（場面の再構成）</strong><br>「月火は、家の近くの店には賭けない。乗換駅で大きい店の人数だけ見て、女性が15人いたら1時間。いなかったら帰って寝る。それだけ」</p>
+                <p style="margin:0;"><strong class="tone-women">火曜21時すぎに来るようになった女性2人組（場面の再構成）</strong><br>「金曜は楽しいけど、帰ると声がかれてるんだよね」<br>「火曜はすぐ座れるし、ちゃんと会話になる。こっちのほうが飲んだ気がする」</p>
+            </div>
+
+            <h2>5. よくある質問（月曜・火曜の相席ラウンジ）</h2>
+            <div class="faq-card">
+                <p class="faq-q">Q. 月曜・火曜の相席ラウンジは、やはり人が少なくて避けたほうがいいですか？</p>
+                <p class="faq-a">A. 全国平均で見ると、祝日・祝前日を除いた18〜翌1時台の女性平均は月曜13.6名・火曜14.0名で、水曜14.7名・木曜14.3名と約1名しか変わりません。ただし店舗によって差が大きく、主要拠点14店は月火20〜23時台でも女性10名以上率89.5%（平均31.7名）を保つ一方、残り47店は45.9%（平均10.8名）で、水木まで待っても51.2%（+5.3pt）にとどまります。大型拠点を選べるエリアなら週前半でも相席が成立します。</p>
+            </div>
+            <div class="faq-card">
+                <p class="faq-q">Q. 月曜日と火曜日では、どちらのほうが遅い時間まで人が残りますか？</p>
+                <p class="faq-a">A. 20〜21時台は月曜（21時台17.1名）が火曜（15.1名）をやや上回りますが、22時台になると火曜が19.5名（木曜19.5名と同水準）へ追い上げます。0時台は、月曜が男性先行（男＞女）率33.6%まで反転しやすいのに対し、火曜は0時台15.3名・翌1時台15.7名と水木並みの平均を保ちます（翌1時台は一部店舗の閉店後、営業中店舗のみの平均）。</p>
+            </div>
+            <div class="faq-card">
+                <p class="faq-q">Q. 月曜・火曜に1人（ソロ）でも入りやすいブランドはどこですか？</p>
+                <p class="faq-a">A. 月火の20〜23時台は、<a href="/jis">JIS（ジス）</a>が平均女性24.6名・女性10名以上率73.2%・男性先行（男＞女）率10.2%と週前半でも席替え余白が厚く、新宿店以外は1名入店（シングルチャージ+1,100円等）にも対応しています。都心の<a href="/oriental-lounge">オリエンタルラウンジ</a>旗艦店（渋谷本店・恵比寿・新宿・大阪駅前）は2名以上必須が多いため、1名なら<a href="/store/jis-umeda">JIS（ジス）梅田</a>・<a href="/store/jis-nishishinjuku">JIS（ジス）西新宿</a>・<a href="/store/oriental-lounge-yokohama">オリエンタルラウンジ 横浜</a>・<a href="/store/ag-sendai">ag（アグ）仙台</a>などのソロ対応店をリアルタイム人数で確認して選ぶのが安全です。</p>
+            </div>
+
+            {% if not is_staff and not session.get('is_staff') and not is_scheduled_preview %}
+            <aside class="editorial-bridge-box" aria-label="平日の仕事帰り準備と店舗チェック">
+                <span class="editorial-bridge-kicker">WEEKDAY PREP CHECK</span>
+                <p class="editorial-bridge-title">平日料金で無駄なく楽しむために、入店前の3分ケアと空き状況を先に確認</p>
+                <p class="editorial-bridge-desc">週明けの仕事終わりにそのまま向かう日の清潔感ポイントや、今夜女性待ちゼロで入れる店舗ボードをまとめました。</p>
+                <div class="editorial-bridge-actions">
+                    <a href="/grooming" data-cushion="1" class="editorial-bridge-btn editorial-bridge-btn--men"><span>男性向け｜仕事帰りの身だしなみ基準</span><span>›</span></a>
+                    <a href="/for-women" data-cushion="1" class="editorial-bridge-btn editorial-bridge-btn--women"><span>女性向け｜いま待ちにくい店舗ボード</span><span>›</span></a>
+                </div>
+            </aside>
+            {% endif %}
+
+            <div class="cta-box">
+                <div style="font-size:1.05rem;font-weight:800;color:var(--text-main);">いま「女性10名以上」で回っている店舗をリアルタイムで確認する</div>
+                <p style="font-size:0.86rem;color:var(--text-sub);margin:8px 0 0 0;">
+                    月曜・火曜の夜でも人数の厚い主要拠点や、現在1名で入れる最寄り店の男女比を1分更新データでチェックできます。
+                </p>
+                <a href="/" class="cta-btn">リアルタイム人数ランキングを見る&nbsp;→</a>
+                <div style="margin-top:14px;font-size:0.8rem;">
+                    <a href="/stats" style="margin-right:12px;">曜日×時間帯の統計データ</a>
+                    <a href="/price-comparison" style="margin-right:12px;">平日料金・ソロ入店比較</a>
+                    <a href="/guide/large-vs-small-lounge">大型店と中小型店の規模別データ</a>
+                </div>
+            </div>
+        </article>
+        </main>
+
+        {% include '_portal_footer.html' %}
+    </div>
+</body>
+
+</html>
