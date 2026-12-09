@@ -82,7 +82,7 @@
     <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <link rel="stylesheet" href="/static/style.css?v=20261119_1">
     <link rel="stylesheet" href="/static/store_detail.css?v=3">
-    <link rel="stylesheet" href="/static/calm.css?v=65">
+    <link rel="stylesheet" href="/static/calm.css?v=66">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -394,10 +394,86 @@
             {% if store_insight and store_insight.summary_citation %}
             <p id="hero-rollup-citation" style="margin: 6px 0 0; font-size: 0.78rem; color: var(--text-sub); line-height: 1.55;">{{ store_insight.summary_citation }}。</p>
             {% endif %}
-            {% if 'ソウル' not in store.name %}
+            {% if 'ソウル' not in store.name and store_offhours_brief %}
+            <div id="store-offhours-recap" class="store-offhours-recap"{% if store.total > 0 %} style="display:none;"{% endif %} aria-label="昨夜のピーク答え合わせと今夜の見込み">
+                {% if store_offhours_brief.yesterday %}
+                {% set sy = store_offhours_brief.yesterday %}
+                <div class="sor-item">
+                    <span class="sor-kicker">昨夜の答え合わせ</span>
+                    <span class="sor-val">{{ sy.peak_hour_label }}ピーク：女性<strong>{{ sy.max_women }}</strong>名・男性<strong>{{ sy.men_at_peak }}</strong>名（女性比{{ sy.wpct_at_peak }}%）</span>
+                </div>
+                {% endif %}
+                {% if store_offhours_brief.tonight_wd %}
+                {% set sw = store_offhours_brief.tonight_wd %}
+                <div class="sor-item">
+                    <span class="sor-kicker">今夜（{{ store_offhours_brief.today_wd_ja }}曜）の見込み</span>
+                    <span class="sor-val">21〜22時実測平均：女性<strong>{{ sw.avg_women }}</strong>名・男性<strong>{{ sw.avg_men }}</strong>名（直近{{ sw.n_days }}回平均）</span>
+                </div>
+                {% endif %}
+                {% if store_offhours_brief.city_arena_today %}
+                <div class="sor-item">
+                    <span class="sor-kicker">本日の周辺公演</span>
+                    <span class="sor-val">{% for ev in store_offhours_brief.city_arena_today %}{{ ev.venue_name }}（{{ ev.est_end_hour }}時頃終演予定）{% if not loop.last %}・{% endif %}{% endfor %}</span>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if 'ソウル' not in store.name and hero_nearby_stores %}
+            <div id="hero-nearby-live-strip" class="hero-nearby-live-strip" aria-label="周辺店舗の現在人数比較">
+                <div class="hero-nearby-head">
+                    <span class="hero-nearby-kicker">{{ '徒歩圏の他店の今' if hero_nearby_is_walkable else '同エリアの他店の今' }}</span>
+                    {% if hero_nearby_gap_pt is not none and hero_nearby_gap_pt >= 10 %}
+                    <span id="hero-nearby-gap-badge" class="hero-nearby-gap-txt">男女比 最大{{ hero_nearby_gap_pt }}pt差</span>
+                    {% else %}
+                    <span id="hero-nearby-gap-badge" class="hero-nearby-gap-txt" style="display:none;"></span>
+                    {% endif %}
+                    {% if area_info %}
+                    <a href="/area/{{ area_info.slug }}" class="hero-nearby-area-link">{{ area_info.short_name }}全店 ›</a>
+                    {% endif %}
+                </div>
+                <div class="hero-nearby-links">
+                    {% for ns in hero_nearby_stores %}
+                    {% set ns_tot = (ns.women or 0) + (ns.men or 0) %}
+                    <a href="/store/{{ ns.slug }}" class="hero-nearby-item" data-hero-nearby-pill="{{ ns.seo_name }}" data-compact-name="{{ ns.compact_name or ns.seo_name }}" data-hours-spec='{{ ns.hours_spec | tojson }}'>
+                        <span class="hni-name">{{ ns.compact_name or ns.seo_name }}{% if ns.walk_min and ns.walk_min <= 18 %}<span class="hni-walk">（徒歩約{{ ns.walk_min }}分）</span>{% endif %}</span>
+                        <span class="hni-counts" data-hni-counts>
+                            {% if ns_tot > 0 %}
+                            <span class="hni-w">女{{ ns.women }}</span><span class="hni-sep">:</span><span class="hni-m">男{{ ns.men }}</span>
+                            {% elif ns.is_open_now %}
+                            <span class="hni-closed">0 : 0</span>
+                            {% else %}
+                            <span class="hni-closed">時間外</span>
+                            {% endif %}
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                <p class="hero-walk-bridge" style="margin: 6px 0 0;">
+                    <a href="/concierge{% if area_slug %}?area={{ area_slug }}{% endif %}" data-cushion="1">いまの店が合わないとき、徒歩圏の現在人数を見る ›</a>
+                </p>
+            </div>
+            {% elif 'ソウル' not in store.name %}
             <p class="hero-walk-bridge">
                 <a href="/concierge{% if area_slug %}?area={{ area_slug }}{% endif %}" data-cushion="1">いまの店が合わないとき、徒歩圏の現在人数を見る ›</a>
             </p>
+            {% endif %}
+
+            {% if 'ソウル' not in store.name %}
+            <div id="hero-quick-utility-row" class="hero-quick-utility-row" aria-label="相方へのLINE相談と入店好機通知">
+                <button type="button" id="hero-line-consult-btn" class="hero-util-btn is-line-consult" data-detail-action="line-consult" title="今の人数と近隣店比較を相方のLINEに送る">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    <span>相方にLINEで送る</span>
+                </button>
+                <button type="button" id="hero-quick-watch-btn" class="hero-util-btn is-watch-shortcut" data-detail-action="hero-watch" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span id="hero-quick-watch-label">女性優位で通知</span>
+                </button>
+                <button type="button" id="hero-copy-consult-btn" class="hero-util-btn is-copy-consult" data-detail-action="copy-consult" aria-label="人数比較テキストとURLをコピー" title="人数比較テキストをコピー">
+                    <span>コピー</span>
+                </button>
+            </div>
+            <div id="hero-quick-watch-feedback" class="hero-quick-watch-feedback" role="status" aria-live="polite"></div>
             {% endif %}
 
             {% set _hero_spec = (nearby_comparison.stores | selectattr('is_current_store') | list | first) if (nearby_comparison and nearby_comparison.stores) else none %}
@@ -1998,6 +2074,10 @@
                         const tot = w + m;
                         const wpct = tot > 0 ? Math.round((w / tot) * 100) : 0;
                         const heroHours = evalHoursSpec(heroCard.dataset.hoursSpec, sname, tot);
+                        const offhoursRecapEl = document.getElementById('store-offhours-recap');
+                        if (offhoursRecapEl) {
+                            offhoursRecapEl.style.display = tot > 0 ? 'none' : '';
+                        }
 
                         const badgeEl = document.getElementById('hero-status-badge');
                         if (badgeEl) {
@@ -2324,6 +2404,46 @@
                             if (mEl) { mEl.className = ''; mEl.style.cssText = 'color: var(--text-sub); font-size:0.76rem; font-weight:500;'; mEl.textContent = ''; }
                         }
                     });
+
+                    const heroCurName = heroCard ? (heroCard.dataset.heroStore || '') : '';
+                    const heroCurLive = heroCurName ? (liveMap[heroCurName] || {}) : {};
+                    const heroCurW = parseInt(heroCurLive.women || 0, 10) || 0;
+                    const heroCurM = parseInt(heroCurLive.men || 0, 10) || 0;
+                    const heroCurTot = heroCurW + heroCurM;
+                    const heroCurWpct = heroCurTot > 0 ? Math.round((heroCurW / heroCurTot) * 100) : 0;
+                    let maxHeroGapPt = null;
+                    document.querySelectorAll('[data-hero-nearby-pill]').forEach(pill => {
+                        const sname = pill.dataset.heroNearbyPill || '';
+                        const live = liveMap[sname] || {};
+                        const w = parseInt(live.women || 0, 10) || 0;
+                        const m = parseInt(live.men || 0, 10) || 0;
+                        const tot = w + m;
+                        const wpct = tot > 0 ? Math.round((w / tot) * 100) : 0;
+                        const cHours = evalHoursSpec(pill.dataset.hoursSpec, sname, tot);
+                        const cntEl = pill.querySelector('[data-hni-counts]');
+                        if (cntEl) {
+                            if (tot > 0) {
+                                cntEl.innerHTML = '<span class="hni-w">女' + w + '</span><span class="hni-sep">:</span><span class="hni-m">男' + m + '</span>';
+                            } else if (cHours.isOpenNow) {
+                                cntEl.innerHTML = '<span class="hni-closed">0 : 0</span>';
+                            } else {
+                                cntEl.innerHTML = '<span class="hni-closed">時間外</span>';
+                            }
+                        }
+                        if (heroCurTot > 0 && tot > 0) {
+                            const g = Math.abs(heroCurWpct - wpct);
+                            if (maxHeroGapPt === null || g > maxHeroGapPt) maxHeroGapPt = g;
+                        }
+                    });
+                    const gapBadgeEl = document.getElementById('hero-nearby-gap-badge');
+                    if (gapBadgeEl) {
+                        if (maxHeroGapPt !== null && maxHeroGapPt >= 10) {
+                            gapBadgeEl.style.display = '';
+                            gapBadgeEl.textContent = '男女比 最大' + maxHeroGapPt + 'pt差';
+                        } else {
+                            gapBadgeEl.style.display = 'none';
+                        }
+                    }
 
                     {% if not is_staff and not session.get('is_staff') %}
                     const smartCard = document.getElementById('store-smart-cta-card');
@@ -2764,6 +2884,12 @@
                         window.switchNearbySlot(actionBtn.getAttribute('data-nearby-slot-btn') || 'auto');
                     } else if (act === 'second-tab' && window.switchDetailSecondTab) {
                         window.switchDetailSecondTab(actionBtn.getAttribute('data-tab') || 'all');
+                    } else if (act === 'line-consult' && window.shareStoreDetailToLine) {
+                        window.shareStoreDetailToLine();
+                    } else if (act === 'copy-consult' && window.copyStoreDetailConsult) {
+                        window.copyStoreDetailConsult(actionBtn);
+                    } else if (act === 'hero-watch' && window.quickArmHeroWatch) {
+                        window.quickArmHeroWatch();
                     }
                 });
             }
@@ -2913,23 +3039,147 @@
                     const pressed = Boolean(cond && btn.getAttribute('data-watch-cond') === cond);
                     btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
                 });
+                const heroBtn = document.getElementById('hero-quick-watch-btn');
+                const heroLbl = document.getElementById('hero-quick-watch-label');
+                if (heroBtn) {
+                    const isArmed = Boolean(cond);
+                    heroBtn.setAttribute('aria-pressed', isArmed ? 'true' : 'false');
+                    heroBtn.classList.toggle('is-active', isArmed);
+                    if (heroLbl) {
+                        heroLbl.textContent = isArmed ? '通知待機中（解除）' : '女性優位で通知';
+                    }
+                }
             }
 
             function refreshWatchStatusBanner(w, m, wpct) {
                 const stEl = document.getElementById('detail-watch-status');
-                if (!stEl) return;
+                const heroFb = document.getElementById('hero-quick-watch-feedback');
                 if (!activeWatchCond) {
-                    stEl.style.display = 'none';
-                    stEl.textContent = '';
+                    if (stEl) {
+                        stEl.style.display = 'none';
+                        stEl.textContent = '';
+                    }
+                    if (heroFb) {
+                        heroFb.textContent = '';
+                    }
                     return;
                 }
-                stEl.style.display = 'block';
-                if (evaluateWatchCondition(activeWatchCond, w, m, wpct)) {
-                    stEl.textContent = '✓ 条件到達：現在 女性' + w + '名 : 男性' + m + '名（女性比' + wpct + '%）で入店好機です';
-                } else {
-                    stEl.textContent = '監視中：' + condLabel(activeWatchCond) + ' になり次第この欄でお知らせします';
+                const hit = evaluateWatchCondition(activeWatchCond, w, m, wpct);
+                const msg = hit
+                    ? ('条件到達：現在 女性' + w + '名 : 男性' + m + '名（女性比' + wpct + '%）で入店好機です')
+                    : ('監視中：' + condLabel(activeWatchCond) + ' に達し次第お知らせします');
+                if (stEl) {
+                    stEl.style.display = 'block';
+                    stEl.textContent = msg;
+                }
+                if (heroFb) {
+                    heroFb.innerHTML = '';
+                    const span = document.createElement('span');
+                    span.textContent = msg;
+                    heroFb.appendChild(span);
+                    if (!bgPushSubscribed) {
+                        if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
+                            const pushLnk = document.createElement('button');
+                            pushLnk.type = 'button';
+                            pushLnk.className = 'hero-watch-push-inline-btn';
+                            pushLnk.setAttribute('data-detail-action', 'bg-push');
+                            pushLnk.textContent = '画面を閉じても通知を受け取る';
+                            heroFb.appendChild(pushLnk);
+                        } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+                            const iosNote = document.createElement('span');
+                            iosNote.className = 'hero-watch-ios-hint';
+                            iosNote.textContent = '（iPhoneは共有メニュー →「ホーム画面に追加」で無料プッシュ通知も対応）';
+                            heroFb.appendChild(iosNote);
+                        }
+                    }
                 }
             }
+
+            function buildStoreConsultMessage() {
+                const storeTitle = {{ (store.seo_name or store.name) | tojson }};
+                const shareUrl = 'https://aiseki-navi.com/store/' + encodeURIComponent(storeSlug) + '?s=line_share';
+                const updEl = document.getElementById('store-live-updated');
+                const rawTs = updEl ? (updEl.textContent || '').trim() : '';
+                const hm = rawTs.indexOf(' ') !== -1 ? rawTs.split(' ')[1].slice(0, 5) : (rawTs && rawTs !== '--:--' ? rawTs.slice(0, 5) : '現在');
+                const wTxtEl = document.getElementById('hero-women-num');
+                const mTxtEl = document.getElementById('hero-men-num');
+                const parseLeadInt = (el) => {
+                    if (!el) return null;
+                    const m = (el.textContent || '').trim().match(/^(\d+)/);
+                    return m ? parseInt(m[1], 10) : null;
+                };
+                const curW = parseLeadInt(wTxtEl);
+                const curM = parseLeadInt(mTxtEl);
+                let rivalBit = '';
+                const firstRival = document.querySelector('[data-hero-nearby-pill]');
+                if (firstRival) {
+                    const rName = firstRival.getAttribute('data-compact-name') || firstRival.getAttribute('data-hero-nearby-pill') || '';
+                    const rCnt = (firstRival.querySelector('[data-hni-counts]')?.textContent || '').replace(/\s+/g, '');
+                    if (rName && rCnt && rCnt.indexOf('女') !== -1) {
+                        rivalBit = '｜近くの' + rName + 'は ' + rCnt;
+                    }
+                }
+                let leadText = '';
+                if (curW !== null && curM !== null && (curW + curM) > 0) {
+                    leadText = 'いま ' + storeTitle + ' 女性' + curW + '名・男性' + curM + '名（' + hm + '実測）' + rivalBit + '。どっち行く？';
+                } else {
+                    leadText = '今夜どこ入る？ ' + storeTitle + 'と周辺店舗のリアルタイム男女人数・混雑見込み';
+                }
+                return { text: leadText, url: shareUrl };
+            }
+
+            const isStaffSessionDetail = {{ ('true' if (is_staff or session.get('is_staff')) else 'false') }};
+            function trackDetailShare(kind) {
+                if (isStaffProbeUrl || isStaffSessionDetail) return;
+                try {
+                    fetch('/api/track', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ event: 'share', label: kind }),
+                        keepalive: true
+                    }).catch(() => {});
+                } catch (e) {}
+            }
+
+            window.shareStoreDetailToLine = function() {
+                const msg = buildStoreConsultMessage();
+                trackDetailShare('line_consult');
+                const lineUrl = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(msg.url) + '&text=' + encodeURIComponent(msg.text);
+                window.open(lineUrl, '_blank', 'noopener,noreferrer');
+            };
+
+            let _lastConsultAnnounce = '';
+            window.copyStoreDetailConsult = async function(btn) {
+                const msg = buildStoreConsultMessage();
+                const full = msg.text + '\n' + msg.url;
+                trackDetailShare('copy_consult');
+                const fb = document.getElementById('hero-quick-watch-feedback');
+                let ok = false;
+                try {
+                    await navigator.clipboard.writeText(full);
+                    ok = true;
+                } catch (e) {
+                    ok = false;
+                }
+                if (fb) {
+                    let announce = ok ? 'LINE送信用テキストとURLをコピーしました' : ('URL: ' + msg.url);
+                    if (announce === _lastConsultAnnounce) announce += '\u00A0';
+                    _lastConsultAnnounce = announce;
+                    fb.textContent = announce;
+                }
+                if (btn && ok) {
+                    const sp = btn.querySelector('span');
+                    if (sp) {
+                        sp.textContent = 'コピー済';
+                        setTimeout(() => { sp.textContent = 'コピー'; }, 2000);
+                    }
+                }
+            };
+
+            window.quickArmHeroWatch = function() {
+                const targetCond = activeWatchCond ? activeWatchCond : 'zero_wait';
+                return window.armStoreWatchIntent(targetCond);
+            };
 
             const bgPushStoreSlug = {{ store.slug | tojson }};
             const bgPushStorageKey = 'olg_bg_push_v1:' + bgPushStoreSlug;
@@ -3002,7 +3252,7 @@
 
             async function syncBackgroundPushSubscription(condToUse) {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-                const reg = await navigator.serviceWorker.register('/sw.js?v=135', { updateViaCache: 'none' });
+                const reg = await navigator.serviceWorker.register('/sw.js?v=136', { updateViaCache: 'none' });
                 await navigator.serviceWorker.ready;
                 let sub = await reg.pushManager.getSubscription();
                 if (!sub) {

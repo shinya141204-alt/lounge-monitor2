@@ -7365,3 +7365,293 @@ def get_forecast_accuracy_report(
     _forecast_acc_report_cache[cache_key] = (time.monotonic(), result)
     return _slice_report(result)
 
+
+_daytime_briefing_cache = {}
+_daytime_briefing_lock = threading.Lock()
+_DAYTIME_BRIEFING_TTL = 900.0
+
+_AREA_TO_ARENA_CITY = {
+    "shinjuku": "tokyo",
+    "shibuya": "tokyo",
+    "ebisu": "tokyo",
+    "ueno": "tokyo",
+    "kinshicho": "tokyo",
+    "machida": "tokyo",
+    "tokyo": "tokyo",
+    "kanto": "tokyo",
+    "yokohama": "yokohama",
+    "umeda": "osaka",
+    "namba": "osaka",
+    "osaka": "osaka",
+    "kyoto": "osaka",
+    "kobe": "osaka",
+    "nagoya": "nagoya",
+    "fukuoka": "fukuoka",
+    "sapporo": "sapporo",
+    "hokkaido-tohoku": "sapporo",
+}
+
+_ARENA_CITY_JA = {
+    "osaka": "大阪",
+    "tokyo": "東京",
+    "yokohama": "横浜",
+    "nagoya": "名古屋",
+    "fukuoka": "福岡",
+    "sapporo": "札幌",
+}
+
+
+def _detect_briefing_hub_ja(sname: str, seo_n: str, area_slug: str) -> str:
+    txt = f"{sname} {seo_n}"
+    if area_slug == "umeda" or any(k in txt for k in ("梅田", "大阪駅前", "茶屋町", "天満")):
+        return "梅田"
+    if area_slug in ("shibuya", "ebisu") or any(k in txt for k in ("渋谷", "恵比寿")):
+        return "渋谷"
+    if area_slug == "shinjuku" or "新宿" in txt:
+        return "新宿"
+    if area_slug == "namba" or any(k in txt for k in ("難波", "心斎橋")):
+        return "難波"
+    if area_slug == "nagoya" or any(k in txt for k in ("名古屋", "栄", "錦", "住吉")):
+        return "名古屋"
+    if area_slug == "fukuoka" or any(k in txt for k in ("福岡", "天神", "小倉")):
+        return "福岡"
+    return ""
+
+
+def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocking: bool = False) -> dict:
+    """
+    Build OOM-safe, zero-hallucination daytime / pre-open briefing from 1h `store_hourly_rollups` + `arena_schedule_events`:
+      - `yesterday_top` & `yesterday_hubs`: Last night's actual peak store & major hub winners (`max_women >= 6`)
+      - `per_store_yesterday`: `{canonical_store_name: {peak_hour, max_women, men_at_peak, wpct_at_peak}}`
+      - `tonight_wd_top3` & `per_store_tonight_wd`: Same-weekday 21-22h measured averages over past 4 weeks (`n_days >= 2`)
+      - `today_arena_events` & `tomorrow_arena_events`: Verified upcoming dome/arena concerts with `est_end_hour`
+    Cached for 15 minutes per `(db_key, biz_date_str)`; never caches transient DB errors.
+    """
+    if now_jst is None:
+        now_jst = datetime.datetime.now(_JST_TZ).replace(tzinfo=None)
+    elif now_jst.tzinfo is not None:
+        now_jst = now_jst.astimezone(_JST_TZ).replace(tzinfo=None)
+
+    weekdays_ja = ["月", "火", "水", "木", "金", "土", "日"]
+    biz_date = (now_jst.date() - datetime.timedelta(days=1)) if now_jst.hour < 5 else now_jst.date()
+    today_str = biz_date.strftime("%Y-%m-%d")
+    tomorrow_str = (biz_date + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    yesterday_date = biz_date - datetime.timedelta(days=1)
+    yesterday_str = yesterday_date.strftime("%Y-%m-%d")
+    today_wd_ja = weekdays_ja[biz_date.weekday()]
+    yesterday_wd_ja = weekdays_ja[yesterday_date.weekday()]
+
+    db_k = _active_db_key()
+    cache_key = (db_k, today_str)
+    now_mono = time.monotonic()
+    cached = _daytime_briefing_cache.get(cache_key)
+    if cached is not None and (now_mono - cached[0] < _DAYTIME_BRIEFING_TTL):
+        return cached[1]
+
+    def _collect_arena_pair() -> tuple:
+        t_evs = []
+        tm_evs = []
+        try:
+            raw_evs = get_upcoming_arena_events(days_ahead=2, from_date=today_str, limit=16) or []
+            seen_t = set()
+            seen_tm = set()
+            for ev in raw_evs:
+                ed = str(ev.get("event_date") or "")[:10]
+                vname = str(ev.get("venue_name") or "").strip()
+                if not vname:
+                    continue
+                item = {
+                    "event_date": ed,
+                    "venue_name": vname,
+                    "city_key": str(ev.get("city_key") or ""),
+                    "city_ja": _ARENA_CITY_JA.get(str(ev.get("city_key") or ""), ""),
+                    "event_title": str(ev.get("event_title") or "").strip(),
+                    "est_end_hour": int(ev.get("est_end_hour") or 21),
+                    "source_url": str(ev.get("source_url") or ""),
+                }
+                dedup_k = (vname, item["est_end_hour"])
+                if ed == today_str and dedup_k not in seen_t:
+                    seen_t.add(dedup_k)
+                    t_evs.append(item)
+                elif ed == tomorrow_str and dedup_k not in seen_tm:
+                    seen_tm.add(dedup_k)
+                    tm_evs.append(item)
+        except Exception:
+            pass
+        return t_evs[:4], tm_evs[:4]
+
+    if not allow_blocking and _sync_in_progress:
+        t_evs, tm_evs = _collect_arena_pair()
+        return {
+            "today_str": today_str,
+            "yesterday_str": yesterday_str,
+            "today_wd_ja": today_wd_ja,
+            "yesterday_wd_ja": yesterday_wd_ja,
+            "has_yesterday_data": False,
+            "yesterday_top": None,
+            "yesterday_hubs": [],
+            "per_store_yesterday": {},
+            "tonight_wd_top3": [],
+            "per_store_tonight_wd": {},
+            "today_arena_events": t_evs,
+            "tomorrow_arena_events": tm_evs,
+            "area_to_city_map": dict(_AREA_TO_ARENA_CITY),
+        }
+
+    with _daytime_briefing_lock:
+        cached2 = _daytime_briefing_cache.get(cache_key)
+        if cached2 is not None and (time.monotonic() - cached2[0] < _DAYTIME_BRIEFING_TTL):
+            return cached2[1]
+
+        t_evs, tm_evs = _collect_arena_pair()
+        per_store_yesterday = {}
+        yesterday_top = None
+        yesterday_hubs = []
+        per_store_tonight_wd = {}
+        tonight_wd_top3 = []
+        db_ok = True
+
+        try:
+            import store_master
+            try:
+                import ops_governance as _ops_gov
+            except Exception:
+                _ops_gov = None
+            master = store_master.load() or {}
+
+            def _is_skipped_store(sn: str) -> bool:
+                if not sn or any(k in sn for k in ("ソウル", "カンナム", "ホンデ")):
+                    return True
+                minfo = master.get(sn) or {}
+                if minfo.get("region") == "Korea":
+                    return True
+                if _ops_gov is not None and _ops_gov.is_store_hidden(sn):
+                    return True
+                return False
+
+            if _db_available() and _ensure_moat_rollup_schema():
+                y_rows = _fetch_all_rows(
+                    """
+                    SELECT store_name, hour_jst, max_women, max_men, avg_women, avg_men
+                    FROM store_hourly_rollups
+                    WHERE business_date = ? AND sample_count >= 1 AND max_women > 0
+                    """,
+                    (yesterday_str,),
+                )
+                for r in y_rows:
+                    sn = str(r[0] or "")
+                    if _is_skipped_store(sn):
+                        continue
+                    hr = int(r[1] or 0)
+                    mw = int(r[2] or 0)
+                    mm = int(r[3] or 0)
+                    aw = float(r[4] or 0.0)
+                    prev = per_store_yesterday.get(sn)
+                    score = (mw, round(aw, 2), -abs(22 - (hr if hr >= 12 else hr + 24)))
+                    if prev is None or score > prev["_score"]:
+                        tot_p = mw + mm
+                        seo_n = store_master.seo_name(sn)
+                        minfo = master.get(sn) or {}
+                        aslug = str(minfo.get("area_slug") or "")
+                        per_store_yesterday[sn] = {
+                            "store_name": sn,
+                            "seo_name": seo_n,
+                            "slug": store_master.slug_of(sn),
+                            "hub_ja": _detect_briefing_hub_ja(sn, seo_n, aslug),
+                            "peak_hour": hr,
+                            "peak_hour_label": f"翌{hr}時台" if hr < 6 else f"{hr}時台",
+                            "max_women": mw,
+                            "men_at_peak": mm,
+                            "wpct_at_peak": int(round((mw / tot_p) * 100)) if tot_p > 0 else 0,
+                            "_score": score,
+                        }
+
+                ranked_y = sorted(
+                    per_store_yesterday.values(),
+                    key=lambda x: (x["max_women"], x["wpct_at_peak"]),
+                    reverse=True,
+                )
+                for item in per_store_yesterday.values():
+                    item.pop("_score", None)
+
+                if ranked_y and ranked_y[0]["max_women"] >= 6:
+                    yesterday_top = dict(ranked_y[0])
+                    hub_order = ("梅田", "渋谷", "新宿", "難波", "名古屋", "福岡")
+                    hub_best = {}
+                    for it in ranked_y:
+                        hj = it.get("hub_ja") or ""
+                        if hj in hub_order and hj not in hub_best and it["max_women"] >= 6:
+                            hub_best[hj] = dict(it)
+                    for hj in hub_order:
+                        if hj in hub_best:
+                            yesterday_hubs.append(hub_best[hj])
+                        if len(yesterday_hubs) >= 4:
+                            break
+
+                same_wd_dates = [
+                    (biz_date - datetime.timedelta(days=7 * k)).strftime("%Y-%m-%d")
+                    for k in (1, 2, 3, 4)
+                ]
+                wd_rows = _fetch_all_rows(
+                    """
+                    SELECT store_name, COUNT(DISTINCT business_date) AS n_days,
+                           AVG(avg_women) AS w_avg, AVG(avg_men) AS m_avg
+                    FROM store_hourly_rollups
+                    WHERE business_date IN (?, ?, ?, ?) AND hour_jst IN (21, 22) AND sample_count >= 2
+                    GROUP BY store_name
+                    """,
+                    tuple(same_wd_dates),
+                )
+                wd_cands = []
+                for r in wd_rows:
+                    sn = str(r[0] or "")
+                    if _is_skipped_store(sn):
+                        continue
+                    nd = int(r[1] or 0)
+                    wa = float(r[2] or 0.0)
+                    ma = float(r[3] or 0.0)
+                    if nd < 2 or (wa + ma) < 2.0:
+                        continue
+                    rw = int(round(wa))
+                    rm = int(round(ma))
+                    rtot = rw + rm
+                    entry = {
+                        "store_name": sn,
+                        "seo_name": store_master.seo_name(sn),
+                        "slug": store_master.slug_of(sn),
+                        "n_days": nd,
+                        "avg_women": rw,
+                        "avg_men": rm,
+                        "avg_wpct": int(round((rw / rtot) * 100)) if rtot > 0 else 0,
+                    }
+                    per_store_tonight_wd[sn] = entry
+                    if rw >= 8:
+                        wd_cands.append(entry)
+                wd_cands.sort(key=lambda x: (x["avg_women"], x["avg_wpct"]), reverse=True)
+                tonight_wd_top3 = wd_cands[:3]
+        except Exception as err:
+            db_ok = False
+            logging.warning(f"[local_db] get_daytime_briefing_summary warning: {err}")
+
+        payload = {
+            "today_str": today_str,
+            "yesterday_str": yesterday_str,
+            "today_wd_ja": today_wd_ja,
+            "yesterday_wd_ja": yesterday_wd_ja,
+            "has_yesterday_data": bool(yesterday_top is not None),
+            "yesterday_top": yesterday_top,
+            "yesterday_hubs": yesterday_hubs,
+            "per_store_yesterday": per_store_yesterday,
+            "tonight_wd_top3": tonight_wd_top3,
+            "per_store_tonight_wd": per_store_tonight_wd,
+            "today_arena_events": t_evs,
+            "tomorrow_arena_events": tm_evs,
+            "area_to_city_map": dict(_AREA_TO_ARENA_CITY),
+        }
+        if db_ok and (yesterday_top is not None or tonight_wd_top3 or t_evs or tm_evs):
+            if len(_daytime_briefing_cache) >= 8:
+                _daytime_briefing_cache.clear()
+            _daytime_briefing_cache[cache_key] = (time.monotonic(), payload)
+        return payload
+
+

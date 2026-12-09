@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=65" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261207_3" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=66" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261209_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -827,10 +827,56 @@
                 </template>
 
                 {% if not is_staff %}
+                {% set dbrief = tp.daytime_briefing if (tp.daytime_briefing is defined and tp.daytime_briefing) else {} %}
                 <div id="daytime-forecast-banner" class="daytime-forecast-banner{% if not tp.all_closed_mode %} hidden{% endif %}" role="status">
-                    <strong>現在は全店営業前の時間帯のため「先週・直近30日の{{ tp.today_wd_ja or '' }}曜ピーク人数順」を表示しています</strong>
-                    <span>多くの店舗は18:00〜19:00オープンです。営業開始と同時にリアルタイム人数ランキングへ自動で切り替わります。</span>
+                    <div class="dbf-header-line">
+                        <strong>営業前のブリーフィング｜昨夜の答え合わせ ＆ 今夜（{{ tp.today_wd_ja or '' }}曜）の見込み</strong>
+                        <span class="dbf-open-hint">18〜19時開店・自動でライブ順位へ切替</span>
+                    </div>
+                    {% if dbrief.yesterday_top %}
+                    {% set yt = dbrief.yesterday_top %}
+                    <div class="dbf-row">
+                        <span class="dbf-kicker">昨夜の実測ピーク</span>
+                        <div class="dbf-body">
+                            全国1位は <a href="/store/{{ yt.slug }}" class="dbf-link">{{ yt.seo_name }}</a>（{{ yt.peak_hour_label }} 最高 <span class="dbf-w">女{{ yt.max_women }}</span>:<span class="dbf-m">男{{ yt.men_at_peak }}</span>）
+                            {% if dbrief.yesterday_hubs %}
+                            <span class="dbf-hubs">{% for yh in dbrief.yesterday_hubs if yh.slug != yt.slug %} ／ {{ yh.hub_ja }}：<a href="/store/{{ yh.slug }}" class="dbf-link">{{ yh.seo_name }}</a> 女{{ yh.max_women }}:男{{ yh.men_at_peak }}{% endfor %}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="dbf-row">
+                        <span class="dbf-kicker">昨夜の実測ログ</span>
+                        <div class="dbf-body">現在は全店営業前の時間帯のため「先週・直近30日の{{ tp.today_wd_ja or '' }}曜ピーク人数順」を表示しています（昨夜ロールアップ集計中）。</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="dbf-row">
+                        <span class="dbf-kicker">今夜の見込み</span>
+                        <div class="dbf-body">
+                            {% if dbrief.today_arena_events %}
+                            大型公演：{% for ev in dbrief.today_arena_events[:2] %}<strong>{{ ev.venue_name }}</strong>（{{ ev.est_end_hour }}時頃終演予定）{% if not loop.last %}・{% endif %}{% endfor %}
+                            {% if dbrief.tonight_wd_top3 %} ｜ {% endif %}
+                            {% endif %}
+                            {% if dbrief.tonight_wd_top3 %}
+                            {{ tp.today_wd_ja }}曜21〜22時平均上位：{% for tw in dbrief.tonight_wd_top3[:2] %}<a href="/store/{{ tw.slug }}" class="dbf-link">{{ tw.seo_name }}</a>（女{{ tw.avg_women }}:男{{ tw.avg_men }}）{% if not loop.last %}・{% endif %}{% endfor %}
+                            {% elif not dbrief.today_arena_events %}
+                            下のカードは直近30日の{{ tp.today_wd_ja or '' }}曜ピーク実績順です。気になる店に星（★）を付けると開店後の女性優位通知を受け取れます。
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="dbf-footer-links">
+                        <a href="/stats/weekend-index" class="dbf-action-link">週末の街別需給DIを見る ›</a>
+                        <a href="/price-comparison" class="dbf-action-link">別日の選択肢を時間単価で比較 ›</a>
+                    </div>
                 </div>
+                {% if dbrief.today_arena_events %}
+                <div id="today-arena-context-bar" class="today-arena-context-bar{% if tp.all_closed_mode %} hidden{% endif %}" role="region" aria-label="本日の周辺大型公演スケジュール">
+                    <span class="tac-kicker">本日公演</span>
+                    <span class="tac-text">{% for ev in dbrief.today_arena_events[:2] %}{{ ev.venue_name }}（{{ ev.est_end_hour }}時頃終演）{% if not loop.last %}・{% endif %}{% endfor %}</span>
+                    <a href="/stats/weekend-index" class="tac-link">需給DI ›</a>
+                </div>
+                {% endif %}
                 {% endif %}
 
                 <div class="cm-pc-split-layout">
@@ -846,6 +892,19 @@
                                 <h2 class="section-title">お気に入り店舗</h2>
                                 <span id="pinned-count-note" class="plan2-section-meta"></span>
                             </div>
+                            {% if not is_staff %}
+                            <div id="pin-watch-prompt" class="pin-watch-prompt hidden" role="region" aria-label="お気に入り店舗の通知とショートカット">
+                                <div class="pwp-row">
+                                    <span id="pin-watch-prompt-text" class="pwp-text">固定した店舗が女性優位（待ち0目安）になったら通知を受け取れます。</span>
+                                    <div class="pwp-actions">
+                                        <button type="button" id="pin-watch-arm-btn" class="pwp-btn is-primary" data-ui-click="armPinnedStoreWatch" aria-pressed="false">女性優位で通知</button>
+                                        <button type="button" id="pin-pwa-shortcut-btn" class="pwp-btn is-sub hidden" data-ui-click="triggerPwaInstall">ホーム画面に追加</button>
+                                        <button type="button" class="pwp-dismiss-btn" data-ui-click="dismissPinWatchPrompt" aria-label="案内を閉じる">✕</button>
+                                    </div>
+                                </div>
+                                <div id="pin-watch-status" class="pwp-status" role="status" aria-live="polite"></div>
+                            </div>
+                            {% endif %}
                             <div id="pinned-list" class="ranking-list">
                                 <!-- Pinned items will populate here -->
                             </div>
@@ -854,7 +913,7 @@
 
                         <div id="ranking-section-head" class="plan2-section-head">
                             <span class="plan2-section-title">全国リアルタイム順位</span>
-                            <span class="plan2-section-meta">{% if is_staff %}全{{ tp_total_stores }}店舗・現場業務モニター{% elif tp.forecast_verified %}予測誤差 ±{{ tp.forecast_mae_pt }}pt・公式非提携{% else %}1分自動更新・公式非提携{% endif %}</span>
+                            <span class="plan2-section-meta">{% if is_staff %}全{{ tp_total_stores }}店舗・現場業務モニター{% else %}{% if tp.forecast_verified %}予測誤差 ±{{ tp.forecast_mae_pt }}pt ・ {% else %}1分自動更新 ・ {% endif %}<a href="/stats/weekend-index" class="plan2-head-inline-link">週末の街別需給DI ›</a>{% endif %}</span>
                         </div>
 
                         <div id="ranking-list" class="ranking-list">
@@ -988,7 +1047,10 @@
                             {% if top_slug %}
                             <a href="/store/{{ top_slug }}" class="cmi-store-page-link" data-cushion="1">店舗専用ページ（料金・近隣比較・2軒目） ›</a>
                             {% endif %}
-                            <button type="button" class="cmi-secondary-btn" data-ui-click="openModal" data-ui-arg="{{ top_s.name }}">曜日・時間帯グラフを見る</button>
+                            <div class="cmi-sub-row">
+                                <button type="button" class="cmi-secondary-btn" data-ui-click="openModal" data-ui-arg="{{ top_s.name }}">曜日・時間帯グラフ</button>
+                                <button type="button" class="cmi-secondary-btn" data-ui-click="shareStoreStatus" data-ui-arg="{{ top_s.name }}" data-ui-arg2="line">相方にLINEで送る</button>
+                            </div>
                         </div>
                         {% endif %}
                     </aside>
@@ -1631,11 +1693,11 @@
                 {% if not is_staff %}
                 <!-- Ranking SNS Share Box -->
                 <div class="share-banner-box">
-                    <span class="share-banner-title">いま人が集まっている店舗を友達に共有する</span>
+                    <span class="share-banner-title">合流前の相方に「いまどこ入る？」と上位3店を送る</span>
                     <div class="share-banner-buttons">
-                        <button class="share-pill-btn line-btn" data-ui-click="shareCurrentRanking" data-ui-arg="line">LINEで送る</button>
+                        <button class="share-pill-btn line-btn" data-ui-click="shareCurrentRanking" data-ui-arg="line">相方にLINEで送る</button>
                         <button class="share-pill-btn x-btn" data-ui-click="shareCurrentRanking" data-ui-arg="x">Xでシェア</button>
-                        <button class="share-pill-btn copy-btn" data-ui-click="shareCurrentRanking" data-ui-arg="copy">リンクをコピー</button>
+                        <button class="share-pill-btn copy-btn" data-ui-click="shareCurrentRanking" data-ui-arg="copy">テキストをコピー</button>
                     </div>
                 </div>
 
@@ -1963,6 +2025,20 @@
                 <button class="close-btn-pill" data-ui-click="closeModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div id="modal-quick-spec-bar" class="modal-quick-spec-bar hidden"></div>
+
+            {% if not is_staff %}
+            <div id="modal-top-consult-bar" class="modal-top-consult-bar">
+                <button type="button" class="hero-util-btn is-line-consult" data-ui-click="shareStoreStatus" data-ui-arg="line" title="今の人数と近隣店比較を相方のLINEに送る">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    <span>相方にLINEで送る</span>
+                </button>
+                <button type="button" id="modal-quick-watch-btn" class="hero-util-btn is-watch-shortcut" data-ui-click="toggleModalStoreWatch" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span id="modal-quick-watch-label">女性優位で通知</span>
+                </button>
+            </div>
+            <div id="modal-quick-watch-status" class="hero-quick-watch-feedback" role="status" aria-live="polite"></div>
+            {% endif %}
             
             <!-- Live vs Historical Comparison Banner (Slim 1 Unified) -->
             <div id="live-comparison-banner" class="comparison-banner hidden"></div>
@@ -2138,10 +2214,10 @@
 
             <!-- Modal Store Share & PR Slot -->
             <div id="modal-share-bar" class="modal-share-bar">
-                <span class="modal-share-label">この店舗を友達に共有・公式確認：</span>
+                <span class="modal-share-label">合流前の相方に送る・公式確認：</span>
                 <div class="modal-share-actions">
-                    <button class="share-pill-btn line-btn" data-ui-click="shareStoreStatus" data-ui-arg="line">LINEで送る</button>
-                    <button class="share-pill-btn x-btn" data-ui-click="shareStoreStatus" data-ui-arg="x">𝕏 ポスト</button>
+                    <button class="share-pill-btn line-btn" data-ui-click="shareStoreStatus" data-ui-arg="line">相方にLINEで送る</button>
+                    <button class="share-pill-btn x-btn" data-ui-click="shareStoreStatus" data-ui-arg="x">Xで共有</button>
                     <button class="share-pill-btn copy-btn" data-ui-click="shareStoreStatus" data-ui-arg="copy">コピー</button>
                     <a id="modal-official-link" href="https://oriental-lounge.com/" target="_blank" rel="noopener noreferrer" class="share-pill-btn official-btn">公式サイト <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg></a>
                 </div>
@@ -3147,7 +3223,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261207_3" defer></script>
+    <script src="/static/app.js?v=20261209_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

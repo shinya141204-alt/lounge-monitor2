@@ -309,6 +309,14 @@ def _render_brand_page(brand_slug):
                 item['rank_num'] = None
         total_w = sum(x['women'] for x in matched)
         total_m = sum(x['men'] for x in matched)
+        open_dom_cnt = sum(
+            1 for x in matched
+            if x.get('region') != 'Korea' and (bool(x.get('is_open_now')) or (x['women'] + x['men']) > 0)
+        )
+        top_live_stores = [
+            x for x in matched
+            if x.get('region') != 'Korea' and (x['women'] + x['men']) > 0
+        ][:3]
         import affiliate_manager
         brand_code_map = {
             'oriental-lounge': 'OLG',
@@ -331,6 +339,8 @@ def _render_brand_page(brand_slug):
             stores=matched,
             store_count=len(matched),
             domestic_store_count=dom_rank,
+            open_store_count=open_dom_cnt,
+            top_live_stores=top_live_stores,
             total_women=total_w,
             total_men=total_m,
             last_updated=last_updated,
@@ -467,7 +477,9 @@ def store_detail_page(store_slug):
         nearby_stores = []
         if area_slug:
             area_live = [o for o in get_stores_for_area(area_slug, raw_stores) if o.get('name') and o.get('name') != sname]
-            nearest_names = core._nearest_store_names(sname, [o.get('name') for o in area_live], nearby_limit)
+            nearest_with_km = core._nearest_stores_with_km(sname, [o.get('name') for o in area_live], nearby_limit)
+            nearest_names = [n for n, _ in nearest_with_km]
+            km_map = {n: km for n, km in nearest_with_km}
             area_live.sort(key=lambda o: nearest_names.index(o.get('name')) if o.get('name') in nearest_names else 999)
             for other_s in area_live[:nearby_limit]:
                 oname = other_s.get('name')
@@ -476,9 +488,23 @@ def store_detail_page(store_slug):
                     om = int(other_s.get('men', 0))
                     otot = ow + om
                     oh_info = store_hours.get_business_hours_status(oname, total_guests=otot)
+                    dkm = km_map.get(oname)
+                    walk_min = int(max(1, round(dkm * 1.3 / 0.08))) if (dkm is not None and dkm <= 1.5) else None
+                    o_disp = (store_master.get(oname) or {}).get('display_name') or store_master.seo_name(oname)
+                    o_bkey = store_master.brand_key_of(oname)
+                    o_short_brand = {
+                        'oriental-lounge': 'オリエンタルラウンジ',
+                        'ag': 'ag（アグ）',
+                        'jis': 'JIS（ジス）',
+                        'asobibar': 'ASOBIBAR（アソビバー）',
+                    }.get(o_bkey, '')
+                    o_compact_name = store_master.seo_name(oname)
+                    if o_short_brand and o_disp and not o_disp.startswith(o_short_brand):
+                        o_compact_name = f"{o_short_brand} {o_disp}"
                     nearby_stores.append({
                         'name': oname,
                         'seo_name': store_master.seo_name(oname),
+                        'compact_name': o_compact_name,
                         'slug': store_master.slug_of(oname),
                         'women': ow,
                         'men': om,
@@ -489,7 +515,21 @@ def store_detail_page(store_slug):
                         'today_hours_label': oh_info['today_hours_label'],
                         'hours_label': oh_info['hours_label'],
                         'hours_spec': oh_info['schedule_spec'],
+                        'dist_km': round(dkm, 2) if dkm is not None else None,
+                        'walk_min': walk_min,
                     })
+
+        hero_nearby_stores = nearby_stores[:3]
+        hero_nearby_is_walkable = any(ns.get('walk_min') is not None for ns in hero_nearby_stores)
+        hero_nearby_gap_pt = None
+        if tot > 0 and hero_nearby_stores:
+            _gaps = [
+                abs(wpct - ns['wpct'])
+                for ns in hero_nearby_stores
+                if (ns['women'] + ns['men']) > 0 and (ns.get('walk_min') is not None or not hero_nearby_is_walkable)
+            ]
+            if _gaps:
+                hero_nearby_gap_pt = max(_gaps)
 
         store_obj = {
             'name': sname,
@@ -606,6 +646,7 @@ def store_detail_page(store_slug):
 
         store_votes = {'smooth': 0, 'waiting': 0, 'lively': 0, 'reported_wait_avg': None, 'reported_wait_samples': 0}
         watch_counts = {'store_name': sname, 'watching_count': 0}
+        store_offhours_brief = None
         if 'ソウル' not in sname:
             try:
                 store_votes = core.local_db.get_recent_votes(store_name=sname, hours=4) or store_votes
@@ -615,6 +656,27 @@ def store_detail_page(store_slug):
                 watch_counts = core.local_db.get_watch_intent_counts(store_name=sname, hours=6) or watch_counts
             except Exception:
                 pass
+            try:
+                if hasattr(core.local_db, 'get_daytime_briefing_summary'):
+                    dbrief = core.local_db.get_daytime_briefing_summary(allow_blocking=False) or {}
+                    y_rec = (dbrief.get('per_store_yesterday') or {}).get(sname)
+                    w_rec = (dbrief.get('per_store_tonight_wd') or {}).get(sname)
+                    a2c = dbrief.get('area_to_city_map') or {}
+                    ckey = a2c.get(area_slug or '', '')
+                    city_evs = [
+                        e for e in (dbrief.get('today_arena_events') or [])
+                        if ckey and e.get('city_key') == ckey
+                    ]
+                    if y_rec or w_rec or city_evs:
+                        store_offhours_brief = {
+                            'today_wd_ja': dbrief.get('today_wd_ja') or '',
+                            'yesterday_wd_ja': dbrief.get('yesterday_wd_ja') or '',
+                            'yesterday': y_rec,
+                            'tonight_wd': w_rec,
+                            'city_arena_today': city_evs[:2],
+                        }
+            except Exception:
+                store_offhours_brief = None
 
         related_guides = []
         if brand_slug:
@@ -1185,9 +1247,13 @@ def store_detail_page(store_slug):
             store_second_venues=store_second_venues,
             store_votes=store_votes,
             watch_counts=watch_counts,
+            store_offhours_brief=store_offhours_brief,
             area_info=area_info,
             area_slug=area_slug,
             nearby_stores=nearby_stores,
+            hero_nearby_stores=hero_nearby_stores,
+            hero_nearby_is_walkable=hero_nearby_is_walkable,
+            hero_nearby_gap_pt=hero_nearby_gap_pt,
             nearby_comparison=nearby_comparison,
             related_guides=related_guides,
             jp_holidays=sorted(store_hours.JP_HOLIDAYS),

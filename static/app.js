@@ -1039,12 +1039,244 @@
             setViewTheme(nextTheme, false);
         }
 
-        // Save Pinned Stores
+        // Save Pinned Stores & surface 1-tap Watch / Home-Screen prompt on add
+        let lastPinnedStoreName = '';
+        let _openedDistinctStores = new Set();
+
+        function _getVoterDeviceId() {
+            try {
+                let id = localStorage.getItem('aiseki_voter_id');
+                if (!id) {
+                    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+                    localStorage.setItem('aiseki_voter_id', id);
+                }
+                return id;
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function _getSavedStoreWatchCond(storeName) {
+            const slug = getStoreSlug(storeName);
+            if (!slug) return '';
+            try {
+                const raw = localStorage.getItem('aiseki_watch_' + slug);
+                if (!raw) return '';
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.cond && (Date.now() - Number(parsed.ts || 0) < 6 * 3600 * 1000)) {
+                    return String(parsed.cond);
+                }
+                localStorage.removeItem('aiseki_watch_' + slug);
+            } catch (e) {}
+            return '';
+        }
+
+        async function _toggleStoreWatchCore(storeName, statusEl) {
+            if (!storeName || _isKoreaStore({ name: storeName })) return '';
+            const slug = getStoreSlug(storeName);
+            if (!slug) return '';
+            const storageKey = 'aiseki_watch_' + slug;
+            const existing = _getSavedStoreWatchCond(storeName);
+            if (existing) {
+                try { localStorage.removeItem(storageKey); } catch (e) {}
+                if (statusEl) statusEl.textContent = 'この店舗の通知待機を解除しました。';
+                return '';
+            }
+            const cond = 'zero_wait';
+            try {
+                localStorage.setItem(storageKey, JSON.stringify({ cond: cond, ts: Date.now() }));
+            } catch (e) {}
+            const isProbe = IS_STAFF_SESSION || /(?:^|[?&])staff_test=(?:1|true)(?:&|$)/i.test(window.location.search || '');
+            try {
+                const payload = {
+                    store_name: _toInternalMasterKey(storeName) || storeName,
+                    target_cond: cond,
+                    voter_id: _getVoterDeviceId()
+                };
+                if (isProbe) payload.staff_test = true;
+                await fetch('/api/watch-intent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (e) {}
+
+            let pushNote = 'この画面を開いている間、毎分の自動更新で女性優位（10名以上かつ女性>=男性）到達をお知らせします。';
+            if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
+                try {
+                    const perm = Notification.permission === 'granted'
+                        ? 'granted'
+                        : await Notification.requestPermission();
+                    if (perm === 'granted') {
+                        const reg = await navigator.serviceWorker.getRegistration() || await navigator.serviceWorker.register('/sw.js?v=136', { updateViaCache: 'none' });
+                        await navigator.serviceWorker.ready;
+                        let sub = await reg.pushManager.getSubscription();
+                        if (!sub) {
+                            const keyRes = await fetch('/api/push/vapid-public-key');
+                            const keyJson = await keyRes.json();
+                            const pubKey = keyJson && (keyJson.public_key || keyJson.publicKey);
+                            if (pubKey) {
+                                const pad = '='.repeat((4 - (pubKey.length % 4)) % 4);
+                                const b64 = (pubKey + pad).replace(/-/g, '+').replace(/_/g, '/');
+                                const rawData = window.atob(b64);
+                                const arr = new Uint8Array(rawData.length);
+                                for (let i = 0; i < rawData.length; ++i) arr[i] = rawData.charCodeAt(i);
+                                sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr });
+                            }
+                        }
+                        if (sub) {
+                            const subPayload = {
+                                store_name: _toInternalMasterKey(storeName) || storeName,
+                                store_slug: slug,
+                                target_cond: cond,
+                                subscription: sub.toJSON()
+                            };
+                            if (isProbe) subPayload.staff_test = true;
+                            const sr = await fetch('/api/push/subscribe', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(subPayload)
+                            });
+                            if (sr.ok) {
+                                try {
+                                    localStorage.setItem('olg_bg_push_v1:' + slug, JSON.stringify({ cond: cond, ts: Date.now() }));
+                                } catch (e) {}
+                                pushNote = '通知設定完了：画面を閉じていても女性優位（待ち0目安）になり次第お知らせします。';
+                            }
+                        }
+                    }
+                } catch (e) {}
+            } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') && !isPwaStandalone()) {
+                pushNote = '監視を開始しました（iPhoneは共有メニュー →「ホーム画面に追加」で画面を閉じていても無料通知が届きます）。';
+            }
+            if (statusEl) statusEl.textContent = pushNote;
+            return cond;
+        }
+
+        function syncPinWatchPromptUI(storeName) {
+            if (IS_STAFF) return;
+            const box = document.getElementById('pin-watch-prompt');
+            if (!box) return;
+            if (!storeName || !pinnedStores.includes(storeName) || _isKoreaStore({ name: storeName })) {
+                box.classList.add('hidden');
+                return;
+            }
+            const bInfo = detectBrandInfo(storeName);
+            const cond = _getSavedStoreWatchCond(storeName);
+            const txtEl = document.getElementById('pin-watch-prompt-text');
+            const armBtn = document.getElementById('pin-watch-arm-btn');
+            const pwaBtn = document.getElementById('pin-pwa-shortcut-btn');
+            if (txtEl) {
+                txtEl.textContent = cond
+                    ? `「${bInfo.fullDisplayTitle}」を監視中（女性10名以上かつ女性優位でお知らせ）`
+                    : `「${bInfo.fullDisplayTitle}」を固定しました。女性優位（待ち0目安）になったら通知を受け取れます。`;
+            }
+            if (armBtn) {
+                const armed = Boolean(cond);
+                armBtn.setAttribute('aria-pressed', armed ? 'true' : 'false');
+                armBtn.classList.toggle('is-active', armed);
+                armBtn.textContent = armed ? '通知待機中（解除）' : '女性優位で通知';
+            }
+            if (pwaBtn) {
+                const showPwa = !isPwaStandalone() && isMobileInstallTarget();
+                pwaBtn.classList.toggle('hidden', !showPwa);
+            }
+            box.classList.remove('hidden');
+        }
+
+        async function armPinnedStoreWatch() {
+            const target = (lastPinnedStoreName && pinnedStores.includes(lastPinnedStoreName))
+                ? lastPinnedStoreName
+                : (pinnedStores[pinnedStores.length - 1] || '');
+            if (!target) return;
+            lastPinnedStoreName = target;
+            const stEl = document.getElementById('pin-watch-status');
+            await _toggleStoreWatchCore(target, stEl);
+            syncPinWatchPromptUI(target);
+        }
+
+        function dismissPinWatchPrompt() {
+            const box = document.getElementById('pin-watch-prompt');
+            if (box) box.classList.add('hidden');
+            const stEl = document.getElementById('pin-watch-status');
+            if (stEl) stEl.textContent = '';
+        }
+
+        function syncModalWatchUI(storeName) {
+            if (IS_STAFF) return;
+            const bar = document.getElementById('modal-top-consult-bar');
+            const btn = document.getElementById('modal-quick-watch-btn');
+            const lbl = document.getElementById('modal-quick-watch-label');
+            const st = document.getElementById('modal-quick-watch-status');
+            if (!bar) return;
+            const isKor = _isKoreaStore({ name: storeName });
+            if (btn) btn.classList.toggle('hidden', isKor);
+            if (st) st.textContent = '';
+            if (!btn || isKor) return;
+            const cond = _getSavedStoreWatchCond(storeName);
+            const armed = Boolean(cond);
+            btn.setAttribute('aria-pressed', armed ? 'true' : 'false');
+            btn.classList.toggle('is-active', armed);
+            if (lbl) lbl.textContent = armed ? '通知待機中（解除）' : '女性優位で通知';
+        }
+
+        async function toggleModalStoreWatch() {
+            if (!currentModalStoreName) return;
+            const st = document.getElementById('modal-quick-watch-status');
+            const cond = await _toggleStoreWatchCore(currentModalStoreName, st);
+            const btn = document.getElementById('modal-quick-watch-btn');
+            const lbl = document.getElementById('modal-quick-watch-label');
+            if (btn) {
+                const armed = Boolean(cond);
+                btn.setAttribute('aria-pressed', armed ? 'true' : 'false');
+                btn.classList.toggle('is-active', armed);
+                if (lbl) lbl.textContent = armed ? '通知待機中（解除）' : '女性優位で通知';
+            }
+            if (lastPinnedStoreName === currentModalStoreName) {
+                syncPinWatchPromptUI(currentModalStoreName);
+            }
+        }
+
+        function evaluatePinnedWatchLiveStatus(data) {
+            if (IS_STAFF || !data || !Array.isArray(data.ranking) || pinnedStores.length === 0) return;
+            const stEl = document.getElementById('pin-watch-status');
+            if (!stEl) return;
+            for (let i = 0; i < pinnedStores.length; i++) {
+                const sname = pinnedStores[i];
+                const cond = _getSavedStoreWatchCond(sname);
+                if (!cond) continue;
+                const found = data.ranking.find(s => s && s.name === sname);
+                if (!found) continue;
+                const w = Number(found.women || 0);
+                const m = Number(found.men || 0);
+                const tot = w + m;
+                const wpct = tot > 0 ? Math.round((w / tot) * 100) : 0;
+                const hit = (cond === 'female_55' && w >= 10 && wpct >= 55)
+                    || (cond === 'zero_wait' && w >= 10 && w >= m)
+                    || (cond === 'evening_peak' && w >= 14);
+                if (hit) {
+                    const b = detectBrandInfo(sname);
+                    const box = document.getElementById('pin-watch-prompt');
+                    if (box) box.classList.remove('hidden');
+                    stEl.textContent = `条件到達：${b.fullDisplayTitle} が現在 女性${w}名・男性${m}名（女性比${wpct}%）で入店好機です。`;
+                    break;
+                }
+            }
+        }
+
         function togglePin(storeName) {
-            if (pinnedStores.includes(storeName)) {
+            const wasPinned = pinnedStores.includes(storeName);
+            if (wasPinned) {
                 pinnedStores = pinnedStores.filter(name => name !== storeName);
+                if (lastPinnedStoreName === storeName) {
+                    lastPinnedStoreName = pinnedStores[pinnedStores.length - 1] || '';
+                }
             } else {
                 pinnedStores.push(storeName);
+                lastPinnedStoreName = storeName;
+                if (!IS_STAFF) {
+                    try { localStorage.setItem('aiseki_high_intent', '1'); } catch (e) {}
+                }
             }
             try {
                 localStorage.setItem('olg_pinned_stores', JSON.stringify(pinnedStores));
@@ -1054,6 +1286,14 @@
             // Re-render immediately
             if (window.lastData) {
                 updateUI(window.lastData);
+            }
+            if (!IS_STAFF) {
+                if (!wasPinned) {
+                    syncPinWatchPromptUI(storeName);
+                    checkPwaBannerVisibility();
+                } else {
+                    syncPinWatchPromptUI(lastPinnedStoreName);
+                }
             }
         }
 
@@ -3244,6 +3484,7 @@
             const preopenList = document.getElementById('preopen-ranking-list');
             const preopenCountEl = document.getElementById('preopen-count-num');
             const daytimeBanner = document.getElementById('daytime-forecast-banner');
+            const todayArenaBar = document.getElementById('today-arena-context-bar');
 
             const stores = data.ranking;
             if (!stores || stores.length === 0) return;
@@ -3372,6 +3613,7 @@
                 }
                 summaryBar.classList.remove('hidden');
             })();
+            evaluatePinnedWatchLiveStatus(data);
 
             // Pre-calculate distance if user location is available
             if (userLocation) {
@@ -3539,6 +3781,9 @@
 
             if (daytimeBanner) {
                 daytimeBanner.classList.toggle('hidden', !allClosedMode);
+            }
+            if (todayArenaBar) {
+                todayArenaBar.classList.toggle('hidden', allClosedMode);
             }
 
             const domChildren = rankingList.children;
@@ -4415,8 +4660,8 @@
                 : '現在';
             const isWomenShare = !IS_STAFF && currentAudience === 'women';
             let text = isWomenShare
-                ? `いま待ちなしで座りやすい3店（${areaTitle}・${hm}時点・女性無料）\n`
-                : `今夜のおすすめ3店（${areaTitle}・${hm}時点）\n`;
+                ? `いま待ちなしで座りやすい3店（${areaTitle}・${hm}実測・女性無料）\n`
+                : `いまどこ入る？ ${areaTitle}のおすすめ3店（${hm}実測）\n`;
             if (window.lastData && window.lastData.ranking) {
                 const basePool = window.lastData.ranking.filter(s => {
                     if (currentFilter === 'All') return s.region !== 'Korea';
@@ -4451,18 +4696,22 @@
         async function shareCurrentRanking(platform) {
             const areaParam = _resolveCleanShareAreaParam();
             const modeQs = (!IS_STAFF && currentAudience === 'women') ? '&mode=women' : '';
-            const shareQs = areaParam ? `?share=top3&area=${encodeURIComponent(areaParam)}${modeQs}` : `?share=top3${modeQs}`;
+            const srcQs = (platform === 'line' || platform === 'copy') ? '&s=line_share' : '';
+            const shareQs = areaParam
+                ? `?share=top3&area=${encodeURIComponent(areaParam)}${modeQs}${srcQs}`
+                : `?share=top3${modeQs}${srcQs}`;
             const shareUrl = window.location.origin + '/' + shareQs;
             const shareText = buildRankingShareText();
+            trackEvent('share', 'ranking_' + (platform || 'line'));
 
             if (platform === 'native' && navigator.share) {
                 try {
-                    await navigator.share({ title: '相席ナビ｜今夜のおすすめ3店', text: shareText, url: shareUrl });
+                    await navigator.share({ title: '相席ナビ｜いまどこ入る？おすすめ3店', text: shareText, url: shareUrl });
                     return;
                 } catch (e) {}
             }
             if (platform === 'line') {
-                const lineUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+                const lineUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText + ' どっち行く？')}`;
                 window.open(lineUrl, '_blank', 'noopener,noreferrer');
             } else if (platform === 'x' || platform === 'native') {
                 const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText + '\n' + shareUrl + '\n#相席ナビ #相席ラウンジ')}`;
@@ -4470,7 +4719,7 @@
             } else if (platform === 'copy') {
                 try {
                     await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
-                    showRefreshToast('✓ 今夜のおすすめ3店とURLをコピーしました');
+                    showRefreshToast('上位3店の人数と相談リンクをコピーしました');
                 } catch (e) {
                     showRefreshToast('URL: ' + shareUrl);
                 }
@@ -4479,53 +4728,112 @@
 
         let currentModalStoreName = '';
 
+        function _findNearestRivalForConsult(targetStoreName) {
+            if (!window.lastData || !Array.isArray(window.lastData.ranking)) return null;
+            const all = window.lastData.ranking.filter(s => s && s.name && s.name !== targetStoreName && !_isKoreaStore(s));
+            if (all.length === 0) return null;
+            const baseCoord = getStoreCoordinates({ name: targetStoreName });
+            const targetB = detectBrandInfo(targetStoreName);
+            const targetArea = detectAreaLabel(targetStoreName, targetB.cleanName);
+            let best = null;
+            let bestScore = Infinity;
+            for (let i = 0; i < all.length; i++) {
+                const cand = all[i];
+                const cw = Number(cand.women || 0);
+                const cm = Number(cand.men || 0);
+                if ((cw + cm) <= 0) continue;
+                const cCoord = getStoreCoordinates(cand);
+                if (baseCoord && cCoord) {
+                    const km = calculateDistanceKm(baseCoord.lat, baseCoord.lng, cCoord.lat, cCoord.lng);
+                    if (km <= 2.2 && km < bestScore) {
+                        bestScore = km;
+                        best = cand;
+                    }
+                } else {
+                    const cb = detectBrandInfo(cand);
+                    const cArea = detectAreaLabel(cand.name, cb.cleanName);
+                    if (targetArea && cArea === targetArea && best === null) {
+                        best = cand;
+                    }
+                }
+            }
+            return best;
+        }
+
         function shareStoreStatus(storeNameOrPlatform, maybePlatform) {
             const hasTwoArgs = typeof maybePlatform === 'string' && maybePlatform.length > 0;
             const targetStoreName = hasTwoArgs ? storeNameOrPlatform : currentModalStoreName;
             const platform = hasTwoArgs ? maybePlatform : storeNameOrPlatform;
-            trackEvent('share', platform);
+            trackEvent('share', 'store_' + (platform || 'line'));
             const slug = getStoreSlug(targetStoreName);
-            const shareUrl = slug ? `https://aiseki-navi.com/store/${slug}` : (window.location.origin + window.location.pathname);
+            const isConsult = (platform === 'line' || platform === 'copy');
+            const baseShareUrl = slug ? `https://aiseki-navi.com/store/${slug}` : (window.location.origin + window.location.pathname);
+            const shareUrl = (isConsult && slug) ? `${baseShareUrl}?s=line_share` : baseShareUrl;
             const bInfo = detectBrandInfo(targetStoreName);
-            let liveInfo = '';
+            const hm = (window.lastData && window.lastData.timestamp && String(window.lastData.timestamp).includes(' '))
+                ? String(window.lastData.timestamp).split(' ')[1].slice(0, 5)
+                : '現在';
+            let curW = 0;
+            let curM = 0;
             if (window.lastData && window.lastData.ranking) {
                 const found = window.lastData.ranking.find(s => s.name === targetStoreName);
                 if (found) {
-                    liveInfo = `いま女性${found.women}名 / 男性${found.men}名が入店中🍸`;
+                    curW = Number(found.women || 0);
+                    curM = Number(found.men || 0);
                 }
             }
+            const rival = _findNearestRivalForConsult(targetStoreName);
+            let rivalBit = '';
+            if (rival) {
+                const rb = detectBrandInfo(rival);
+                rivalBit = `｜近くの${rb.fullDisplayTitle}は 女性${Number(rival.women || 0)}名・男性${Number(rival.men || 0)}名`;
+            }
 
-            // Check if store has active events from Step 1 crawler (prioritize store-specific)
+            if (isConsult) {
+                const consultLead = (curW + curM) > 0
+                    ? `いま ${bInfo.fullDisplayTitle} 女性${curW}名・男性${curM}名（${hm}実測）${rivalBit}。どっち行く？`
+                    : `今夜どこ入る？ ${bInfo.fullDisplayTitle}と周辺店舗のリアルタイム男女人数・混雑見込み`;
+                if (platform === 'line') {
+                    const lineUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(consultLead)}`;
+                    window.open(lineUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                    const copyFull = `${consultLead}\n${shareUrl}`;
+                    try {
+                        navigator.clipboard.writeText(copyFull).then(() => {
+                            showRefreshToast('相方へのLINE相談テキストをコピーしました');
+                        }).catch(() => {
+                            showRefreshToast('URL: ' + shareUrl);
+                        });
+                    } catch (e) {
+                        showRefreshToast('URL: ' + shareUrl);
+                    }
+                }
+                return;
+            }
+
+            // X / public social share (strictly official brand names, never internal #OLG code)
             const evs = getStoreSpecificEvents(targetStoreName);
             let eventText = '';
             if (evs && evs.length > 0) {
-                const topEv = evs[0];
-                eventText = `\n🎉 開催中イベント: ${topEv.title}`;
+                eventText = `\n開催中イベント: ${evs[0].title}`;
             }
-
             const cleanArea = (bInfo.cleanName || '').replace(/店$/, '').trim();
             const areaTag = cleanArea ? ` #${cleanArea}相席` : '';
-            const brandTag = bInfo.code ? ` #${bInfo.code}` : '';
-            const tags = `#相席ナビ${brandTag}${areaTag} #相席ラウンジ`;
-            const text = `${bInfo.fullDisplayTitle}、${liveInfo}${eventText}\n現在の人数と時間帯別の傾向グラフはこちら👇\n${shareUrl}\n${tags}`;
-
-            if (platform === 'line') {
-                const lineUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
-                window.open(lineUrl, '_blank', 'noopener,noreferrer');
-            } else if (platform === 'copy') {
-                try {
-                    navigator.clipboard.writeText(text).then(() => {
-                        showRefreshToast('✓ 店舗の人数テキストをコピーしました');
-                    }).catch(() => {
-                        showRefreshToast('URL: ' + shareUrl);
-                    });
-                } catch (e) {
-                    showRefreshToast('URL: ' + shareUrl);
-                }
-            } else {
-                const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-                window.open(xUrl, '_blank', 'noopener,noreferrer');
-            }
+            const safeBrandTagMap = {
+                'OLG': ' #オリエンタルラウンジ',
+                'ag': ' #ag',
+                'JIS': ' #JIS',
+                'ASOBIBAR': ' #ASOBIBAR',
+                'YATAKOI': ' #ヤタコイ',
+                'ヤタコイ': ' #ヤタコイ'
+            };
+            const brandTag = safeBrandTagMap[bInfo.code] || '';
+            const liveLine = (curW + curM) > 0
+                ? `いま女性${curW}名・男性${curM}名（${hm}実測）${rivalBit}`
+                : 'リアルタイム男女人数・時間帯別推移を公開中';
+            const xText = `${bInfo.fullDisplayTitle}｜${liveLine}${eventText}\n${shareUrl}\n#相席ナビ${brandTag}${areaTag} #相席ラウンジ`;
+            const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(xText)}`;
+            window.open(xUrl, '_blank', 'noopener,noreferrer');
         }
 
         function openLegalModal() {
@@ -5220,6 +5528,7 @@
                 </div>
                 <div class="cmi-actions cmi-actions-compact">
                     <a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta">公式サイト ${UI_SVG_ARROW_NE}</a>
+                    <button type="button" class="cmi-line-consult-btn">相方にLINEで送る</button>
                     ${detailSlug
                         ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link" data-cushion="1">料金・詳細ページ ›</a>`
                         : `<button type="button" class="cmi-secondary-btn">詳細ログを見る ›</button>`}
@@ -5258,6 +5567,10 @@
             if (officialCta) {
                 officialCta.onclick = () => trackEvent('official_click', target.name);
             }
+            const lineConsultCta = inspector.querySelector('.cmi-line-consult-btn');
+            if (lineConsultCta) {
+                lineConsultCta.onclick = () => shareStoreStatus(target.name, 'line');
+            }
             const detailBtn = inspector.querySelector('.cmi-secondary-btn');
             if (detailBtn) {
                 detailBtn.onclick = () => openModal(target.name);
@@ -5277,6 +5590,12 @@
         function handleStoreCardClick(storeName) {
             const key = String(storeName || '').trim();
             if (!key) return;
+            if (!IS_STAFF) {
+                _openedDistinctStores.add(key);
+                if (_openedDistinctStores.size >= 2) {
+                    try { localStorage.setItem('aiseki_high_intent', '1'); } catch (e) {}
+                }
+            }
             if (isPcSplitActive()) {
                 selectedInspectorStore = key;
                 trackEvent('store_open', key);
@@ -5450,6 +5769,12 @@
             const gen = _beginModalGeneration();
             const signal = _modalAbort ? _modalAbort.signal : undefined;
             currentModalStoreName = storeName;
+            if (!IS_STAFF && storeName) {
+                _openedDistinctStores.add(storeName);
+                if (_openedDistinctStores.size >= 2) {
+                    try { localStorage.setItem('aiseki_high_intent', '1'); } catch (e) {}
+                }
+            }
             trackEvent('store_open', storeName);
             const modal = document.getElementById('analysis-modal');
             const modalContent = modal.querySelector('.modal-content');
@@ -5458,6 +5783,7 @@
             const bInfo = detectBrandInfo(storeName);
 
             renderModalQuickSpecBar(storeName);
+            syncModalWatchUI(storeName);
 
             const officialUrl = getOfficialBrandUrl(bInfo.code, storeName);
             const officialLinkEl = document.getElementById('modal-official-link');
@@ -5558,6 +5884,9 @@
             }
             document.getElementById('analysis-modal')?.classList.add('hidden');
             deactivateModalA11y('analysis-modal');
+            if (!IS_STAFF) {
+                checkPwaBannerVisibility();
+            }
             if (dailyChartInstance) { dailyChartInstance.destroy(); dailyChartInstance = null; }
             if (weekdayAnalysisChartInstance) { weekdayAnalysisChartInstance.destroy(); weekdayAnalysisChartInstance = null; }
             if (hourlyWeekdayChartInstance) { hourlyWeekdayChartInstance.destroy(); hourlyWeekdayChartInstance = null; }
@@ -7368,7 +7697,8 @@
                 }
                 const visitCount = parseInt(localStorage.getItem('aiseki_visit_count') || '1', 10) || 1;
                 const conciergeDone = localStorage.getItem('aiseki_concierge_done') === '1';
-                eligibleVisit = (visitCount >= 2) || conciergeDone;
+                const highIntentNow = (pinnedStores && pinnedStores.length > 0 && lastPinnedStoreName !== '') || (_openedDistinctStores && _openedDistinctStores.size >= 2);
+                eligibleVisit = (visitCount >= 2) || conciergeDone || highIntentNow;
             } catch (e) {
                 eligibleVisit = false;
             }

@@ -983,7 +983,7 @@ _VALID_INFLOW_RE_STR = (
     r'^(?:(?:x|th|ig|tt|tk|yt)\d{2}_[a-z0-9_\-]{1,32}'
     r'|(?:x|th|ig|reel|tiktok|short|yt|moshimo|note|line|push)_[a-z0-9_\-]{1,32}'
     r'|ref_(?:google|yahoo_bing|youtube|instagram|threads|tiktok|x|note|ai_search)'
-    r'|x|th|ig|yt|note|line|push_watch|line_bot)$'
+    r'|x|th|ig|yt|note|line|line_share|x_dome|push_watch|line_bot)$'
 )
 
 
@@ -1138,6 +1138,10 @@ def describe_inflow_tag(tag: str) -> str:
         return "🔔 条件ウォッチWebプッシュ通知（リピート再訪）"
     if t == 'line_bot':
         return "💬 公式LINE自動応答Bot（リピート再訪）"
+    if t == 'line_share':
+        return "💬 LINE相方相談カード共有（ペア合流・バイラル再訪）"
+    if t == 'x_dome':
+        return "𝕏 X 大型ドーム・アリーナ公演日実測速報"
     if t.startswith('ig'):
         return f"📸 Instagram（{t}）"
     return f"📥 外部SNS流入（{t}）"

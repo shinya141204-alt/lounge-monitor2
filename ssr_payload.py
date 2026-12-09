@@ -904,6 +904,7 @@ def build_top_provenance_meta(initial_status: dict, local_db_mod=None, is_testin
 
     cov = {}
     fc_summary = {}
+    daytime_briefing = None
     if local_db_mod is not None:
         try:
             cov = local_db_mod.get_moat_coverage_summary() or {}
@@ -918,6 +919,13 @@ def build_top_provenance_meta(initial_status: dict, local_db_mod=None, is_testin
                 _maybe_warm_forecast_30d_async(local_db_mod)
         except Exception:
             fc_summary = {}
+        try:
+            if hasattr(local_db_mod, 'get_daytime_briefing_summary'):
+                daytime_briefing = local_db_mod.get_daytime_briefing_summary(
+                    now_jst=now_jst.replace(tzinfo=None), allow_blocking=False
+                )
+        except Exception:
+            daytime_briefing = None
 
     raw_snapshots = int(cov.get('raw_snapshots') or 0)
     since_src = str(cov.get('rollup_min_date') or cov.get('min_timestamp') or '')
@@ -965,6 +973,7 @@ def build_top_provenance_meta(initial_status: dict, local_db_mod=None, is_testin
         'preopen_domestic_count': len(preopen_dom),
         'all_closed_mode': all_closed_mode,
         'today_wd_ja': today_wd_ja,
+        'daytime_briefing': daytime_briefing,
     }
 
 

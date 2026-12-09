@@ -430,7 +430,7 @@ class SeoLlmoDesignGoalAuditTests(unittest.TestCase):
         for variant_html in (r_shinjuku, r_fukuoka, r_root):
             self.assertIn('<link rel="canonical" href="https://aiseki-navi.com/price-comparison">', variant_html)
         self.assertIn("<title>新宿・西新宿（4店）の相席ラウンジ料金", r_shinjuku)
-        self.assertIn("<title>相席ラウンジ料金・男性割引イベント比較｜", r_root)
+        self.assertIn("<title>相席ラウンジ料金比較｜オリエンタルラウンジ・ASOBIBAR（アソビバー）", r_root)
 
 
 

@@ -1235,7 +1235,7 @@ def dispatch_scheduled_youtube_short(
                 fp.write(mp4_bytes)
             ctx = reel_generator.build_reel_context(stores, reel_type="live_top5", now_jst=now_dt)
             title = f"今夜の全国リアルタイム男女比TOP5（{biz_date}） #相席ラウンジ #相席ナビ #Shorts"
-            desc = reel_generator.build_reel_caption(ctx) + "\n\n▼ リアルタイム全店は @aiseki_navi プロフィールのリンクから\n#Shorts"
+            desc = reel_generator.build_reel_caption(ctx) + "\n\n▼ 行く前の現在人数・料金比較は『相席ナビ』で検索（または @aiseki_navi プロフィールから）\n#Shorts"
             res = upload_short_video_to_youtube(tmp_mp4, title=title, description=desc, session_key_id=f"live_{biz_date}")
             if res.get("ok"):
                 ts_s = now_dt.strftime("%Y-%m-%d %H:%M:%S")
