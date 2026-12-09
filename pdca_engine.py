@@ -871,6 +871,12 @@ def _classify_sns_tag(tag: str) -> tuple:
         st = re.sub(r"^(?:ig_)?reels?_?|^tiktok_?|^shorts?_?", "", t) or "short_hook"
         return "reels", "20:00" if "moshimo" in t else "21:30", st
 
+    if t in ("line", "line_share", "line_bot", "push_watch") or t.startswith(("line_", "push_")):
+        return "line_retention", "21:00", t
+
+    if t == "x_dome" or t.startswith("x_dome"):
+        return "x", "21:00", "dome_surge"
+
     if t == "ref_x":
         return "x", "21:00", "ref_x"
     m_x = re.match(r"^x(\d{2})_(.+)$", t)
@@ -968,7 +974,7 @@ def _build_sns_channel_efficiency(
             "default_style": "公演日×街別ギャップ・ハシゴ型 (hub_gap)",
             "posts_logged": len(x_hist or []),
             "priority": 4,
-            "base_tactic": "ドーム・アリーナ公演日の終演60分前・終演直後と22時速報で『具体店名×徒歩5分実測ギャップ』を出し、?s=識別リンク（平均7.9訪問/投稿）から即座に着地させる。",
+            "base_tactic": "ドーム・アリーナ公演日の終演60分前・終演直後と22時速報で『具体店名×徒歩5分実測ギャップ』を出し、?s=識別リンクから即座に着地させる。",
         },
         {
             "channel_key": "threads",
@@ -987,6 +993,15 @@ def _build_sns_channel_efficiency(
             "posts_logged": ig_carousel_logged,
             "priority": 2,
             "base_tactic": "SNS編集部の週末5枚組スライドで保存数を稼ぎ、ストーリーズのリンクスタンプ（?s=ig_story）からリアルタイム順位へ直結。",
+        },
+        {
+            "channel_key": "line_retention",
+            "label": "💬 LINE相方共有・通知（バイラル＆再訪）",
+            "default_slot": "20:30〜22:00（合流前相談・条件到達通知）",
+            "default_style": "2店舗比較LINEカード (line_share) ＆ Webプッシュ通知",
+            "posts_logged": 0,
+            "priority": 3,
+            "base_tactic": "店舗詳細・ボトムシートの『相方/友達にLINEで送る（?s=line_share）』と星ピン直後の条件通知で、広告費ゼロの紹介流入と再訪率を伸ばす。",
         },
     ]
 

@@ -46,7 +46,7 @@ class TestDecemberGrowthAndRetentionV66(unittest.TestCase):
         self.assertIn("<title>ag（アグ）・オリエンタルラウンジ・JIS（ジス）の違い｜", r_comp)
 
         r_dress = self.client.get("/guide/dress-code-cleanliness?staff_test=1").get_data(as_text=True)
-        self.assertIn("<title>オリエンタルラウンジ・ASOBIBAR（アソビバー）・ag（アグ）・JIS（ジス）の服装基準｜", r_dress)
+        self.assertIn("<title>相席ラウンジの服装・NG基準｜オリエンタルラウンジ・ASOBIBAR（アソビバー）", r_dress)
 
         with app_module.data_lock:
             orig_data = list(app_module.latest_data.get("full_data") or [])
@@ -88,6 +88,7 @@ class TestDecemberGrowthAndRetentionV66(unittest.TestCase):
             self.assertIn("相方にLINEで送る", html)
             self.assertIn('id="hero-quick-watch-btn"', html)
             self.assertNotIn("#OLG", html)
+            self.assertNotIn("1名入店1名入店", html)
         finally:
             with app_module.data_lock:
                 app_module.latest_data["full_data"] = orig_data
@@ -139,6 +140,20 @@ class TestDecemberGrowthAndRetentionV66(unittest.TestCase):
                 self.assertEqual(brief["yesterday_top"]["max_women"], 42)
                 self.assertIn("JIS 梅田", brief["per_store_tonight_wd"])
                 self.assertEqual(brief["per_store_tonight_wd"]["JIS 梅田"]["avg_women"], 28)
+
+        # Verify Kinshicho is never misclassified into Nagoya hub, and line_share maps to line_retention in PDCA
+        self.assertEqual(local_db._detect_briefing_hub_ja("OLG 錦糸町", "オリエンタルラウンジ 錦糸町", "kinshicho"), "")
+        import pdca_engine
+        self.assertEqual(pdca_engine._classify_sns_tag("line_share")[0], "line_retention")
+        self.assertEqual(pdca_engine._classify_sns_tag("push_watch")[0], "line_retention")
+        self.assertEqual(pdca_engine._classify_sns_tag("x_dome")[0], "x")
+
+        # Verify women_comfort condition is accepted by /api/watch-intent
+        r_wi = self.client.post(
+            "/api/watch-intent?staff_test=1",
+            json={"store_name": "JIS UMEDA", "target_cond": "women_comfort", "staff_test": True},
+        )
+        self.assertEqual(r_wi.status_code, 200)
 
 
 if __name__ == "__main__":

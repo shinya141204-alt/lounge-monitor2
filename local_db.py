@@ -3397,7 +3397,7 @@ def add_watch_intent(store_name: str, target_cond: str = "female_55", ip_hash: s
     (e.g. `female_55`: 女性比率55%以上になったら通知, `zero_wait`: 男性待ち解消で通知, `evening_peak`: 今夜の狙い目監視).
     Rate-limiting (`20/10m`) is strictly enforced per pure `ip_hash` so rotating `voter_id` cannot bypass it.
     """
-    if target_cond not in ("female_55", "zero_wait", "evening_peak"):
+    if target_cond not in ("female_55", "zero_wait", "evening_peak", "women_comfort"):
         return False, "invalid_cond"
     clean_ip_hash = str(ip_hash or "").strip()
     if not clean_ip_hash:
@@ -3524,7 +3524,7 @@ def upsert_web_push_subscription(
     canon = resolve_canonical_store_name(store_name) if store_name else ""
     if not endpoint or not p256dh or not auth or not canon:
         return False, "invalid_params"
-    if target_cond not in ("female_55", "zero_wait", "evening_peak"):
+    if target_cond not in ("female_55", "zero_wait", "evening_peak", "women_comfort"):
         return False, "invalid_cond"
 
     now_jst = datetime.datetime.now(_JST_TZ).replace(tzinfo=None)
@@ -7367,8 +7367,10 @@ def get_forecast_accuracy_report(
 
 
 _daytime_briefing_cache = {}
+_daytime_briefing_neg_cache = {}
 _daytime_briefing_lock = threading.Lock()
 _DAYTIME_BRIEFING_TTL = 900.0
+_DAYTIME_BRIEFING_NEG_TTL = 45.0
 
 _AREA_TO_ARENA_CITY = {
     "shinjuku": "tokyo",
@@ -7378,17 +7380,13 @@ _AREA_TO_ARENA_CITY = {
     "kinshicho": "tokyo",
     "machida": "tokyo",
     "tokyo": "tokyo",
-    "kanto": "tokyo",
     "yokohama": "yokohama",
     "umeda": "osaka",
     "namba": "osaka",
     "osaka": "osaka",
-    "kyoto": "osaka",
-    "kobe": "osaka",
     "nagoya": "nagoya",
     "fukuoka": "fukuoka",
     "sapporo": "sapporo",
-    "hokkaido-tohoku": "sapporo",
 }
 
 _ARENA_CITY_JA = {
@@ -7411,7 +7409,7 @@ def _detect_briefing_hub_ja(sname: str, seo_n: str, area_slug: str) -> str:
         return "新宿"
     if area_slug == "namba" or any(k in txt for k in ("難波", "心斎橋")):
         return "難波"
-    if area_slug == "nagoya" or any(k in txt for k in ("名古屋", "栄", "錦", "住吉")):
+    if "錦糸町" not in txt and (area_slug == "nagoya" or any(k in txt for k in ("名古屋", "栄", "錦", "住吉"))):
         return "名古屋"
     if area_slug == "fukuoka" or any(k in txt for k in ("福岡", "天神", "小倉")):
         return "福岡"
@@ -7447,12 +7445,16 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
     cached = _daytime_briefing_cache.get(cache_key)
     if cached is not None and (now_mono - cached[0] < _DAYTIME_BRIEFING_TTL):
         return cached[1]
+    neg_cached = _daytime_briefing_neg_cache.get(cache_key)
+    if neg_cached is not None and (now_mono - neg_cached[0] < _DAYTIME_BRIEFING_NEG_TTL):
+        return neg_cached[1]
 
     def _collect_arena_pair() -> tuple:
         t_evs = []
         tm_evs = []
+        arena_ok = True
         try:
-            raw_evs = get_upcoming_arena_events(days_ahead=2, from_date=today_str, limit=16) or []
+            raw_evs = get_upcoming_arena_events(days_ahead=2, from_date=today_str, limit=40) or []
             seen_t = set()
             seen_tm = set()
             for ev in raw_evs:
@@ -7460,16 +7462,18 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
                 vname = str(ev.get("venue_name") or "").strip()
                 if not vname:
                     continue
+                raw_end = ev.get("est_end_hour")
+                end_hr = int(raw_end) if (raw_end is not None and str(raw_end).strip().isdigit()) else None
                 item = {
                     "event_date": ed,
                     "venue_name": vname,
                     "city_key": str(ev.get("city_key") or ""),
                     "city_ja": _ARENA_CITY_JA.get(str(ev.get("city_key") or ""), ""),
                     "event_title": str(ev.get("event_title") or "").strip(),
-                    "est_end_hour": int(ev.get("est_end_hour") or 21),
+                    "est_end_hour": end_hr,
                     "source_url": str(ev.get("source_url") or ""),
                 }
-                dedup_k = (vname, item["est_end_hour"])
+                dedup_k = (vname, end_hr)
                 if ed == today_str and dedup_k not in seen_t:
                     seen_t.add(dedup_k)
                     t_evs.append(item)
@@ -7477,11 +7481,10 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
                     seen_tm.add(dedup_k)
                     tm_evs.append(item)
         except Exception:
-            pass
-        return t_evs[:4], tm_evs[:4]
+            arena_ok = False
+        return t_evs[:4], tm_evs[:4], arena_ok
 
-    if not allow_blocking and _sync_in_progress:
-        t_evs, tm_evs = _collect_arena_pair()
+    def _empty_fallback_payload(t_evs, tm_evs):
         return {
             "today_str": today_str,
             "yesterday_str": yesterday_str,
@@ -7498,12 +7501,23 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
             "area_to_city_map": dict(_AREA_TO_ARENA_CITY),
         }
 
-    with _daytime_briefing_lock:
+    if not allow_blocking and _sync_in_progress:
+        t_evs, tm_evs, _ = _collect_arena_pair()
+        return _empty_fallback_payload(t_evs, tm_evs)
+
+    acquired = _daytime_briefing_lock.acquire(blocking=bool(allow_blocking))
+    if not acquired:
+        if cached is not None:
+            return cached[1]
+        t_evs, tm_evs, _ = _collect_arena_pair()
+        return _empty_fallback_payload(t_evs, tm_evs)
+
+    try:
         cached2 = _daytime_briefing_cache.get(cache_key)
         if cached2 is not None and (time.monotonic() - cached2[0] < _DAYTIME_BRIEFING_TTL):
             return cached2[1]
 
-        t_evs, tm_evs = _collect_arena_pair()
+        t_evs, tm_evs, arena_ok = _collect_arena_pair()
         per_store_yesterday = {}
         yesterday_top = None
         yesterday_hubs = []
@@ -7532,9 +7546,9 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
             if _db_available() and _ensure_moat_rollup_schema():
                 y_rows = _fetch_all_rows(
                     """
-                    SELECT store_name, hour_jst, max_women, max_men, avg_women, avg_men
+                    SELECT store_name, hour_jst, max_women, max_men, avg_women, avg_men, avg_wpct
                     FROM store_hourly_rollups
-                    WHERE business_date = ? AND sample_count >= 1 AND max_women > 0
+                    WHERE business_date = ? AND sample_count >= 3 AND max_women >= 6
                     """,
                     (yesterday_str,),
                 )
@@ -7546,10 +7560,15 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
                     mw = int(r[2] or 0)
                     mm = int(r[3] or 0)
                     aw = float(r[4] or 0.0)
+                    am = float(r[5] or 0.0)
+                    awpct = float(r[6] or 0.0)
                     prev = per_store_yesterday.get(sn)
                     score = (mw, round(aw, 2), -abs(22 - (hr if hr >= 12 else hr + 24)))
                     if prev is None or score > prev["_score"]:
-                        tot_p = mw + mm
+                        avg_w_int = int(round(aw))
+                        avg_m_int = int(round(am))
+                        tot_avg = avg_w_int + avg_m_int
+                        true_avg_wpct = int(round(awpct)) if awpct > 0 else (int(round((avg_w_int / tot_avg) * 100)) if tot_avg > 0 else 0)
                         seo_n = store_master.seo_name(sn)
                         minfo = master.get(sn) or {}
                         aslug = str(minfo.get("area_slug") or "")
@@ -7561,14 +7580,16 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
                             "peak_hour": hr,
                             "peak_hour_label": f"翌{hr}時台" if hr < 6 else f"{hr}時台",
                             "max_women": mw,
-                            "men_at_peak": mm,
-                            "wpct_at_peak": int(round((mw / tot_p) * 100)) if tot_p > 0 else 0,
+                            "men_at_peak": avg_m_int,
+                            "avg_women_int": avg_w_int,
+                            "avg_men_int": avg_m_int,
+                            "wpct_at_peak": true_avg_wpct,
                             "_score": score,
                         }
 
                 ranked_y = sorted(
                     per_store_yesterday.values(),
-                    key=lambda x: (x["max_women"], x["wpct_at_peak"]),
+                    key=lambda x: (x["max_women"], x["avg_women_int"]),
                     reverse=True,
                 )
                 for item in per_store_yesterday.values():
@@ -7585,8 +7606,6 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
                     for hj in hub_order:
                         if hj in hub_best:
                             yesterday_hubs.append(hub_best[hj])
-                        if len(yesterday_hubs) >= 4:
-                            break
 
                 same_wd_dates = [
                     (biz_date - datetime.timedelta(days=7 * k)).strftime("%Y-%m-%d")
@@ -7610,7 +7629,7 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
                     nd = int(r[1] or 0)
                     wa = float(r[2] or 0.0)
                     ma = float(r[3] or 0.0)
-                    if nd < 2 or (wa + ma) < 2.0:
+                    if nd < 2 or (wa + ma) < 4.0:
                         continue
                     rw = int(round(wa))
                     rm = int(round(ma))
@@ -7648,10 +7667,15 @@ def get_daytime_briefing_summary(now_jst: datetime.datetime = None, allow_blocki
             "tomorrow_arena_events": tm_evs,
             "area_to_city_map": dict(_AREA_TO_ARENA_CITY),
         }
-        if db_ok and (yesterday_top is not None or tonight_wd_top3 or t_evs or tm_evs):
+        if db_ok and arena_ok and (yesterday_top is not None or tonight_wd_top3 or t_evs or tm_evs):
             if len(_daytime_briefing_cache) >= 8:
                 _daytime_briefing_cache.clear()
             _daytime_briefing_cache[cache_key] = (time.monotonic(), payload)
+            _daytime_briefing_neg_cache.pop(cache_key, None)
+        else:
+            _daytime_briefing_neg_cache[cache_key] = (time.monotonic(), payload)
         return payload
+    finally:
+        _daytime_briefing_lock.release()
 
 

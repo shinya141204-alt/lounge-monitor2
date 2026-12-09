@@ -57,6 +57,7 @@ CONDITION_LABELS_JA = {
     "female_55": "女性比55%以上",
     "zero_wait": "女性優位・待ち緩和",
     "evening_peak": "女性14名以上",
+    "women_comfort": "女子待ち0・案内スムーズ",
 }
 
 _vapid_lock = threading.Lock()
@@ -369,6 +370,8 @@ def does_store_match_watch_condition(store_obj: dict, target_cond: str) -> bool:
         return w >= 6 and w > m and wait_groups == 0
     if target_cond == "evening_peak":
         return w >= 14
+    if target_cond == "women_comfort":
+        return w >= 3 and tot >= 8 and m >= w
     return False
 
 

@@ -72,7 +72,7 @@ def api_push_subscribe():
     if not raw_store and raw_slug:
         raw_store = store_master.store_by_slug(raw_slug) or ""
     target_cond = str(payload.get("target_cond") or payload.get("condition_type") or "female_55").strip()
-    if not raw_store or len(raw_store) > 80 or target_cond not in ("female_55", "zero_wait", "evening_peak"):
+    if not raw_store or len(raw_store) > 80 or target_cond not in ("female_55", "zero_wait", "evening_peak", "women_comfort"):
         return jsonify({"ok": False, "status": "error", "error": "Invalid store or condition"}), 400
 
     import ops_governance

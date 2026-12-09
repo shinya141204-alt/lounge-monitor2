@@ -2282,7 +2282,7 @@ def post_watch_intent():
     payload = raw_payload or {}
     raw_store = str(payload.get('store_name', '')).strip()
     target_cond = str(payload.get('target_cond', 'female_55')).strip()
-    if not raw_store or target_cond not in ('female_55', 'zero_wait', 'evening_peak'):
+    if not raw_store or target_cond not in ('female_55', 'zero_wait', 'evening_peak', 'women_comfort'):
         return jsonify({'status': 'error', 'error': 'Invalid parameters'}), 400
     if len(raw_store) > 80:
         return jsonify({'status': 'error', 'error': 'Invalid store'}), 400

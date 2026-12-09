@@ -489,7 +489,7 @@ def store_detail_page(store_slug):
                     otot = ow + om
                     oh_info = store_hours.get_business_hours_status(oname, total_guests=otot)
                     dkm = km_map.get(oname)
-                    walk_min = int(max(1, round(dkm * 1.3 / 0.08))) if (dkm is not None and dkm <= 1.5) else None
+                    walk_min = int(max(1, round(dkm * 1.3 / 0.08))) if (dkm is not None and dkm <= 1.0) else None
                     o_disp = (store_master.get(oname) or {}).get('display_name') or store_master.seo_name(oname)
                     o_bkey = store_master.brand_key_of(oname)
                     o_short_brand = {
@@ -500,7 +500,8 @@ def store_detail_page(store_slug):
                     }.get(o_bkey, '')
                     o_compact_name = store_master.seo_name(oname)
                     if o_short_brand and o_disp and not o_disp.startswith(o_short_brand):
-                        o_compact_name = f"{o_short_brand} {o_disp}"
+                        sep = '' if o_short_brand.endswith('）') else ' '
+                        o_compact_name = f"{o_short_brand}{sep}{o_disp}"
                     nearby_stores.append({
                         'name': oname,
                         'seo_name': store_master.seo_name(oname),
@@ -522,11 +523,11 @@ def store_detail_page(store_slug):
         hero_nearby_stores = nearby_stores[:3]
         hero_nearby_is_walkable = any(ns.get('walk_min') is not None for ns in hero_nearby_stores)
         hero_nearby_gap_pt = None
-        if tot > 0 and hero_nearby_stores:
+        if tot >= 10 and hero_nearby_stores:
             _gaps = [
                 abs(wpct - ns['wpct'])
                 for ns in hero_nearby_stores
-                if (ns['women'] + ns['men']) > 0 and (ns.get('walk_min') is not None or not hero_nearby_is_walkable)
+                if (ns['women'] + ns['men']) >= 10 and (ns.get('walk_min') is not None or not hero_nearby_is_walkable)
             ]
             if _gaps:
                 hero_nearby_gap_pt = max(_gaps)
@@ -662,7 +663,7 @@ def store_detail_page(store_slug):
                     y_rec = (dbrief.get('per_store_yesterday') or {}).get(sname)
                     w_rec = (dbrief.get('per_store_tonight_wd') or {}).get(sname)
                     a2c = dbrief.get('area_to_city_map') or {}
-                    ckey = a2c.get(area_slug or '', '')
+                    ckey = '' if '仙台' in sname else a2c.get(area_slug or '', '')
                     city_evs = [
                         e for e in (dbrief.get('today_arena_events') or [])
                         if ckey and e.get('city_key') == ckey
@@ -1051,7 +1052,10 @@ def store_detail_page(store_slug):
                 str(self_prof.get('solo_rule') or '').strip()
                 if isinstance(self_prof, dict) else ''
             )
-            _solo_desc_part = f"・1名入店{_solo_rule_txt}" if (_solo_rule_txt and _solo_rule_txt != 'None') else ''
+            if _solo_rule_txt and _solo_rule_txt != 'None':
+                _solo_desc_part = f"・{_solo_rule_txt}" if _solo_rule_txt.startswith(('1名', '男性1名')) else f"・1名入店{_solo_rule_txt}"
+            else:
+                _solo_desc_part = ''
 
             def _safe_num_int(val, default=0):
                 try:

@@ -16109,6 +16109,7 @@ body.theme-light .hero-nearby-item:hover {
 
 .hero-nearby-item .hni-name {
     font-weight: 600;
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -16116,12 +16117,18 @@ body.theme-light .hero-nearby-item:hover {
 }
 
 .hero-nearby-item .hni-walk {
-    font-size: 0.72rem;
-    font-weight: 500;
+    flex: 0 0 auto;
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--calm-surface);
     color: var(--calm-sub);
+    white-space: nowrap;
 }
 
 body.theme-light .hero-nearby-item .hni-walk {
+    background: #ffffff;
     color: var(--calm-light-sub);
 }
 
