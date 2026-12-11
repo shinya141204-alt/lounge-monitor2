@@ -322,12 +322,18 @@ def run_data_audit(live_stores=None, all_events=None, now_jst=None, send_alerts=
     elif warnings:
         status = "warning"
 
+    suspended_domestic_names = sorted(
+        k for k in domestic_master_names if store_master.is_temporarily_closed(k)
+    )
+
     report = {
         "status": status,
         "checked_at": now_jst.strftime("%Y-%m-%d %H:%M:%S"),
         "summary": {
             "total_master_stores": len(master_names),
             "domestic_stores": len(domestic_master_names),
+            "active_domestic_stores": len(domestic_master_names) - len(suspended_domestic_names),
+            "temporarily_closed_stores": len(suspended_domestic_names),
             "hours_registered": len(master_names) - len(missing_hours),
             "price_registered": len(domestic_master_names) - len(missing_price),
             "issue_count": len(issues),
@@ -335,6 +341,7 @@ def run_data_audit(live_stores=None, all_events=None, now_jst=None, send_alerts=
             "hours_drift_count": len(hours_drifts),
             "revision_notice_count": len(revision_notices),
         },
+        "temporarily_closed_list": suspended_domestic_names,
         "issues": issues,
         "warnings": warnings,
         "hours_drifts": hours_drifts,

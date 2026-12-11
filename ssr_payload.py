@@ -198,6 +198,7 @@ def get_store_spec_map() -> dict:
                     'is_flat_rate': is_flat,
                     'is_standing': is_standing,
                     'is_korea': is_kor,
+                    'suspension_info': store_master.suspension_info(sname),
                 }
                 built[sname] = entry
                 seo_n = store_master.seo_name(sname)
@@ -569,8 +570,20 @@ def attach_card_ux_metadata(
     is_jis_pos_measured = (source_kind == 'jis_pos') and (raw_jis_m is not None)
     jis_wait_grp = max(0, int(raw_jis_m)) if is_jis_pos_measured else 0
     is_open_now = bool(item.get('is_open_now'))
+    susp_info = spec.get('suspension_info') if tot == 0 else None
+    item['is_suspended'] = bool(susp_info)
+    if susp_info:
+        item['suspension_badge'] = susp_info.get('suspension_badge') or '休業・公式配信休止中'
+        item['suspension_short'] = susp_info.get('suspension_short') or '公式サイトで最新営業状況をご確認ください'
+    else:
+        item['suspension_badge'] = None
+        item['suspension_short'] = None
+
     if tot == 0:
-        if is_open_now:
+        if susp_info:
+            p2_sig_txt = item['suspension_badge']
+            p2_sig_cls = 'is-wait is-closed'
+        elif is_open_now:
             p2_sig_txt = '営業中（0 : 0）'
             p2_sig_cls = 'is-ok'
         else:
@@ -647,7 +660,9 @@ def attach_card_ux_metadata(
     item['plan2_staff_sub_text'] = ' ・ '.join(staff_sub_parts)
 
     if tot == 0:
-        if is_open_now:
+        if susp_info:
+            p2_fc_txt = item['suspension_short']
+        elif is_open_now:
             p2_fc_txt = '現在営業中（入店あり次第・毎分自動更新）'
         else:
             open_short = item['open_time_short']
@@ -769,6 +784,7 @@ def finalize_enriched_ranking(
         items.sort(
             key=lambda x: (
                 isinstance(x, dict) and not is_korea_store(x),
+                not bool(x.get('is_suspended')) if isinstance(x, dict) else False,
                 _peak_metric(x) if isinstance(x, dict) else -1.0,
                 int(x.get('women') or 0) if isinstance(x, dict) else 0,
                 int(x.get('men') or 0) if isinstance(x, dict) else 0,
@@ -779,6 +795,7 @@ def finalize_enriched_ranking(
         items.sort(
             key=lambda x: (
                 isinstance(x, dict) and not is_korea_store(x),
+                not bool(x.get('is_suspended')) if isinstance(x, dict) else False,
                 not bool(x.get('is_preopen_zero')) if isinstance(x, dict) else False,
                 int(x.get('women') or 0) if isinstance(x, dict) else 0,
                 int(x.get('men') or 0) if isinstance(x, dict) else 0,

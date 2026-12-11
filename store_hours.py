@@ -205,11 +205,28 @@ def get_business_hours_status(store_name: str, now_jst: datetime.datetime = None
         today_hours_label = _fmt_hour_span(open_h, close_h)
         scheduled_open = (open_h * 60) <= cur_minutes < (close_h * 60)
 
-    is_open_now = True if (int(total_guests or 0) > 0) else scheduled_open
+    has_live_guests = int(total_guests or 0) > 0
+    susp = None
+    if not has_live_guests:
+        try:
+            import store_master
+            susp = store_master.suspension_info(store_name)
+        except Exception:
+            susp = None
+
+    if susp:
+        is_open_now = False
+        scheduled_open = False
+        today_hours_label = susp.get("suspension_badge") or "休業・公式配信休止中"
+    else:
+        is_open_now = True if has_live_guests else scheduled_open
 
     return {
         "is_open_now": is_open_now,
         "scheduled_open": scheduled_open,
+        "is_suspended": bool(susp),
+        "suspension_badge": susp.get("suspension_badge") if susp else None,
+        "suspension_short": susp.get("suspension_short") if susp else None,
         "hours_label": spec["label"],
         "today_hours_label": today_hours_label,
         "schedule_spec": spec,

@@ -289,6 +289,9 @@ def _render_brand_page(brand_slug):
                     'women_diff': int(s_live.get('women_diff', 0) or 0),
                     'men_diff': int(s_live.get('men_diff', 0) or 0),
                     'is_open_now': h_info['is_open_now'],
+                    'is_suspended': bool(h_info.get('is_suspended')),
+                    'suspension_badge': h_info.get('suspension_badge'),
+                    'suspension_short': h_info.get('suspension_short'),
                     'today_hours_label': h_info['today_hours_label'],
                     'hours_label': h_info['hours_label'],
                     'solo_rule': (p_prof or {}).get('solo_rule') or '',
@@ -299,7 +302,16 @@ def _render_brand_page(brand_slug):
                     'wf_h00': wf_h00,
                 })
 
-        matched.sort(key=lambda x: (x.get('region') != 'Korea', x['women'], x['men'], bool(x.get('is_open_now'))), reverse=True)
+        matched.sort(
+            key=lambda x: (
+                x.get('region') != 'Korea',
+                not bool(x.get('is_suspended')),
+                x['women'],
+                x['men'],
+                bool(x.get('is_open_now')),
+            ),
+            reverse=True,
+        )
         dom_rank = 0
         for item in matched:
             if item.get('region') != 'Korea':
@@ -445,7 +457,11 @@ def store_detail_page(store_slug):
                 'ヤタコイ': 'https://yatakoi.com/',
             }.get(raw_brand, 'https://oriental-lounge.com/')
 
-        if live_data_missing:
+        susp_info = store_master.suspension_info(sname) if tot == 0 else None
+
+        if susp_info:
+            crowd_comment = susp_info['suspension_badge']
+        elif live_data_missing:
             if hours_info['is_open_now']:
                 crowd_comment = f"ライブデータ取得待機中（本日 {hours_info['today_hours_label']}）"
             else:
@@ -476,7 +492,15 @@ def store_detail_page(store_slug):
         nearby_limit = core.STORE_PAGE_NEARBY_LIMIT
         nearby_stores = []
         if area_slug:
-            area_live = [o for o in get_stores_for_area(area_slug, raw_stores) if o.get('name') and o.get('name') != sname]
+            area_live = [
+                o for o in get_stores_for_area(area_slug, raw_stores)
+                if o.get('name')
+                and o.get('name') != sname
+                and not (
+                    store_master.is_temporarily_closed(o.get('name'))
+                    and (int(o.get('women') or 0) + int(o.get('men') or 0)) == 0
+                )
+            ]
             nearest_with_km = core._nearest_stores_with_km(sname, [o.get('name') for o in area_live], nearby_limit)
             nearest_names = [n for n, _ in nearest_with_km]
             km_map = {n: km for n, km in nearest_with_km}
@@ -550,6 +574,8 @@ def store_detail_page(store_slug):
             'crowd_comment': crowd_comment,
             'map_url': map_url,
             'is_open_now': hours_info['is_open_now'],
+            'is_suspended': bool(susp_info),
+            'suspension_info': susp_info,
             'today_hours_label': hours_info['today_hours_label'],
             'hours_label': hours_info['hours_label'],
             'hours_spec': hours_info['schedule_spec'],
@@ -828,7 +854,11 @@ def store_detail_page(store_slug):
                     )
                 )
             )
-            if live_fresh_guests and hours_info['is_open_now']:
+            if susp_info:
+                op_status_code = 'temporarily_closed'
+                op_badge = susp_info['suspension_badge']
+                op_summary = susp_info['suspension_notice'] or f"{store_obj['seo_name']}は現在営業休止・リアルタイム配信対象外となっています（最新の再開予定は公式サイトをご確認ください）"
+            elif live_fresh_guests and hours_info['is_open_now']:
                 ts_note = f"{last_updated_safe}時点・" if last_updated_safe else ""
                 op_status_code = 'active_open'
                 op_badge = '計測中（営業時間内）'
@@ -957,8 +987,8 @@ def store_detail_page(store_slug):
                 )
 
             _q1_text = (
-                f"{_faq_name}の営業時間と最新の営業状況（休業・閉店確認）は？"
-                if store_obj['slug'] == 'jis-matsuyama'
+                f"{_faq_name}の最新営業状況（休業・閉店確認）と通常営業時間は？"
+                if (susp_info or store_obj['slug'] in ('jis-matsuyama', 'jis-kumamoto'))
                 else f"{_faq_name}の営業時間・本日の営業状況は？"
             )
             store_faq_items = [
@@ -1025,7 +1055,11 @@ def store_detail_page(store_slug):
             else:
                 _title_alias_sfx = ''
             _title_base = f"{_seo_n}{_title_alias_sfx}"
-            if _slug_v == 'oriental-lounge-fukuoka':
+            if susp_info and _slug_v == 'jis-matsuyama':
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜休業・閉店確認・客層・料金｜相席ナビ"
+            elif susp_info and _slug_v == 'jis-kumamoto':
+                store_seo_title = f"{_title_base} 現在人数・レビュー評判｜臨時休業・客層・料金｜相席ナビ"
+            elif _slug_v == 'oriental-lounge-fukuoka':
                 store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・JIS比較・料金｜相席ナビ"
             elif _slug_v == 'asobibar-shinjuku':
                 store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・料金・新宿比較｜相席ナビ"
@@ -1075,7 +1109,17 @@ def store_detail_page(store_slug):
 
             _m7w = _safe_num_int(store_analytics.get('max_7d_women')) if isinstance(store_analytics, dict) else 0
             if _slug_v == 'oriental-lounge-oita':
-                _tail_focus = "現場レポートや大分・都町の客層・口コミ・レビュー評判傾向、時間帯別料金・単独待機料も掲載。"
+                _tail_focus = "現場レポートや大分・都町の客層・口コミ・レビュー評判傾向、時間帯別料金・単独待機料・1名入店可否も掲載。"
+            elif _slug_v == 'oriental-lounge-utsunomiya':
+                _tail_focus = "宇都宮・オリオン通り周辺の客層・口コミ・レビュー評判傾向、水曜定休ルール・早割料金・1名入店可否も掲載。"
+            elif _slug_v == 'ag-hiroshima':
+                _tail_focus = "広島・流川／新天地3店舗（ALFA・CLOVERS）との客層・レビュー評判比較、20代中心の料金・1名入店可否も掲載。"
+            elif _slug_v == 'ag-shibuya':
+                _tail_focus = "渋谷本店・ASOBIBAR渋谷との客層・年齢層・レビュー評判比較、早割440円からの料金・入店ルールも掲載。"
+            elif _slug_v == 'ag-umeda':
+                _tail_focus = "梅田・阪急東通りの客層・レビュー評判傾向、大阪駅前・JIS梅田との男女比比較・料金・1名入店可否も掲載。"
+            elif _slug_v == 'oriental-lounge-kumamoto':
+                _tail_focus = "熊本・下通で現在稼働中の主力ラウンジの実測客層・レビュー評判傾向、時間帯別料金・1名入店可否も掲載。"
             elif _slug_v == 'oriental-lounge-fukuoka':
                 _tail_focus = "福岡・天神のJIS（ジス）福岡・ASOBIBAR（アソビバー）福岡天神との料金・客層・レビュー評判比較を掲載。"
             elif _slug_v == 'asobibar-shinjuku':
@@ -1083,7 +1127,19 @@ def store_detail_page(store_slug):
             else:
                 _tail_focus = f"実測データに基づく客層・レビュー評判傾向、料金{_solo_desc_part}・近隣店比較を掲載。"
 
-            if tot > 0:
+            if susp_info and _slug_v == 'jis-matsuyama':
+                store_meta_description = (
+                    f"{_desc_head}の最新営業・休業状況（閉店確認）。現在JIS公式サイトの店舗一覧およびリアルタイム人数配信から除外（営業休止・店舗ページ非公開、直近30日稼働0件）されています。"
+                    "休業前の公式料金仕様と中国・四国エリアで現在稼働中の相席ラウンジ5店舗も案内。"
+                )
+            elif susp_info and _slug_v == 'jis-kumamoto':
+                store_meta_description = (
+                    f"{_desc_head}はJIS公式発表により2026年8月2日から当面の間臨時休業中です（リアルタイム人数配信も休止中）。"
+                    "熊本・下通で徒歩約2分の現役営業店「オリエンタルラウンジ 熊本」の現在人数比較と、JIS熊本の公式料金仕様を掲載。"
+                )
+            elif susp_info:
+                store_meta_description = f"{_desc_head}は現在{susp_info['suspension_badge']}です。{susp_info['suspension_notice']}"
+            elif tot > 0:
                 store_meta_description = (
                     f"{_desc_head}のいまの人数・男女比を毎分更新（ただいま女性{women}名・男性{men}名／女性比{wpct}%）。"
                     f"{_tail_focus}"
@@ -1163,6 +1219,10 @@ def store_detail_page(store_slug):
             _rd_peak_badge = "現在ライブ実測"
             _rd_peak_val = f"現在 女性{women}名・男性{men}名（女性比{wpct}%）"
             _rd_peak_sub = "リアルタイムの店舗在店人数を毎分更新で表示しています。"
+        elif susp_info:
+            _rd_peak_badge = susp_info['suspension_badge']
+            _rd_peak_val = susp_info['suspension_short']
+            _rd_peak_sub = "公式リアルタイム人数配信が再開され次第、毎分自動計測に復帰します。"
         else:
             _rd_peak_badge = "統計蓄積中"
             _rd_peak_val = "リアルタイム計測蓄積中"

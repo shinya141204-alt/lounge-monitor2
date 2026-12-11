@@ -1032,10 +1032,19 @@ def diagnose_tonight_plan(
     master_map = store_master.load() or {}
 
     portal_slug = area_cfg["portal_slug"]
+    def _is_active_concierge_candidate(sn: str) -> bool:
+        if store_master.is_temporarily_closed(sn):
+            le = live_map.get(sn) or {}
+            if (int(le.get("women") or 0) + int(le.get("men") or 0)) <= 0:
+                return False
+        return True
+
     visible_area_stores = [
         sname
         for sname in area_cfg["stores"]
-        if (not master_map or sname in master_map) and not ops_governance.is_store_hidden(sname)
+        if (not master_map or sname in master_map)
+        and not ops_governance.is_store_hidden(sname)
+        and _is_active_concierge_candidate(sname)
     ]
 
     evaluated = []

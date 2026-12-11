@@ -882,12 +882,15 @@
                 <div class="live-store-card" data-store-name="{{ s.seo_name or (s.name | seo_store_name) }}">
                     <div class="live-store-name">
                         <span>{{ s.seo_name or (s.name | seo_store_name) }}</span>
-                        <span style="font-size: 0.74rem; color: var(--accent-text); font-weight: 600;">{% if tot > 0 %}女性比 {{ wpct }}%{% elif s.is_open_now %}営業中（0 : 0）{% else %}営業時間外{% endif %}</span>
+                        <span style="font-size: 0.74rem; color: var(--accent-text); font-weight: 600;">{% if tot > 0 %}女性比 {{ wpct }}%{% elif s.is_suspended %}{{ s.suspension_badge or '休業・配信休止中' }}{% elif s.is_open_now %}営業中（0 : 0）{% else %}営業時間外{% endif %}</span>
                     </div>
                     <div class="live-counts-row">
                         {% if tot > 0 or s.is_open_now %}
                         <span class="tot-w">女性 {{ s.women }}名{% if (s.women_diff or 0) > 0 %} <small style="font-size:0.74rem; opacity:0.9;">(↗ +{{ s.women_diff }})</small>{% endif %}</span>
                         <span class="tot-m">男性 {{ s.men }}名{% if (s.men_diff or 0) > 0 %} <small style="font-size:0.74rem; opacity:0.9;">(↗ +{{ s.men_diff }})</small>{% endif %}</span>
+                        {% elif s.is_suspended %}
+                        <span style="color: var(--text-sub); font-size: 0.76rem; font-weight: 500;">{{ s.suspension_short or '公式配信休止中' }}</span>
+                        <span></span>
                         {% else %}
                         <span style="color: var(--text-sub); font-size: 0.78rem; font-weight: 500;">本日 {{ s.today_hours_label }}</span>
                         <span></span>
@@ -1089,12 +1092,15 @@
                 <div class="live-store-card" data-store-name="{{ s.seo_name or (s.name | seo_store_name) }}">
                     <div class="live-store-name">
                         <span>{{ s.seo_name or (s.name | seo_store_name) }}</span>
-                        <span style="font-size: 0.74rem; color: var(--accent-text); font-weight: 600;">{% if tot > 0 %}女性比 {{ wpct }}%{% elif s.is_open_now %}営業中（0 : 0）{% else %}営業時間外{% endif %}</span>
+                        <span style="font-size: 0.74rem; color: var(--accent-text); font-weight: 600;">{% if tot > 0 %}女性比 {{ wpct }}%{% elif s.is_suspended %}{{ s.suspension_badge or '休業・配信休止中' }}{% elif s.is_open_now %}営業中（0 : 0）{% else %}営業時間外{% endif %}</span>
                     </div>
                     <div class="live-counts-row">
                         {% if tot > 0 or s.is_open_now %}
                         <span class="tot-w">女性 {{ s.women }}名{% if (s.women_diff or 0) > 0 %} <small style="font-size:0.74rem; opacity:0.9;">(↗ +{{ s.women_diff }})</small>{% endif %}</span>
                         <span class="tot-m">男性 {{ s.men }}名{% if (s.men_diff or 0) > 0 %} <small style="font-size:0.74rem; opacity:0.9;">(↗ +{{ s.men_diff }})</small>{% endif %}</span>
+                        {% elif s.is_suspended %}
+                        <span style="color: var(--text-sub); font-size: 0.76rem; font-weight: 500;">{{ s.suspension_short or '公式配信休止中' }}</span>
+                        <span></span>
                         {% else %}
                         <span style="color: var(--text-sub); font-size: 0.78rem; font-weight: 500;">本日 {{ s.today_hours_label }}</span>
                         <span></span>

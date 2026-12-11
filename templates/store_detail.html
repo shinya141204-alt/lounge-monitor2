@@ -340,7 +340,7 @@
         <main>
         <div class="store-detail-layout" id="store-detail-layout" data-store-tab="crowd">
         <div class="store-detail-hero-slot">
-        <article class="live-hero-card" data-slim-hero="1" data-hero-store="{{ store.seo_name }}" data-hero-seo="{{ store.seo_name }}" data-hours-spec='{{ store.hours_spec | tojson }}'>
+        <article class="live-hero-card" data-slim-hero="1" data-hero-store="{{ store.seo_name }}" data-hero-seo="{{ store.seo_name }}" data-hours-spec='{{ store.hours_spec | tojson }}' data-suspension-badge="{{ (store.suspension_info.suspension_badge if (store.is_suspended and store.suspension_info) else '') }}">
             {% set hide_dup_hours = store.crowd_comment and ((store.hours_label and store.hours_label in store.crowd_comment) or (store.today_hours_label and store.today_hours_label in store.crowd_comment)) %}
             <div class="badge-row">
                 <span class="area-badge">{{ store.area_label }}</span>
@@ -354,11 +354,11 @@
             <div class="big-counts-grid slim-hero-counts">
                 <div class="count-box is-slim-w">
                     <div class="count-label">女性</div>
-                    <div class="count-num w-color" id="hero-women-num">{% if store.total > 0 %}{{ store.women }}<span style="font-size:0.95rem;">名</span>{% if (store.women_diff or 0) > 0 %}<div class="slim-count-delta" style="color: var(--women);">直近15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.women_diff }}名</span></div>{% endif %}{% if store.usual_w_diff is not none %}{% set _uwd = (store.usual_w_diff | round(0) | int) %}<div class="slim-count-usual">{{ store.usual_slot_label if '普段' in (store.usual_slot_label or '') else ('普段の' ~ (store.usual_slot_label or '')) }}比 <span class="nowrap-token">{% if _uwd > 0 %}+{{ _uwd }}名{% elif _uwd < 0 %}{{ _uwd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.live_data_missing and store.is_open_now %}--<span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}0<span style="font-size:0.95rem;">名</span><div style="font-size:0.73rem; color: var(--accent-text); margin-top:2px; font-weight:600; white-space:nowrap;">営業中（0 : 0）</div>{% else %}--<span class="count-closed-sub">（時間外）</span>{% endif %}</div>
+                    <div class="count-num w-color" id="hero-women-num">{% if store.total > 0 %}{{ store.women }}<span style="font-size:0.95rem;">名</span>{% if (store.women_diff or 0) > 0 %}<div class="slim-count-delta" style="color: var(--women);">直近15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.women_diff }}名</span></div>{% endif %}{% if store.usual_w_diff is not none %}{% set _uwd = (store.usual_w_diff | round(0) | int) %}<div class="slim-count-usual">{{ store.usual_slot_label if '普段' in (store.usual_slot_label or '') else ('普段の' ~ (store.usual_slot_label or '')) }}比 <span class="nowrap-token">{% if _uwd > 0 %}+{{ _uwd }}名{% elif _uwd < 0 %}{{ _uwd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.is_suspended %}--<span class="count-closed-sub">（休業・休止中）</span>{% elif store.live_data_missing and store.is_open_now %}--<span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}0<span style="font-size:0.95rem;">名</span><div style="font-size:0.73rem; color: var(--accent-text); margin-top:2px; font-weight:600; white-space:nowrap;">営業中（0 : 0）</div>{% else %}--<span class="count-closed-sub">（時間外）</span>{% endif %}</div>
                 </div>
                 <div class="count-box is-slim-m">
                     <div class="count-label">男性</div>
-                    <div class="count-num m-color" id="hero-men-num">{% if store.total > 0 %}{{ store.men }}<span style="font-size:0.95rem;">名</span>{% if (store.men_diff or 0) > 0 %}<div class="slim-count-delta" style="color: var(--men);">直近15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.men_diff }}名</span></div>{% endif %}{% if store.usual_m_diff is not none %}{% set _umd = (store.usual_m_diff | round(0) | int) %}<div class="slim-count-usual">{{ store.usual_slot_label if '普段' in (store.usual_slot_label or '') else ('普段の' ~ (store.usual_slot_label or '')) }}比 <span class="nowrap-token">{% if _umd > 0 %}+{{ _umd }}名{% elif _umd < 0 %}{{ _umd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.live_data_missing and store.is_open_now %}--<span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}0<span style="font-size:0.95rem;">名</span><div style="font-size:0.73rem; color: var(--text-sub); margin-top:2px; font-weight:500;">本日 <span class="nowrap-token">{{ store.today_hours_label }}</span></div>{% else %}--<span class="count-closed-sub">（時間外）</span>{% endif %}</div>
+                    <div class="count-num m-color" id="hero-men-num">{% if store.total > 0 %}{{ store.men }}<span style="font-size:0.95rem;">名</span>{% if (store.men_diff or 0) > 0 %}<div class="slim-count-delta" style="color: var(--men);">直近15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.men_diff }}名</span></div>{% endif %}{% if store.usual_m_diff is not none %}{% set _umd = (store.usual_m_diff | round(0) | int) %}<div class="slim-count-usual">{{ store.usual_slot_label if '普段' in (store.usual_slot_label or '') else ('普段の' ~ (store.usual_slot_label or '')) }}比 <span class="nowrap-token">{% if _umd > 0 %}+{{ _umd }}名{% elif _umd < 0 %}{{ _umd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.is_suspended %}--<span class="count-closed-sub">（休業・休止中）</span>{% elif store.live_data_missing and store.is_open_now %}--<span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}0<span style="font-size:0.95rem;">名</span><div style="font-size:0.73rem; color: var(--text-sub); margin-top:2px; font-weight:500;">本日 <span class="nowrap-token">{{ store.today_hours_label }}</span></div>{% else %}--<span class="count-closed-sub">（時間外）</span>{% endif %}</div>
                 </div>
                 <div class="count-box is-slim-r">
                     <div class="count-label">女性比率</div>
@@ -387,10 +387,17 @@
                 現在の<strong style="color: var(--text-main);">{{ store.seo_name }}</strong>は公式営業時間内（本日 {{ store.today_hours_label }}）ですが、リアルタイム人数データを取得待機中です。{% if store_analytics and store_analytics.max_7d_women > 0 %}直近7日間の営業ピークでは<strong style="color: var(--text-main);">女性最大{{ store_analytics.max_7d_women }}名</strong>が来店{% if store_analytics.best_slot_name and store_analytics.best_slot_name != 'None' %}しており、入りやすい狙い目は<strong style="color: var(--text-main);">{{ store_analytics.best_slot_name }}{% if store_analytics.best_slot_pct is not none and store_analytics.best_slot_pct is number %}（平均女性比{{ store_analytics.best_slot_pct }}%）{% endif %}</strong>です。{% else %}しています。{% endif %}{% endif %}最新データが取得され次第、毎分自動で反映します。
                 {% elif store.is_open_now %}
                 現在の<strong style="color: var(--text-main);">{{ store.seo_name }}</strong>は公式営業時間内（本日 {{ store.today_hours_label }}）で、店内人数は<strong style="color: var(--text-main);"> 0 : 0（空席）</strong>です。{% if store_analytics and store_analytics.max_7d_women > 0 %}直近7日間の営業ピークでは<strong style="color: var(--text-main);">女性最大{{ store_analytics.max_7d_women }}名</strong>が来店{% if store_analytics.best_slot_name and store_analytics.best_slot_name != 'None' %}しており、入りやすい狙い目は<strong style="color: var(--text-main);">{{ store_analytics.best_slot_name }}{% if store_analytics.best_slot_pct is not none and store_analytics.best_slot_pct is number %}（平均女性比{{ store_analytics.best_slot_pct }}%）{% endif %}</strong>です。{% else %}しています。{% endif %}{% endif %}入店が発生し次第、毎分自動でリアルタイム反映します。
+                {% elif store.is_suspended and store.suspension_info %}
+                <strong style="color: var(--text-main);">{{ store.seo_name }}</strong>は現在<strong style="color: var(--text-main);">「{{ store.suspension_info.suspension_badge }}」</strong>です。{{ store.suspension_info.suspension_notice }}
                 {% else %}
                 現在の<strong style="color: var(--text-main);">{{ store.seo_name }}</strong>は営業時間外（公式営業時間：{{ store.hours_label }}）です。{% if store_analytics and store_analytics.max_7d_women > 0 %}直近7日間の営業ピークでは<strong style="color: var(--text-main);">女性最大{{ store_analytics.max_7d_women }}名</strong>が来店{% if store_analytics.best_slot_name and store_analytics.best_slot_name != 'None' %}しており、入りやすい狙い目は<strong style="color: var(--text-main);">{{ store_analytics.best_slot_name }}{% if store_analytics.best_slot_pct is not none and store_analytics.best_slot_pct is number %}（平均女性比{{ store_analytics.best_slot_pct }}%）{% endif %}</strong>です。{% else %}しています。{% endif %}{% endif %}営業開始後は毎分自動でリアルタイム男女人数を更新します。
                 {% endif %}
             </p>
+            {% if store.is_suspended and store.suspension_info and store.suspension_info.nearby_active_url %}
+            <div id="store-suspension-bridge" style="margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--card-elevated);">
+                <a href="{{ store.suspension_info.nearby_active_url }}" style="display: inline-flex; align-items: center; gap: 6px; color: var(--text-main); font-size: 0.84rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;">{{ store.suspension_info.nearby_active_label }} ›</a>
+            </div>
+            {% endif %}
             {% if store_insight and store_insight.summary_citation %}
             <p id="hero-rollup-citation" style="margin: 6px 0 0; font-size: 0.78rem; color: var(--text-sub); line-height: 1.55;">{{ store_insight.summary_citation }}。</p>
             {% endif %}
@@ -2080,9 +2087,17 @@
                             offhoursRecapEl.style.display = tot > 0 ? 'none' : '';
                         }
 
+                        const heroSuspBadge = (heroCard && heroCard.getAttribute('data-suspension-badge')) || (live && live.is_suspended && live.suspension_badge) || '';
+                        const isHeroSuspZero = Boolean(heroSuspBadge && tot === 0);
+                        if (isHeroSuspZero) {
+                            heroHours.isOpenNow = false;
+                        }
+
                         const badgeEl = document.getElementById('hero-status-badge');
                         if (badgeEl) {
-                            if (tot === 0) {
+                            if (isHeroSuspZero) {
+                                badgeEl.textContent = heroSuspBadge;
+                            } else if (tot === 0) {
                                 badgeEl.textContent = heroHours.isOpenNow
                                     ? '営業中｜現在 0 : 0（本日 ' + heroHours.todayHoursLabel + '）'
                                     : '営業時間外（本日 ' + heroHours.todayHoursLabel + '）';
@@ -2119,6 +2134,8 @@
                                 if (canRollHero && _prevHeroLive.w !== null && _prevHeroLive.w !== w) {
                                     _rollHeroDigits(wEl.querySelector('.hero-odo-w'), _prevHeroLive.w, w);
                                 }
+                            } else if (isHeroSuspZero) {
+                                wEl.innerHTML = '--<span class="count-closed-sub">（休業・休止中）</span>';
                             } else if (heroHours.isOpenNow) {
                                 wEl.innerHTML = '0<span style="font-size:0.95rem;">名</span><div style="font-size:0.73rem; color: var(--accent-text); margin-top:2px; font-weight:600; white-space:nowrap;">営業中（0 : 0）</div>';
                             } else {
@@ -2135,6 +2152,8 @@
                                 if (canRollHero && _prevHeroLive.m !== null && _prevHeroLive.m !== m) {
                                     _rollHeroDigits(mEl.querySelector('.hero-odo-m'), _prevHeroLive.m, m);
                                 }
+                            } else if (isHeroSuspZero) {
+                                mEl.innerHTML = '--<span class="count-closed-sub">（休業・休止中）</span>';
                             } else if (heroHours.isOpenNow) {
                                 mEl.innerHTML = '0<span style="font-size:0.95rem;">名</span><div style="font-size:0.73rem; color: var(--text-sub); margin-top:2px; font-weight:500;">本日 ' + todayHoursSafe + '</div>';
                             } else {
@@ -2179,7 +2198,7 @@
                                     tail = '現在、男性が女性より' + (m - w) + '名多い時間帯です。女性は待ち時間なしで相席しやすく、男性は下記「近隣ライバル店」の人数・比率も比較して選ぶのがおすすめです。';
                                 }
                                 sumEl.innerHTML = ts + '時点の<strong style="color: var(--text-main);">' + seoNameSafe + '</strong>の店内状況は、<strong style="color: var(--text-main);">女性' + w + '名・男性' + m + '名（合計' + tot + '名）</strong>です。 ' + tail;
-                            } else if (heroHours.isOpenNow) {
+                            } else if (!isHeroSuspZero && heroHours.isOpenNow) {
                                 sumEl.innerHTML = ts + '時点の<strong style="color: var(--text-main);">' + seoNameSafe + '</strong>は公式営業時間内（本日 ' + todayHoursSafe + '）で、店内人数は<strong style="color: var(--text-main);"> 0 : 0（空席）</strong>です。入店が発生し次第、毎分自動でリアルタイム反映します。';
                             }
                         }
@@ -3280,7 +3299,7 @@
 
             async function syncBackgroundPushSubscription(condToUse) {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-                const reg = await navigator.serviceWorker.register('/sw.js?v=137', { updateViaCache: 'none' });
+                const reg = await navigator.serviceWorker.register('/sw.js?v=138', { updateViaCache: 'none' });
                 await navigator.serviceWorker.ready;
                 let sub = await reg.pushManager.getSubscription();
                 if (!sub) {

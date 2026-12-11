@@ -479,6 +479,9 @@
                         {% if tot > 0 or s.is_open_now %}
                         <span class="tot-w">女性 {{ s.women }}名{% if (s.women_diff or 0) > 0 %} <small style="font-size:0.76rem; opacity:0.9;">(↗ +{{ s.women_diff }})</small>{% endif %}</span>
                         <span class="tot-m">男性 {{ s.men }}名{% if (s.men_diff or 0) > 0 %} <small style="font-size:0.76rem; opacity:0.9;">(↗ +{{ s.men_diff }})</small>{% endif %}</span>
+                        {% elif s.is_suspended %}
+                        <span style="color: var(--text-sub); font-size: 0.84rem; font-weight: 700;">{{ s.suspension_badge or '休業・配信休止中' }}</span>
+                        <span style="color: var(--text-sub); font-size: 0.76rem;">{{ s.suspension_short or '' }}</span>
                         {% else %}
                         <span style="color: var(--text-sub); font-size: 0.86rem; font-weight: 600;">営業時間外</span>
                         <span style="color: var(--text-sub); font-size: 0.78rem;">本日 {{ s.today_hours_label }}</span>
@@ -492,6 +495,8 @@
                         <span>合計 {{ tot }}名（女性比 {{ wpct }}%{% if s.women < 10 %}・少人数{% endif %}）</span>
                         {% elif s.is_open_now %}
                         <span>現在 <strong style="color: var(--text-main);">0 : 0</strong>（営業中 ｜ 本日 {{ s.today_hours_label }}）</span>
+                        {% elif s.is_suspended %}
+                        <span>通常仕様：{{ s.hours_label }}（現在休止中）</span>
                         {% else %}
                         <span>営業時間：{{ s.hours_label }}</span>
                         {% endif %}

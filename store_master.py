@@ -507,3 +507,30 @@ def search_aliases(store_name: str) -> list:
     return out
 
 
+def suspension_info(store_name: str):
+    """Return suspension metadata dict if `store_name` is officially temporarily_closed / suspended, else None."""
+    if not store_name:
+        return None
+    internal = to_internal_store_name(store_name) or str(store_name).strip()
+    info = get(internal)
+    if not isinstance(info, dict):
+        return None
+    op_st = str(info.get("operational_status") or "").strip().lower()
+    if op_st not in ("temporarily_closed", "suspended", "closed"):
+        return None
+    return {
+        "operational_status": op_st,
+        "suspension_badge": str(info.get("suspension_badge") or "休業・公式配信休止中").strip(),
+        "suspension_short": str(info.get("suspension_short") or "公式リアルタイム人数配信休止中").strip(),
+        "suspension_notice": str(info.get("suspension_notice") or "").strip(),
+        "nearby_active_url": str(info.get("nearby_active_url") or "").strip(),
+        "nearby_active_label": str(info.get("nearby_active_label") or "").strip(),
+    }
+
+
+def is_temporarily_closed(store_name: str) -> bool:
+    """True when `store_name` is marked as temporarily_closed / suspended in store_master.json."""
+    return suspension_info(store_name) is not None
+
+
+

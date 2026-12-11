@@ -247,7 +247,7 @@
         }
         (function loadStoreMaster() {
             const doFetchMaster = () => {
-                fetch('/static/store_master.json?v=20261030')
+                fetch('/static/store_master.json?v=20261211')
                     .then(r => r.ok ? r.json() : null)
                     .then(d => {
                         if (d && d.stores) {
@@ -3362,7 +3362,7 @@
             }
             if (refs.bentoRatioCaption) {
                 if (totalCount === 0) {
-                    refs.bentoRatioCaption.textContent = store.is_open_now ? '現在 0名' : '営業時間外';
+                    refs.bentoRatioCaption.textContent = store.is_suspended ? '休業・休止中' : (store.is_open_now ? '現在 0名' : '営業時間外');
                 } else {
                     refs.bentoRatioCaption.textContent = isSmallSample ? '少人数のため参考値' : (isWomenBentoView ? '男性比' : '女性比');
                 }
@@ -3380,7 +3380,11 @@
                 let vOk = true;
                 let vClosed = false;
                 if (totalCount === 0) {
-                    if (store.is_open_now) {
+                    if (store.is_suspended) {
+                        vLabel = store.suspension_badge || '休業・公式配信休止中';
+                        vOk = false;
+                        vClosed = true;
+                    } else if (store.is_open_now) {
                         vLabel = '営業中（0 : 0）';
                         vOk = true;
                         vClosed = false;
@@ -3472,7 +3476,9 @@
             if (refs.plan2ForecastEl) {
                 const fc = store.forecast_60m || null;
                 if (totalCount === 0) {
-                    if (store.is_open_now) {
+                    if (store.is_suspended) {
+                        refs.plan2ForecastEl.textContent = store.suspension_short || '公式サイトで最新営業状況をご確認ください';
+                    } else if (store.is_open_now) {
                         refs.plan2ForecastEl.textContent = '現在営業中（入店あり次第・毎分自動更新）';
                     } else {
                         const openHm = store.open_time_short || ((hrsShort.match(/(\d{1,2}:\d{2})/) || [])[1]) || '';
@@ -3714,11 +3720,14 @@
             }
 
             const _isKorea = (s) => _isKoreaStore(s) ? 1 : 0;
+            const _isSusp = (s) => (s && s.is_suspended && ((Number(s.women) || 0) + (Number(s.men) || 0)) === 0) ? 1 : 0;
 
             if (currentSort === 'nearby' && userLocation) {
                 filteredStores.sort((a, b) => {
                     const korDiff = _isKorea(a) - _isKorea(b);
                     if (korDiff !== 0) return korDiff;
+                    const suspDiff = _isSusp(a) - _isSusp(b);
+                    if (suspDiff !== 0) return suspDiff;
                     const distA = (typeof a._distKm === 'number') ? a._distKm : 99999;
                     const distB = (typeof b._distKm === 'number') ? b._distKm : 99999;
                     if (Math.abs(distA - distB) > 0.05) return distA - distB;
@@ -3728,13 +3737,15 @@
                 filteredStores.sort((a, b) => {
                     const korDiff = _isKorea(a) - _isKorea(b);
                     if (korDiff !== 0) return korDiff;
+                    const suspDiff = _isSusp(a) - _isSusp(b);
+                    if (suspDiff !== 0) return suspDiff;
                     const sA = evaluateLadiesStoreJs(a).score;
                     const sB = evaluateLadiesStoreJs(b).score;
                     if (Math.abs(sB - sA) > 0.05) return sB - sA;
                     return (b.men - a.men) || (a.women - b.women);
                 });
             } else if (currentSort === 'men') {
-                filteredStores.sort((a, b) => (_isKorea(a) - _isKorea(b)) || (b.men - a.men) || (b.women - a.women));
+                filteredStores.sort((a, b) => (_isKorea(a) - _isKorea(b)) || (_isSusp(a) - _isSusp(b)) || (b.men - a.men) || (b.women - a.women));
             } else if (currentSort === 'ratio') {
                 // Minimum headcount tier (women >= 10 = ~5 pairs) prevents tiny 1-4 pair stores
                 // (e.g. 4 women / 0 men = 100%) from ranking above active stores with rotation depth.
@@ -3742,6 +3753,8 @@
                 filteredStores.sort((a, b) => {
                     const korDiff = _isKorea(a) - _isKorea(b);
                     if (korDiff !== 0) return korDiff;
+                    const suspDiff = _isSusp(a) - _isSusp(b);
+                    if (suspDiff !== 0) return suspDiff;
                     const tierDiff = _ratioTier(b) - _ratioTier(a);
                     if (tierDiff !== 0) return tierDiff;
                     const totalA = a.women + a.men;
@@ -3752,7 +3765,7 @@
                     return b.women - a.women;
                 });
             } else {
-                filteredStores.sort((a, b) => (_isKorea(a) - _isKorea(b)) || (b.women - a.women) || (b.men - a.men));
+                filteredStores.sort((a, b) => (_isKorea(a) - _isKorea(b)) || (_isSusp(a) - _isSusp(b)) || (b.women - a.women) || (b.men - a.men));
             }
 
             if (filteredStores.length === 0) {
@@ -7181,7 +7194,7 @@
                         <span class="ssl-item">男性 <strong class="men-text">${liveM}</strong></span>
                     </div>
                     <div class="slim-sheet-ratio">
-                        ${liveTot > 0 ? `女性比 <strong>${liveWPct}%</strong> ・ ${diffStr}` : '営業時間外'}
+                        ${liveTot > 0 ? `女性比 <strong>${liveWPct}%</strong> ・ ${diffStr}` : (liveStore.is_suspended ? escapeHtml(liveStore.suspension_badge || '休業・公式配信休止中') : '営業時間外')}
                     </div>
                 </div>
                 <div class="slim-sheet-bar${liveTot === 0 ? ' is-empty' : ''}">

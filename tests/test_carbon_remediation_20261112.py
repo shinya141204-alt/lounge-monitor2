@@ -385,17 +385,19 @@ class CarbonRemediation20261112Tests(unittest.TestCase):
             sns_insights_loop.infer_reel_type_from_caption("女子2人組がいま受付待ちゼロでスマートに乾杯しやすい #相席ナビ"),
             "tiktok_ladies_real",
         )
+        import datetime as _dt
+        _recent_ts = (_dt.datetime.now() - _dt.timedelta(days=2)).strftime("%Y-%m-%d")
         store_4 = {
             "version": 1,
-            "updated_at": "2026-11-12 22:00:00",
-            "last_sync_at": "2026-11-12 22:00:00",
+            "updated_at": f"{_recent_ts} 22:00:00",
+            "last_sync_at": f"{_recent_ts} 22:00:00",
             "last_sync_summary": {},
             "posts": [
                 {
                     "id": f"r{i}",
                     "channel": "reels",
                     "reel_type": "tiktok_ladies_real" if i % 2 == 0 else "live_top5",
-                    "published_at": "2026-11-11 21:00:00",
+                    "published_at": f"{_recent_ts} 21:00:00",
                     "metrics": {"views": 500 + i * 50, "avg_watch_sec": 5.5, "skip_rate_pct": 42.0},
                 }
                 for i in range(4)
@@ -412,7 +414,7 @@ class CarbonRemediation20261112Tests(unittest.TestCase):
                 "id": f"r{i}",
                 "channel": "reels",
                 "reel_type": "tiktok_ladies_real",
-                "published_at": "2026-11-11 22:00:00",
+                "published_at": f"{_recent_ts} 22:00:00",
                 "metrics": {"views": 900, "avg_watch_sec": 7.2, "skip_rate_pct": 35.0},
             })
         sns_insights_loop.reset_insights_loop_cache_for_tests()

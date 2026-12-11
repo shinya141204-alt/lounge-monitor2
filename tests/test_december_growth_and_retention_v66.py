@@ -155,6 +155,71 @@ class TestDecemberGrowthAndRetentionV66(unittest.TestCase):
         )
         self.assertEqual(r_wi.status_code, 200)
 
+    def test_temporarily_closed_jis_kumamoto_and_matsuyama_honesty_and_bridges(self):
+        import concierge_matcher
+        import store_hours
+        import store_master
+
+        store_master._cache = None
+        self.assertTrue(store_master.is_temporarily_closed("JIS KUMAMOTO"))
+        self.assertTrue(store_master.is_temporarily_closed("JIS MATSUYAMA"))
+        self.assertFalse(store_master.is_temporarily_closed("JIS UMEDA"))
+
+        # Even during Friday 21:30 JST evening hours, 0-guest suspended stores must NOT claim open
+        fri_night = datetime.datetime(2026, 12, 11, 21, 30, tzinfo=store_hours.JST)
+        st_kuma = store_hours.get_business_hours_status("JIS KUMAMOTO", now_jst=fri_night, total_guests=0)
+        st_matsu = store_hours.get_business_hours_status("JIS MATSUYAMA", now_jst=fri_night, total_guests=0)
+        self.assertFalse(st_kuma["is_open_now"])
+        self.assertTrue(st_kuma["is_suspended"])
+        self.assertFalse(st_matsu["is_open_now"])
+        self.assertTrue(st_matsu["is_suspended"])
+
+        with app_module.data_lock:
+            orig_data = list(app_module.latest_data.get("full_data") or [])
+            orig_ts = app_module.latest_data.get("last_updated")
+            app_module.latest_data["full_data"] = [
+                {"name": "OLG 熊本", "women": 24, "men": 16, "region": "Kyushu"},
+                {"name": "JIS KUMAMOTO", "women": 0, "men": 0, "region": "Kyushu"},
+                {"name": "JIS MATSUYAMA", "women": 0, "men": 0, "region": "Shikoku"},
+                {"name": "OLG ag広島", "women": 20, "men": 14, "region": "Chugoku"},
+            ]
+            app_module.latest_data["last_updated"] = "2026-12-11 21:30:00"
+        try:
+            app_module.clear_fast_http_caches()
+            import re as _re
+            h_kuma = self.client.get("/store/jis-kumamoto?staff_test=1").get_data(as_text=True)
+            vis_kuma = _re.sub(r"<script.*?</script>", "", h_kuma, flags=_re.S)
+            self.assertIn("長期休業中（公式発表）", vis_kuma)
+            self.assertIn('data-suspension-badge="長期休業中（公式発表）"', h_kuma)
+            self.assertIn("/store/oriental-lounge-kumamoto", vis_kuma)
+            self.assertNotIn("0 : 0（空席）", vis_kuma)
+
+            h_matsu = self.client.get("/store/jis-matsuyama?staff_test=1").get_data(as_text=True)
+            vis_matsu = _re.sub(r"<script.*?</script>", "", h_matsu, flags=_re.S)
+            self.assertIn("休業・公式配信休止中", vis_matsu)
+            self.assertIn('data-suspension-badge="休業・公式配信休止中"', h_matsu)
+            self.assertIn("/area/chugoku-shikoku", vis_matsu)
+            self.assertIn("閉店確認", vis_matsu)
+            self.assertNotIn("0 : 0（空席）", vis_matsu)
+
+            # Active store OLG 熊本 must NOT suggest hopping to suspended JIS 熊本
+            h_olg_kuma = self.client.get("/store/oriental-lounge-kumamoto?staff_test=1").get_data(as_text=True)
+            self.assertNotIn('data-hero-nearby-pill="JIS（ジス）熊本"', h_olg_kuma)
+
+            # Concierge must NOT recommend suspended 0-guest stores
+            plan = concierge_matcher.diagnose_tonight_plan(
+                live_stores=app_module.latest_data["full_data"],
+                area="fukuoka",
+                audience="men",
+                now_jst=fri_night,
+            )
+            self.assertNotEqual(plan["primary"]["raw_name"], "JIS KUMAMOTO")
+        finally:
+            with app_module.data_lock:
+                app_module.latest_data["full_data"] = orig_data
+                app_module.latest_data["last_updated"] = orig_ts
+            app_module.clear_fast_http_caches()
+
 
 if __name__ == "__main__":
     unittest.main()

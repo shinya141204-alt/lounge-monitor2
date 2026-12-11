@@ -109,12 +109,12 @@ class UiAuditRegressionTests(unittest.TestCase):
         expected_portal = "/static/portal.css?v=24"
         expected_guide_css = "/static/guide.css?v=2"
         expected_store_detail_css = "/static/store_detail.css?v=3"
-        expected_app_js = "/static/app.js?v=20261209_2"
+        expected_app_js = "/static/app.js?v=20261211_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=137"
-        expected_cache_name = "aiseki-navi-v137"
+        expected_sw_url = "/sw.js?v=138"
+        expected_cache_name = "aiseki-navi-v138"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0

@@ -106,6 +106,50 @@ def check_master_slugs_and_adjacent_specs() -> tuple[list[dict], list[str]]:
     return extra_issues, extra_warnings
 
 
+def detect_unmarked_inactive_domestic_stores(check_live_csv: bool = False) -> list[str]:
+    """Detect domestic stores NOT marked `temporarily_closed` that have 0 observations over 30 days."""
+    import csv
+    import io
+    import store_master
+
+    master = store_master.load() or {}
+    active_dom_slugs = {}
+    for sname, info in master.items():
+        if (info or {}).get("region") == "Korea" or "カンナム" in sname or "ホンデ" in sname:
+            continue
+        if store_master.is_temporarily_closed(sname):
+            continue
+        active_dom_slugs[store_master.slug_of(sname)] = sname
+
+    observed_slugs: set[str] = set()
+    if check_live_csv:
+        try:
+            csv_url = _ensure_staff_test_url("https://aiseki-navi.com/stats/monthly.csv?staff_test=1")
+            req = urllib.request.Request(
+                csv_url,
+                headers={"User-Agent": AUDIT_UA, "Accept": "text/csv", "Accept-Encoding": "identity"},
+            )
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                txt = resp.read().decode("utf-8", errors="ignore")
+            for row in csv.DictReader(io.StringIO(txt)):
+                sl = (row.get("store_slug") or "").strip()
+                if sl:
+                    observed_slugs.add(sl)
+        except Exception:
+            observed_slugs = set()
+
+    if len(observed_slugs) < 30:
+        return []
+
+    notes = []
+    for sl, sname in sorted(active_dom_slugs.items(), key=lambda kv: kv[1]):
+        if sl not in observed_slugs:
+            notes.append(
+                f"{store_master.seo_name(sname)} ({sname}): 直近30日の月次統計CSVに実測行が0件です（長期休業・閉店・公式配信休止の可能性）"
+            )
+    return notes
+
+
 def detect_recurring_rollup_hours_drifts(days: int = 14) -> list[str]:
     """Check `store_hourly_rollups` for stores repeatedly observing >=6 guests outside configured business hours."""
     if days <= 0:
@@ -191,6 +235,9 @@ def main():
     if live_fetch_err:
         extra_issues.append({"type": "live_fetch_failed", "message": f"本番ライブデータ取得失敗: {live_fetch_err}"})
     recurring_drifts = detect_recurring_rollup_hours_drifts(days=args.rollup_days)
+    inactive_notes = detect_unmarked_inactive_domestic_stores(check_live_csv=bool(args.live))
+    if inactive_notes:
+        extra_warnings.extend(inactive_notes)
 
     if extra_issues:
         existing_msgs = {i.get("message") for i in report["issues"]}
@@ -212,7 +259,7 @@ def main():
     print("=== 相席ナビ 店舗データ整合性 ＆ ドリフト監査レポート ===")
     print(f"検査時刻: {report['checked_at']} JST | モード: {live_note}")
     print(
-        f"総マスタ店舗: {sm['total_master_stores']}店（国内 {sm['domestic_stores']}店） | "
+        f"総マスタ店舗: {sm['total_master_stores']}店（国内 {sm['domestic_stores']}店: 稼働 {sm.get('active_domestic_stores', sm['domestic_stores'])}店 / 公認休業・休止 {sm.get('temporarily_closed_stores', 0)}店） | "
         f"営業時間登録: {sm['hours_registered']}/{sm['total_master_stores']} | "
         f"料金表登録: {sm['price_registered']}/{sm['domestic_stores']}"
     )

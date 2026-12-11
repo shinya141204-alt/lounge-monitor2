@@ -480,7 +480,13 @@
    "lat": 32.802,
    "lng": 130.7085,
    "map_anchor": "JIS熊本 下通",
-   "area_slug": "fukuoka"
+   "area_slug": "fukuoka",
+   "operational_status": "temporarily_closed",
+   "suspension_badge": "長期休業中（公式発表）",
+   "suspension_short": "2026年8月2日〜当面の間休業中（公式発表）",
+   "suspension_notice": "JIS公式サイトのお知らせ（2026年8月25日掲載）により、2026年7月28日に発生した熊本地震の影響に伴う安全確保のため、2026年8月2日（日）より当面の間休業中です（公式リアルタイム人数配信も休止中）。熊本・下通エリアで現在営業中の相席ラウンジは徒歩約2分の「オリエンタルラウンジ 熊本」をご確認ください。",
+   "nearby_active_url": "/store/oriental-lounge-kumamoto",
+   "nearby_active_label": "徒歩約2分の現役稼働店「オリエンタルラウンジ 熊本」の現在人数を見る"
   },
   "JIS MATSUYAMA": {
    "brand": "JIS",
@@ -490,7 +496,13 @@
    "lat": 33.8392,
    "lng": 132.7656,
    "map_anchor": "JIS松山 大街道 二番町",
-   "area_slug": "chugoku-shikoku"
+   "area_slug": "chugoku-shikoku",
+   "operational_status": "temporarily_closed",
+   "suspension_badge": "休業・公式配信休止中",
+   "suspension_short": "公式サイト店舗一覧非掲載・配信休止中",
+   "suspension_notice": "現在JIS公式サイトの稼働店舗一覧およびリアルタイム人数配信の対象外（店舗ページ非公開・営業休止中）となっており、直近30日間の来店計測データは0件です。最新の再開・営業状況はJIS公式サイトをご確認いただくか、中国・四国エリアで現在稼働中の広島・岡山5店舗の状況をあわせてご参照ください。",
+   "nearby_active_url": "/area/chugoku-shikoku",
+   "nearby_active_label": "中国・四国エリア（広島・岡山）の現在稼働5店舗を見る"
   },
   "XIX OKAYAMA": {
    "brand": "XIX",
