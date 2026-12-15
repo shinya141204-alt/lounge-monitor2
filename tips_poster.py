@@ -378,10 +378,16 @@ TIPS_LIST = [
         "「月火は人がいないから水木まで待て」は半分だけ本当で、残りは店選びの錯覚。\n"
         "祝日除外の実測では、残り47店は水木まで待っても+5.3pt（45.9%→51.2%）。一方、主要14店へ変えれば89.5%（+43.6pt）。月火に効くのは曜日より店選び。"
     ),
+    # 84: 深夜2時〜翌5時の再逆転と0時台の男余りピーク
+    (
+        "深夜2〜4時の相席ラウンジは男余りと思われがちだが、実は男余りのピークは0時台（男＞女48.3%）。\n"
+        "朝まで開く店で比べても0時→4時は男性75.1%減・女性61.7%減で、翌4時台は女性比61.0%・男＞女11.8%へ上がる。ただし渋谷2店だけは朝まで別時計。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("深夜2時〜翌5時の相席ラウンジは誰がいるのか｜0時台の男余りと4時台の再逆転", "/guide/late-night-first-train"),
     ("月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測", "/guide/monday-tuesday-lounge"),
     ("相席ラウンジは「金曜夜」と「土曜夜」どちらが狙い目？｜26.6万件実測", "/guide/friday-vs-saturday-lounge"),
     ("相席ラウンジは「大型店」と「中小型店」どちらが座りやすい？｜49店舗実測", "/guide/large-vs-small-lounge"),
@@ -576,6 +582,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("monday-tuesday-lounge"):
             return ("月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測", "/guide/monday-tuesday-lounge")
         return ("水曜・木曜の20時〜22時が穴場になる理由", "/guide/weekday-strategy")
+    if idx == 84:
+        import scheduled_articles
+        if scheduled_articles.is_published("late-night-first-train"):
+            return ("深夜2時〜翌5時の相席ラウンジは誰がいるのか｜0時台の男余りと4時台の再逆転", "/guide/late-night-first-train")
+        return ("23時20分、店内の空気が変わる｜9.6万件のログで見えた「40分間」と街ごとのハシゴの流れ", "/guide/last-train-cliff")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -844,6 +855,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "large_vs_small_lounge", "lens": "『大きい店は混んでそうだから小さい店にしよう』と入ると思いのほか席替えが回らない理由と、大箱が0時に男性先行へ反転する境目・中小型店の全店ソロOKという強み", "related_path": "/guide/large-vs-small-lounge"},
     {"key": "friday_vs_saturday_lounge", "lens": "同じ週末料金でも金曜と土曜で30分ずれる女性の立ち上がり速度と、仕事終わりの男性が合流する金曜0時の男余り反転・土曜深夜の粘りやすさの違い", "related_path": "/guide/friday-vs-saturday-lounge"},
     {"key": "monday_tuesday_lounge", "lens": "『月曜・火曜はガラガラだから水木まで待て』という定説の裏で、大型旗艦14店は月火でも89.5%が女性10名以上を保ち、中小型47店だけが半数割れするという週前半の二極化", "related_path": "/guide/monday-tuesday-lounge"},
+    {"key": "late_night_first_train", "lens": "『深夜ほど終電を逃した男ばかり』というイメージとは逆に、男余りのピークは0時台で、翌4時台は深夜単価と帰宅判断で男性の減り方が大きくなり女性比率61.0%へ上がる始発前の再逆転", "related_path": "/guide/late-night-first-train"},
 )
 
 

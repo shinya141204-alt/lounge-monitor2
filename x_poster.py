@@ -541,6 +541,19 @@ def build_pinned_tweet_thread(app_url: str = "") -> tuple:
 
 COLUMN_PROMO_LIST = [
     {
+        "slug": "late-night-first-train",
+        "path": "/guide/late-night-first-train",
+        "eyecatch": "/static/eyecatch-late-night-first-train.jpg",
+        "title": "深夜2時〜翌5時の相席ラウンジは誰がいるのか｜男余りのピークは0時台、4時台は女性比率61.0%へ上がる実測データ",
+        "main_text": (
+            "「深夜2時を過ぎたら終電を逃した男ばかりになる」は半分ウソでした。\n\n"
+            "営業時間内4.6万件で追うと、男余りのピークは0時台（男＞女48.3%）。\n"
+            "翌4時台は男性先行11.8%・女性比61.0%へ上がります。\n\n"
+            "ただし渋谷2店だけは朝まで別時計。店舗差はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
+    {
         "slug": "monday-tuesday-lounge",
         "path": "/guide/monday-tuesday-lounge",
         "eyecatch": "/static/eyecatch-monday-tuesday-lounge.jpg",

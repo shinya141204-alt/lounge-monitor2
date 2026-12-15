@@ -2677,6 +2677,12 @@ def guide_monday_tuesday_lounge():
     return _render_scheduled_guide('monday-tuesday-lounge')
 
 
+@portal_bp.route('/guide/late-night-first-train')
+def guide_late_night_first_train():
+    """Scheduled editorial data study analyzing midnight 02:00-05:00 headcount reversal, closing times, and store differences."""
+    return _render_scheduled_guide('late-night-first-train')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""
