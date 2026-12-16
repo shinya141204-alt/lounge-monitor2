@@ -96,7 +96,7 @@ class TestM3UiSecurityAndCls(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         resp.close()
-        self.assertIn("/static/store_detail.css?v=3", html)
+        self.assertIn("/static/store_detail.css?v=4", html)
         self.assertNotIn("escapeJs(", html)
         for legacy_inline in (
             'onclick="copyDetailText',
@@ -219,7 +219,7 @@ class TestM3UiSecurityAndCls(unittest.TestCase):
         self.assertIn("if (IS_STAFF_VIEW || hasStaffTestQuery()) return;", nav_txt)
         self.assertIn("destUrl.searchParams.set('staff_test', '1')", nav_txt)
         self.assertNotIn("touchstart", nav_txt)
-        self.assertIn("/sw.js?v=138", nav_txt)
+        self.assertIn("/sw.js?v=139", nav_txt)
         self.assertNotRegex(nav_txt, r"(sessionStorage|localStorage)\.(setItem|getItem)\([^)]*staff_test")
 
     def test_m3_p1_04_guide_externalization_and_metadata_preserved(self):

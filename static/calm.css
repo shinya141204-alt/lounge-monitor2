@@ -16665,3 +16665,239 @@ body.theme-light .sor-kicker {
 body.theme-light .sor-val {
     color: var(--calm-light-text);
 }
+
+/* ==========================================================================
+   34. 機能的UIマイクロインタラクション 6種統合レイヤー（v69）
+       1) スマホボトムシート（#analysis-modal / #menu-modal）親指スワイプ1:1追従＆滑らかな収納退場
+       2) 並び替え・★ピン留め・順位逆転のカード滑走（JS WAAPI FLIP連動、.ranking-item transition !important 禁止厳守）
+       3) 男女目線・エリア・ソート・曜日ピルの追従スライディングカプセル（静止時はネイティブ solid 背景維持）
+       4) 一覧 ⇄ 店舗個別ページ（/store/<slug>）Cross-Document View Transitions
+       5) ボトムシート＆PC右ペイン内の徒歩圏他店切替クロスフェード
+       6) 横スクロールバー端フェードヒント（Scroll-Driven Mask）＆ <details> ガタつきゼロ開閉
+   ========================================================================== */
+
+:root {
+    --an-fade-start: 0px;
+    --an-fade-end: 0px;
+    --an-fade-size: 26px;
+}
+
+@property --an-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --an-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+/* --- 1) スマホボトムシート：親指ドラッグヒット領域拡張・1:1追従・滑らかな退場収納 --- */
+@media (max-width: 768px) {
+    #analysis-modal .sheet-drag-handle,
+    #menu-modal .sheet-drag-handle {
+        cursor: grab;
+        touch-action: none;
+    }
+
+    #analysis-modal .sheet-drag-handle::after,
+    #menu-modal .sheet-drag-handle::after {
+        content: "";
+        position: absolute;
+        left: -48px;
+        right: -48px;
+        top: -12px;
+        bottom: -16px;
+    }
+
+    #analysis-modal.is-sheet-dragging,
+    #menu-modal.is-sheet-dragging {
+        transition: none !important;
+    }
+
+    #analysis-modal.is-sheet-dragging .modal-content,
+    #menu-modal.is-sheet-dragging .modal-content {
+        transition: none !important;
+        will-change: transform;
+    }
+
+    #analysis-modal.is-sheet-closing,
+    #menu-modal.is-sheet-closing {
+        pointer-events: none !important;
+        background: rgba(0, 0, 0, 0) !important;
+        transition: background-color 0.15s ease !important;
+    }
+
+    #analysis-modal.is-sheet-closing .modal-content,
+    #menu-modal.is-sheet-closing .modal-content {
+        transform: translate3d(0, 104%, 0) !important;
+        transition: transform 0.15s cubic-bezier(0.32, 0, 0.67, 0) !important;
+    }
+}
+
+/* --- 3) 追従スライディング・ピル（170ms移動中のみゴーストカプセルを表示し、静止時はネイティブコントラストを100%維持） --- */
+.an-pill-glide-host {
+    position: relative;
+}
+
+.an-pill-glide-host > :not(.an-pill-glide-ghost) {
+    position: relative;
+    z-index: 1;
+}
+
+.an-pill-glide-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    box-sizing: border-box;
+    will-change: transform, width;
+}
+
+.an-pill-glide-host .is-pill-receiving {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* --- 4) Cross-Document View Transitions（MPAのまま一覧 ⇄ /store/<slug> の白飛びを解消） --- */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition {
+        pointer-events: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 0.18s;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ::view-transition-group(an-store-hero) {
+        animation-duration: 0.22s;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+/* --- 5) ボトムシート＆PC右インスペクタ内の他店切替クロスフェード --- */
+@keyframes anInspectorContentSwap {
+    0% {
+        opacity: 0.36;
+        transform: translate3d(0, 4px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #analysis-modal.is-switching-store :is(#modal-store-name, #modal-quick-spec-bar, #live-comparison-banner, #modal-moat-forecast-box, .hourly-analysis-section),
+    #pc-store-inspector.is-switching-store {
+        animation: anInspectorContentSwap 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
+/* --- 6-A) 横スクロールバーの端フェードヒント（CSS Scroll-Driven Mask ＋ 非対応環境クラスフォールバック） --- */
+@keyframes anRevealFadeStart {
+    to {
+        --an-fade-start: var(--an-fade-size);
+    }
+}
+
+@keyframes anHideFadeEnd {
+    from {
+        --an-fade-end: var(--an-fade-size);
+    }
+}
+
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    :is(.area-quick-chips, .hero-nearby-links, .area-tabs, body.staff-mode .plan2-omnibar .sort-controls) {
+        --an-fade-size: 26px;
+        -webkit-mask:
+            linear-gradient(#000, #000) no-clip subtract,
+            linear-gradient(to right, #000, transparent) 0 0 / var(--an-fade-start) 100% no-repeat no-clip,
+            linear-gradient(to right, transparent, #000) 100% 0 / var(--an-fade-end) 100% no-repeat no-clip;
+        mask:
+            linear-gradient(#000, #000) no-clip subtract,
+            linear-gradient(to right, #000, transparent) 0 0 / var(--an-fade-start) 100% no-repeat no-clip,
+            linear-gradient(to right, transparent, #000) 100% 0 / var(--an-fade-end) 100% no-repeat no-clip;
+        animation: anRevealFadeStart linear both, anHideFadeEnd linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 var(--an-fade-size), calc(100% - var(--an-fade-size)) 100%;
+    }
+}
+
+@supports not ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    .an-hscroll-fade.is-fade-right:not(.is-fade-left) {
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+    }
+    .an-hscroll-fade.is-fade-left.is-fade-right {
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+    }
+    .an-hscroll-fade.is-fade-left:not(.is-fade-right) {
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+    }
+}
+
+/* --- 6-B) <details> 折りたたみの滑らかな開閉（interpolate-size: allow-keywords 対応環境のプログレッシブ強化） --- */
+.sheet-more-chevron {
+    display: inline-block;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+details[open] > summary .sheet-more-chevron {
+    transform: rotate(180deg);
+}
+
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    @media (prefers-reduced-motion: no-preference) {
+        :root {
+            interpolate-size: allow-keywords;
+        }
+
+        details::details-content {
+            transition:
+                block-size 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.16s ease,
+                content-visibility 0.18s ease;
+            transition-behavior: allow-discrete;
+            overflow-y: clip;
+        }
+
+        details:not([open])::details-content {
+            block-size: 0;
+            opacity: 0;
+        }
+
+        details[open]::details-content {
+            block-size: auto;
+            opacity: 1;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+
+    #analysis-modal.is-sheet-closing,
+    #menu-modal.is-sheet-closing,
+    #analysis-modal.is-sheet-closing .modal-content,
+    #menu-modal.is-sheet-closing .modal-content,
+    .sheet-more-chevron {
+        transition: none !important;
+    }
+}

@@ -203,6 +203,11 @@ class TestYouTubeAnalyticsAutoSync(unittest.TestCase):
                     },
                 )
             if url.endswith("/youtube/v3/videos"):
+                import datetime as _dt
+                _now_utc = _dt.datetime.now(_dt.timezone.utc)
+                _pub_v1 = (_now_utc - _dt.timedelta(days=3)).strftime("%Y-%m-%dT10:10:00Z")
+                _pub_v2 = (_now_utc - _dt.timedelta(days=2)).strftime("%Y-%m-%dT00:05:00Z")
+                _pub_long = (_now_utc - _dt.timedelta(days=5)).strftime("%Y-%m-%dT12:00:00Z")
                 return _FakeResp(
                     200,
                     {
@@ -213,7 +218,7 @@ class TestYouTubeAnalyticsAutoSync(unittest.TestCase):
                                 "snippet": {
                                     "title": "もし相席ラウンジ入店3秒で相手が全員消えたら？ #Shorts",
                                     "description": "25万件データ検証 #shorts",
-                                    "publishedAt": "2026-11-14T10:10:00Z",
+                                    "publishedAt": _pub_v1,
                                 },
                                 "contentDetails": {"duration": "PT26S"},
                                 "statistics": {"viewCount": "1500", "likeCount": "9", "commentCount": "2"},
@@ -224,7 +229,7 @@ class TestYouTubeAnalyticsAutoSync(unittest.TestCase):
                                 "snippet": {
                                     "title": "もし金曜20時に大雨が降ったら男女比はどう変わる？ #Shorts",
                                     "description": "雨天パラドックス検証",
-                                    "publishedAt": "2026-11-15T00:05:00Z",
+                                    "publishedAt": _pub_v2,
                                 },
                                 "contentDetails": {"duration": "PT28S"},
                                 "statistics": {"viewCount": "85", "likeCount": "4", "commentCount": "0"},
@@ -235,7 +240,7 @@ class TestYouTubeAnalyticsAutoSync(unittest.TestCase):
                                 "snippet": {
                                     "title": "相席ラウンジ完全攻略10分解説",
                                     "description": "長尺動画",
-                                    "publishedAt": "2026-11-10T12:00:00Z",
+                                    "publishedAt": _pub_long,
                                 },
                                 "contentDetails": {"duration": "PT10M12S"},
                                 "statistics": {"viewCount": "500", "likeCount": "10", "commentCount": "1"},

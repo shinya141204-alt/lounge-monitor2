@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=67"
+        expected_calm = "/static/calm.css?v=68"
         expected_portal = "/static/portal.css?v=24"
         expected_guide_css = "/static/guide.css?v=2"
-        expected_store_detail_css = "/static/store_detail.css?v=3"
-        expected_app_js = "/static/app.js?v=20261211_1"
+        expected_store_detail_css = "/static/store_detail.css?v=4"
+        expected_app_js = "/static/app.js?v=20261216_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=138"
-        expected_cache_name = "aiseki-navi-v138"
+        expected_sw_url = "/sw.js?v=139"
+        expected_cache_name = "aiseki-navi-v139"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -3791,6 +3791,140 @@ class UiAuditRegressionTests(unittest.TestCase):
                 ctx.close()
             finally:
                 browser.close()
+
+    def test_v69_functional_ui_micro_interactions_and_playwright_behaviors(self):
+        """v69 機能的UIアニメーション6種（スワイプ閉じ・カード滑走・追従ピル・連続遷移・他店切替・端フェード＆折りたたみ）の実装・Playwright動作検証"""
+        from urllib.parse import urlsplit
+
+        with open(os.path.join(PROJECT_ROOT, "static", "calm.css"), "r", encoding="utf-8") as fp:
+            calm_css = fp.read()
+        with open(os.path.join(PROJECT_ROOT, "static", "store_detail.css"), "r", encoding="utf-8") as fp:
+            sd_css = fp.read()
+        with open(os.path.join(PROJECT_ROOT, "static", "app.js"), "r", encoding="utf-8") as fp:
+            app_js = fp.read()
+
+        for token in (
+            "@view-transition",
+            "navigation: auto;",
+            "#analysis-modal.is-sheet-closing",
+            "#analysis-modal.is-sheet-dragging .modal-content",
+            ".an-pill-glide-ghost",
+            "anInspectorContentSwap",
+            "@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%))",
+            "interpolate-size: allow-keywords;",
+        ):
+            self.assertIn(token, calm_css, f"Missing v69 CSS token in calm.css: {token}")
+
+        self.assertIn("view-transition-name: an-store-hero;", sd_css)
+        for js_token in (
+            "_animatePillGlide",
+            "_captureListFlipPositions",
+            "_playListFlipAnimation",
+            "bindBottomSheetSwipe",
+            "an-store-hero",
+        ):
+            self.assertIn(js_token, app_js, f"Missing v69 JS token in app.js: {js_token}")
+
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            return
+
+        with app_module.data_lock:
+            app_module.latest_data["timestamp"] = "2026-12-16 21:30:00"
+            app_module.latest_data["stores"] = [
+                {"name": "JIS UMEDA", "women": 42, "men": 31, "total": 73, "source": "jis"},
+                {"name": "OLG 梅田", "women": 36, "men": 34, "total": 70, "source": "oriental"},
+                {"name": "OLG ag梅田", "women": 28, "men": 22, "total": 50, "source": "oriental"},
+            ]
+        app_module.clear_fast_http_caches()
+
+        base = "http://aiseki.local"
+
+        def attach_router(context):
+            def handle_route(route):
+                u = urlsplit(route.request.url)
+                if u.netloc != "aiseki.local":
+                    route.abort()
+                    return
+                path_qs = u.path + (("?" + u.query) if u.query else "")
+                resp = self.client.open(path_qs, method=route.request.method)
+                try:
+                    headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")}
+                    route.fulfill(status=resp.status_code, headers=headers, body=resp.get_data())
+                finally:
+                    resp.close()
+            context.route("**/*", handle_route)
+
+        with patch.object(app_module, "trigger_background_fetch_if_needed", lambda *a, **kw: None):
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                try:
+                    ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+                    attach_router(ctx)
+                    pg = ctx.new_page()
+                    pg.goto(base + "/", wait_until="domcontentloaded")
+                    pg.wait_for_timeout(150)
+
+                    # 1) Sliding pill switches audience cleanly and leaves zero residual ghost/receiving classes at rest
+                    pg.click('.audience-pill-btn[data-audience="women"]')
+                    pg.wait_for_timeout(240)
+                    pill_rest = pg.evaluate("""() => ({
+                        ghosts: document.querySelectorAll('.an-pill-glide-ghost').length,
+                        receiving: document.querySelectorAll('.is-pill-receiving').length,
+                        womenActive: document.querySelector('.audience-pill-btn[data-audience="women"]').classList.contains('active')
+                    })""")
+                    self.assertTrue(pill_rest["womenActive"])
+                    self.assertEqual(pill_rest["ghosts"], 0)
+                    self.assertEqual(pill_rest["receiving"], 0)
+
+                    # 2) Pinning a rendered card triggers FLIP reorder cleanly into #pinned-list
+                    target_store = pg.evaluate("""() => {
+                        const c = document.querySelector('#ranking-list > .ranking-item[data-store]');
+                        return c ? c.getAttribute('data-store') : '';
+                    }""")
+                    self.assertTrue(bool(target_store), "Expected at least one rendered .ranking-item[data-store]")
+                    pg.evaluate(f"togglePin({json.dumps(target_store)})")
+                    pg.wait_for_timeout(240)
+                    pinned_has_target = pg.evaluate(f"""() => {{
+                        return Array.from(document.querySelectorAll('#pinned-list > .ranking-item[data-store]'))
+                            .some(el => el.getAttribute('data-store') === {json.dumps(target_store)});
+                    }}""")
+                    self.assertTrue(pinned_has_target)
+
+                    # 3) Mobile bottom-sheet slide-out close sets pointer-events: none synchronously and hides cleanly
+                    pg.evaluate(f"openModal({json.dumps(target_store)})")
+                    pg.wait_for_timeout(100)
+                    close_frame0 = pg.evaluate("""() => {
+                        closeModal();
+                        const m = document.getElementById('analysis-modal');
+                        return {
+                            closingClass: m.classList.contains('is-sheet-closing'),
+                            pointerEvents: getComputedStyle(m).pointerEvents
+                        };
+                    }""")
+                    self.assertTrue(close_frame0["closingClass"])
+                    self.assertEqual(close_frame0["pointerEvents"], "none")
+                    pg.wait_for_timeout(220)
+                    self.assertTrue(pg.evaluate("document.getElementById('analysis-modal').classList.contains('hidden')"))
+
+                    # 4) Dragging .sheet-drag-handle downward dismisses #analysis-modal
+                    pg.evaluate(f"openModal({json.dumps(target_store)})")
+                    pg.wait_for_timeout(100)
+                    box = pg.locator("#analysis-modal .sheet-drag-handle").bounding_box()
+                    self.assertIsNotNone(box)
+                    cx = box["x"] + box["width"] / 2
+                    cy = box["y"] + box["height"] / 2
+                    pg.mouse.move(cx, cy)
+                    pg.mouse.down()
+                    pg.mouse.move(cx, cy + 120, steps=6)
+                    pg.mouse.up()
+                    pg.wait_for_timeout(220)
+                    self.assertTrue(pg.evaluate("document.getElementById('analysis-modal').classList.contains('hidden')"))
+
+                    ctx.close()
+                finally:
+                    browser.close()
 
 
 if __name__ == "__main__":

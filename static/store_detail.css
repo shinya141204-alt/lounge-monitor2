@@ -1246,3 +1246,10 @@ body.theme-light .store-subtab-bar.is-sticky-jump {
         font-size: 0.74rem !important;
     }
 }
+
+/* Cross-Document View Transition shared hero target (/ <-> /store/<slug> <-> rival /store/<slug>) */
+@media (prefers-reduced-motion: no-preference) {
+    .live-hero-card {
+        view-transition-name: an-store-hero;
+    }
+}

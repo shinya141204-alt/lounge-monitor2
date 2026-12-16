@@ -492,10 +492,14 @@
 
         function setNearbySort() {
             if (userLocation) {
+                const prevSortBtn = document.querySelector('.sort-controls .sort-btn.active');
                 currentSort = 'nearby';
+                _pendingListFlipReason = 'sort';
                 document.querySelectorAll('.sort-btn').forEach(b => {
                     b.classList.toggle('active', b.dataset.sort === 'nearby');
                 });
+                const nextSortBtn = document.querySelector('.sort-controls .sort-btn.active');
+                _animatePillGlide(nextSortBtn && nextSortBtn.closest('.sort-controls'), prevSortBtn, nextSortBtn);
                 syncMobileSortTrigger();
                 if (window.lastData) updateUI(window.lastData);
                 return;
@@ -519,10 +523,14 @@
                         lng: pos.coords.longitude
                     };
                     if (btn) btn.textContent = '現在地順';
+                    const prevSortBtn = document.querySelector('.sort-controls .sort-btn.active');
                     currentSort = 'nearby';
+                    _pendingListFlipReason = 'sort';
                     document.querySelectorAll('.sort-btn').forEach(b => {
                         b.classList.toggle('active', b.dataset.sort === 'nearby');
                     });
+                    const nextSortBtn = document.querySelector('.sort-controls .sort-btn.active');
+                    _animatePillGlide(nextSortBtn && nextSortBtn.closest('.sort-controls'), prevSortBtn, nextSortBtn);
                     syncMobileSortTrigger();
                     if (window.lastData) updateUI(window.lastData);
                 },
@@ -1367,7 +1375,8 @@
             } catch (e) {}
             syncStaffPinFocusState();
 
-            // Re-render immediately
+            // Re-render immediately (with smooth FLIP card glide between list & pinned section)
+            _pendingListFlipReason = 'pin';
             if (window.lastData) {
                 updateUI(window.lastData);
             }
@@ -1686,7 +1695,10 @@
 
         function setAudienceMode(mode, notify = false) {
             if (IS_STAFF) return;
-            currentAudience = (mode === 'women') ? 'women' : 'men';
+            const prevAudBtn = document.querySelector('.audience-mode-toggle .audience-pill-btn.active');
+            const nextMode = (mode === 'women') ? 'women' : 'men';
+            const modeChanged = currentAudience !== nextMode;
+            currentAudience = nextMode;
             try {
                 localStorage.setItem('aiseki_audience_mode', currentAudience);
             } catch (e) {}
@@ -1696,6 +1708,11 @@
                 currentSort = 'women';
             }
             applyAudienceModeDOM();
+            const nextAudBtn = document.querySelector('.audience-mode-toggle .audience-pill-btn.active');
+            if (modeChanged) {
+                _animatePillGlide(nextAudBtn && nextAudBtn.closest('.audience-mode-toggle'), prevAudBtn, nextAudBtn);
+                _pendingListFlipReason = 'audience';
+            }
             if (window.lastData) {
                 updateUI(window.lastData);
             }
@@ -1721,24 +1738,34 @@
                 setAudienceMode('women', false);
                 return;
             }
+            const prevSortBtn = document.querySelector('.sort-controls .sort-btn.active');
+            const sortChanged = currentSort !== sortType;
             currentSort = sortType;
             document.querySelectorAll('.sort-btn').forEach(b => {
                 b.classList.toggle('active', b.dataset.sort === sortType);
             });
+            const nextSortBtn = document.querySelector('.sort-controls .sort-btn.active');
+            if (sortChanged) {
+                _animatePillGlide(nextSortBtn && nextSortBtn.closest('.sort-controls'), prevSortBtn, nextSortBtn);
+                _pendingListFlipReason = 'sort';
+            }
             syncMobileSortTrigger();
             syncRegionFilterButtons();
             if (window.lastData) updateUI(window.lastData);
         }
 
-        // Add filter button listeners (with localStorage persistence + cross-page city sync + popover auto-close)
+        // Add filter button listeners (with localStorage persistence + cross-page city sync + popover auto-close + sliding active pill)
         document.querySelectorAll('.filter-btn[data-region]').forEach(btn => {
             btn.addEventListener('click', () => {
+                const prevQuickChip = document.querySelector('#area-quick-chips .filter-btn.active, #area-quick-chips .more-areas-trigger.active');
                 currentFilter = btn.dataset.region || 'All';
                 try {
                     localStorage.setItem(IS_STAFF ? 'aiseki_staff_region' : 'aiseki_selected_region', currentFilter);
                 } catch (e) {}
                 syncActiveCityFromRegion(currentFilter);
                 syncRegionFilterButtons();
+                const nextQuickChip = document.querySelector('#area-quick-chips .filter-btn.active, #area-quick-chips .more-areas-trigger.active');
+                _animatePillGlide(document.getElementById('area-quick-chips'), prevQuickChip, nextQuickChip);
                 const morePop = document.getElementById('more-areas-popover');
                 if (morePop && typeof morePop.hidePopover === 'function') {
                     try { morePop.hidePopover(); } catch (e) {}
@@ -1775,12 +1802,128 @@
         let _lastAnimatedTimestamp = '';
         let _allowDeltaTickerThisPass = false;
 
+        var _pendingListFlipReason = '';
+        var _analysisSheetCloseTimer = null;
+        var _menuSheetCloseTimer = null;
+        var _prevRenderedInspectorStore = '';
+
         function _prefersReducedMotion() {
             try {
                 return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
             } catch (e) {
                 return false;
             }
+        }
+
+        function _animatePillGlide(container, prevBtn, nextBtn) {
+            if (!container || !prevBtn || !nextBtn || prevBtn === nextBtn || _prefersReducedMotion()) return;
+            if (typeof prevBtn.animate !== 'function') return;
+            try {
+                const prevRect = prevBtn.getBoundingClientRect();
+                const nextRect = nextBtn.getBoundingClientRect();
+                if (prevRect.width < 4 || nextRect.width < 4 || prevRect.height < 4) return;
+                if (Math.abs(prevRect.top - nextRect.top) > 20) return;
+
+                container.querySelectorAll('.an-pill-glide-ghost').forEach(g => g.remove());
+                container.querySelectorAll('.is-pill-receiving').forEach(el => el.classList.remove('is-pill-receiving'));
+
+                const hostRect = container.getBoundingClientRect();
+                const nextCs = window.getComputedStyle(nextBtn);
+                const bg = nextCs.backgroundColor;
+                if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') return;
+
+                const ghost = document.createElement('span');
+                ghost.className = 'an-pill-glide-ghost';
+                ghost.setAttribute('aria-hidden', 'true');
+                ghost.style.backgroundColor = bg;
+                ghost.style.borderRadius = nextCs.borderRadius || '10px';
+                ghost.style.left = `${nextRect.left - hostRect.left + (container.scrollLeft || 0)}px`;
+                ghost.style.top = `${nextRect.top - hostRect.top + (container.scrollTop || 0)}px`;
+                ghost.style.width = `${nextRect.width}px`;
+                ghost.style.height = `${nextRect.height}px`;
+
+                container.classList.add('an-pill-glide-host');
+                nextBtn.classList.add('is-pill-receiving');
+                container.appendChild(ghost);
+
+                const dx = prevRect.left - nextRect.left;
+                const anim = ghost.animate(
+                    [
+                        { transform: `translate3d(${dx}px, 0, 0)`, width: `${prevRect.width}px` },
+                        { transform: 'translate3d(0, 0, 0)', width: `${nextRect.width}px` }
+                    ],
+                    { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+                let cleaned = false;
+                const cleanup = () => {
+                    if (cleaned) return;
+                    cleaned = true;
+                    nextBtn.classList.remove('is-pill-receiving');
+                    if (ghost.parentNode) ghost.remove();
+                };
+                if (anim && anim.finished && typeof anim.finished.then === 'function') {
+                    anim.finished.then(cleanup, cleanup);
+                } else {
+                    setTimeout(cleanup, 185);
+                }
+            } catch (e) {}
+        }
+
+        function _captureListFlipPositions() {
+            if (isInitialLoad || _prefersReducedMotion()) return null;
+            const map = new Map();
+            const vh = window.innerHeight || 900;
+            const nodes = document.querySelectorAll('#pinned-list > .ranking-item[data-store], #ranking-list > .ranking-item[data-store]');
+            for (let i = 0; i < nodes.length; i++) {
+                const el = nodes[i];
+                const rect = el.getBoundingClientRect();
+                if (rect.height > 0 && rect.bottom >= -160 && rect.top <= vh + 260) {
+                    map.set(el, {
+                        top: rect.top,
+                        parentId: el.parentElement ? el.parentElement.id : ''
+                    });
+                    if (map.size >= 22) break;
+                }
+            }
+            return map.size > 0 ? map : null;
+        }
+
+        function _playListFlipAnimation(prevTopMap) {
+            if (!prevTopMap || prevTopMap.size === 0 || _prefersReducedMotion()) return;
+            const isDesktopMultiColPinned = (window.innerWidth || 900) > 768;
+            prevTopMap.forEach((prevInfo, el) => {
+                if (!el || !el.isConnected || typeof el.animate !== 'function') return;
+                const parentId = el.parentElement ? el.parentElement.id : '';
+                if (parentId !== 'pinned-list' && parentId !== 'ranking-list') return;
+                const crossedContainer = prevInfo.parentId && prevInfo.parentId !== parentId;
+                if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
+                    try { el._anFlipAnim.cancel(); } catch (e) {}
+                }
+                if (crossedContainer && isDesktopMultiColPinned) {
+                    // PC #pinned-list is a 2-column grid with a different card width than #ranking-list:
+                    // keep geometric top alignment stable from frame 0 while giving a subtle opacity settle.
+                    try {
+                        el._anFlipAnim = el.animate(
+                            [{ opacity: 0.72 }, { opacity: 1 }],
+                            { duration: 160, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                        );
+                    } catch (e) {}
+                    return;
+                }
+                const newRect = el.getBoundingClientRect();
+                if (newRect.height <= 0) return;
+                const dy = prevInfo.top - newRect.top;
+                if (Math.abs(dy) < 4 || Math.abs(dy) > 960) return;
+                try {
+                    el._anFlipAnim = el.animate(
+                        [
+                            { transform: `translate3d(0, ${dy}px, 0)` },
+                            { transform: 'translate3d(0, 0, 0)' }
+                        ],
+                        { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                    );
+                } catch (e) {}
+            });
         }
 
         function _setStaticCountText(el, val) {
@@ -3817,6 +3960,9 @@
                 }
             });
 
+            const wantListFlip = Boolean(!isInitialLoad && !_prefersReducedMotion() && (_pendingListFlipReason || _allowDeltaTickerThisPass));
+            const flipPrevTops = wantListFlip ? _captureListFlipPositions() : null;
+
             if (pinnedItems.length > 0) {
                 pinnedContainer.classList.remove('hidden');
                 const pinnedCountNoteEl = document.getElementById('pinned-count-note');
@@ -3919,6 +4065,11 @@
             if (IS_STAFF) {
                 syncStaffPinFocusState();
             }
+
+            if (flipPrevTops && (_pendingListFlipReason || !canPatchRankingInPlace)) {
+                _playListFlipAnimation(flipPrevTops);
+            }
+            _pendingListFlipReason = '';
 
             if (preopenDetails && preopenList) {
                 if (preopenItems.length > 0) {
@@ -4431,7 +4582,7 @@
         var MODAL_FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), summary, select:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
         function _anyModalOpen() {
-            return Boolean(document.querySelector('.modal:not(.hidden)'));
+            return Boolean(document.querySelector('.modal:not(.hidden):not(.is-sheet-closing)'));
         }
 
         function _isFocusRestorable(el) {
@@ -4462,7 +4613,7 @@
                 const modal = document.getElementById(modalId);
                 if (!modal || modal.classList.contains('hidden')) return;
                 const hasOtherOpen = Array.prototype.some.call(
-                    document.querySelectorAll('.modal:not(.hidden)'),
+                    document.querySelectorAll('.modal:not(.hidden):not(.is-sheet-closing)'),
                     (m) => m !== modal
                 );
                 const active = document.activeElement;
@@ -4627,19 +4778,61 @@
         function openMenuModal() {
             const modal = document.getElementById('menu-modal');
             if (modal) {
+                if (_menuSheetCloseTimer) {
+                    clearTimeout(_menuSheetCloseTimer);
+                    _menuSheetCloseTimer = null;
+                }
+                modal.classList.remove('is-sheet-closing', 'is-sheet-dragging');
+                modal.style.backgroundColor = '';
+                const mc = modal.querySelector('.modal-content');
+                if (mc) mc.style.transform = '';
                 modal.classList.remove('hidden');
                 document.body.style.overflow = 'hidden';
                 activateModalA11y('menu-modal');
             }
         }
 
-        function closeMenuModal() {
+        function closeMenuModal(opts) {
             const modal = document.getElementById('menu-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                if (!_anyModalOpen()) document.body.style.overflow = '';
+            if (!modal || modal.classList.contains('hidden')) {
+                deactivateModalA11y('menu-modal');
+                if (!_anyModalOpen() && document.body) document.body.style.overflow = '';
+                return;
             }
-            deactivateModalA11y('menu-modal');
+            const mc = modal.querySelector('.modal-content');
+            const useSheetSlideOut = Boolean(
+                !modal.classList.contains('is-sheet-closing') &&
+                window.innerWidth <= 768 &&
+                !_prefersReducedMotion() &&
+                !(opts && opts.immediate)
+            );
+            if (useSheetSlideOut) {
+                modal.classList.remove('is-sheet-dragging');
+                modal.style.backgroundColor = '';
+                modal.classList.add('is-sheet-closing');
+                deactivateModalA11y('menu-modal');
+                if (!_anyModalOpen() && document.body) document.body.style.overflow = '';
+                if (_menuSheetCloseTimer) clearTimeout(_menuSheetCloseTimer);
+                _menuSheetCloseTimer = setTimeout(() => {
+                    _menuSheetCloseTimer = null;
+                    modal.classList.add('hidden');
+                    modal.classList.remove('is-sheet-closing');
+                    if (mc) mc.style.transform = '';
+                    deactivateModalA11y('menu-modal');
+                    if (!_anyModalOpen() && document.body) document.body.style.overflow = '';
+                }, 160);
+            } else {
+                if (_menuSheetCloseTimer) {
+                    clearTimeout(_menuSheetCloseTimer);
+                    _menuSheetCloseTimer = null;
+                }
+                modal.classList.remove('is-sheet-closing', 'is-sheet-dragging');
+                modal.style.backgroundColor = '';
+                if (mc) mc.style.transform = '';
+                modal.classList.add('hidden');
+                deactivateModalA11y('menu-modal');
+                if (!_anyModalOpen() && document.body) document.body.style.overflow = '';
+            }
         }
 
         // Editorial Articles Selector Modal
@@ -5362,6 +5555,17 @@
                 el.classList.toggle('is-inspector-selected', el.getAttribute('data-store') === selectedInspectorStore);
             });
 
+            if (_prevRenderedInspectorStore && _prevRenderedInspectorStore !== selectedInspectorStore && !_prefersReducedMotion()) {
+                inspector.classList.remove('is-switching-store');
+                void inspector.offsetWidth;
+                inspector.classList.add('is-switching-store');
+                if (inspector._anSwapTimer) clearTimeout(inspector._anSwapTimer);
+                inspector._anSwapTimer = setTimeout(() => {
+                    inspector.classList.remove('is-switching-store');
+                }, 185);
+            }
+            _prevRenderedInspectorStore = selectedInspectorStore;
+
             const bInfo = detectBrandInfo(target);
             const fullTitle = bInfo.fullDisplayTitle;
             const areaLabel = bInfo.areaLabel || '';
@@ -5879,6 +6083,11 @@
 
         async function openModal(storeName) {
             loadChartJs(); // Pre-trigger Chart.js download in parallel with data fetch
+            if (_analysisSheetCloseTimer) {
+                clearTimeout(_analysisSheetCloseTimer);
+                _analysisSheetCloseTimer = null;
+            }
+            const prevModalStore = currentModalStoreName;
             const gen = _beginModalGeneration();
             const signal = _modalAbort ? _modalAbort.signal : undefined;
             currentModalStoreName = storeName;
@@ -5891,6 +6100,23 @@
             trackEvent('store_open', storeName);
             const modal = document.getElementById('analysis-modal');
             const modalContent = modal.querySelector('.modal-content');
+            const wasModalAlreadyOpen = Boolean(
+                modal &&
+                !modal.classList.contains('hidden') &&
+                !modal.classList.contains('is-sheet-closing')
+            );
+            modal.classList.remove('is-sheet-closing', 'is-sheet-dragging');
+            modal.style.backgroundColor = '';
+            if (modalContent) modalContent.style.transform = '';
+            if (wasModalAlreadyOpen && prevModalStore && prevModalStore !== storeName && !_prefersReducedMotion()) {
+                modal.classList.remove('is-switching-store');
+                void modal.offsetWidth;
+                modal.classList.add('is-switching-store');
+                if (modal._anSwapTimer) clearTimeout(modal._anSwapTimer);
+                modal._anSwapTimer = setTimeout(() => {
+                    modal.classList.remove('is-switching-store');
+                }, 185);
+            }
             const title = document.getElementById('modal-store-name');
             const banner = document.getElementById('live-comparison-banner');
             const bInfo = detectBrandInfo(storeName);
@@ -5988,22 +6214,64 @@
             }
         }
 
-        function closeModal() {
+        function _destroyModalCharts() {
+            if (dailyChartInstance) { dailyChartInstance.destroy(); dailyChartInstance = null; }
+            if (weekdayAnalysisChartInstance) { weekdayAnalysisChartInstance.destroy(); weekdayAnalysisChartInstance = null; }
+            if (hourlyWeekdayChartInstance) { hourlyWeekdayChartInstance.destroy(); hourlyWeekdayChartInstance = null; }
+            currentAnalysisData = null;
+        }
+
+        function closeModal(opts) {
             // Abort in-flight analysis fetch and invalidate pending async renders for the closed store
             _beginModalGeneration();
             if (_modalAbort) {
                 try { _modalAbort.abort(); } catch (e) {}
                 _modalAbort = null;
             }
-            document.getElementById('analysis-modal')?.classList.add('hidden');
-            deactivateModalA11y('analysis-modal');
-            if (!IS_STAFF) {
-                checkPwaBannerVisibility();
+            const modal = document.getElementById('analysis-modal');
+            const mc = modal ? modal.querySelector('.modal-content') : null;
+            const useSheetSlideOut = Boolean(
+                modal &&
+                !modal.classList.contains('hidden') &&
+                !modal.classList.contains('is-sheet-closing') &&
+                window.innerWidth <= 768 &&
+                !_prefersReducedMotion() &&
+                !(opts && opts.immediate)
+            );
+            if (useSheetSlideOut) {
+                modal.classList.remove('is-sheet-dragging', 'is-switching-store');
+                modal.style.backgroundColor = '';
+                modal.classList.add('is-sheet-closing');
+                deactivateModalA11y('analysis-modal');
+                if (!IS_STAFF) {
+                    checkPwaBannerVisibility();
+                }
+                if (_analysisSheetCloseTimer) clearTimeout(_analysisSheetCloseTimer);
+                _analysisSheetCloseTimer = setTimeout(() => {
+                    _analysisSheetCloseTimer = null;
+                    modal.classList.add('hidden');
+                    modal.classList.remove('is-sheet-closing');
+                    if (mc) mc.style.transform = '';
+                    deactivateModalA11y('analysis-modal');
+                    _destroyModalCharts();
+                }, 160);
+            } else {
+                if (_analysisSheetCloseTimer) {
+                    clearTimeout(_analysisSheetCloseTimer);
+                    _analysisSheetCloseTimer = null;
+                }
+                if (modal) {
+                    modal.classList.remove('is-sheet-closing', 'is-sheet-dragging', 'is-switching-store');
+                    modal.style.backgroundColor = '';
+                    modal.classList.add('hidden');
+                }
+                if (mc) mc.style.transform = '';
+                deactivateModalA11y('analysis-modal');
+                if (!IS_STAFF) {
+                    checkPwaBannerVisibility();
+                }
+                _destroyModalCharts();
             }
-            if (dailyChartInstance) { dailyChartInstance.destroy(); dailyChartInstance = null; }
-            if (weekdayAnalysisChartInstance) { weekdayAnalysisChartInstance.destroy(); weekdayAnalysisChartInstance = null; }
-            if (hourlyWeekdayChartInstance) { hourlyWeekdayChartInstance.destroy(); hourlyWeekdayChartInstance = null; }
-            currentAnalysisData = null;
         }
 
         // --- Live User Crowd Votes (UGC) & Store-Pinpoint 2nd Venue Map Search (anchor from store_master.json) ---
@@ -7311,9 +7579,13 @@
         function selectHourlyWeekday(dayKey) {
             if (!currentAnalysisData) return;
 
+            const weekdayWrap = document.getElementById('weekday-filter-buttons');
+            const prevDayBtn = weekdayWrap ? weekdayWrap.querySelector('.chart-filter-btn.active') : null;
             document.querySelectorAll('#weekday-filter-buttons .chart-filter-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.day === dayKey);
             });
+            const nextDayBtn = weekdayWrap ? weekdayWrap.querySelector('.chart-filter-btn.active') : null;
+            _animatePillGlide(weekdayWrap, prevDayBtn, nextDayBtn);
 
             if (!window.Chart) return;
 
@@ -7917,3 +8189,237 @@
                 document.body.style.overflow = '';
             }
         });
+
+        // =========================================================================
+        // v69 Functional UI Micro-Interactions:
+        // 1) 1:1 Thumb Swipe Drag-to-Dismiss for Mobile Bottom Sheets (#analysis-modal / #menu-modal)
+        // 4) Cross-Document View Transition shared-element pairing (/ <-> /store/<slug>)
+        // 6) Horizontal scroller fade-hint fallback for non-scroll-timeline browsers
+        // =========================================================================
+        (function initFunctionalMicroInteractions() {
+            function bindBottomSheetSwipe(modalId, closeFn) {
+                const modal = document.getElementById(modalId);
+                if (!modal) return;
+                const mc = modal.querySelector('.modal-content');
+                if (!mc) return;
+
+                let startX = 0;
+                let startY = 0;
+                let startTime = 0;
+                let dragDy = 0;
+                let tracking = false;
+                let dragging = false;
+                let startedOnHandleOrHeader = false;
+
+                function canBeginTrack(target) {
+                    if (window.innerWidth > 768) return false;
+                    if (modal.classList.contains('hidden') || modal.classList.contains('is-sheet-closing')) return false;
+                    if (!target || !target.closest) return false;
+                    if (target.closest('button, a, input, select, textarea, summary, canvas, .chart-filters, .mqs-rival-hop-row')) {
+                        return false;
+                    }
+                    const onHeaderOrHandle = Boolean(target.closest('.sheet-drag-handle, .modal-header'));
+                    if (!onHeaderOrHandle && mc.scrollTop > 2) return false;
+                    startedOnHandleOrHeader = onHeaderOrHandle;
+                    return true;
+                }
+
+                mc.addEventListener('touchstart', (e) => {
+                    if (!e.touches || e.touches.length !== 1) return;
+                    if (!canBeginTrack(e.target)) {
+                        tracking = false;
+                        dragging = false;
+                        return;
+                    }
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    startTime = performance.now();
+                    dragDy = 0;
+                    tracking = true;
+                    dragging = false;
+                }, { passive: true });
+
+                mc.addEventListener('touchmove', (e) => {
+                    if (!tracking || !e.touches || e.touches.length !== 1) return;
+                    const curX = e.touches[0].clientX;
+                    const curY = e.touches[0].clientY;
+                    const dx = Math.abs(curX - startX);
+                    const dy = curY - startY;
+
+                    if (!dragging) {
+                        if (dy < 0 || dx > 16 && dx > dy * 0.9) {
+                            tracking = false;
+                            return;
+                        }
+                        if (!startedOnHandleOrHeader && mc.scrollTop > 2) {
+                            tracking = false;
+                            return;
+                        }
+                        if (dy > 8 && dy > dx * 1.25) {
+                            dragging = true;
+                            modal.classList.add('is-sheet-dragging');
+                        } else {
+                            return;
+                        }
+                    }
+
+                    if (e.cancelable) e.preventDefault();
+                    dragDy = Math.max(0, dy);
+                    mc.style.transform = `translate3d(0, ${dragDy}px, 0)`;
+                    const isLight = document.body.classList.contains('theme-light');
+                    const baseAlpha = isLight ? 0.48 : 0.86;
+                    const nextAlpha = Math.max(0.08, baseAlpha * (1 - Math.min(0.85, dragDy / 280)));
+                    modal.style.backgroundColor = `rgba(0, 0, 0, ${nextAlpha.toFixed(3)})`;
+                }, { passive: false });
+
+                function finishTouch() {
+                    if (!tracking) return;
+                    const wasDragging = dragging;
+                    const elapsed = Math.max(1, performance.now() - startTime);
+                    const vy = dragDy / elapsed;
+                    tracking = false;
+                    dragging = false;
+                    if (!wasDragging) return;
+
+                    modal.classList.remove('is-sheet-dragging');
+                    if (dragDy > 78 || (dragDy > 28 && vy > 0.55)) {
+                        closeFn();
+                    } else {
+                        mc.style.transform = '';
+                        modal.style.backgroundColor = '';
+                    }
+                }
+
+                mc.addEventListener('touchend', finishTouch, { passive: true });
+                mc.addEventListener('touchcancel', finishTouch, { passive: true });
+
+                // Also support pointer/mouse drag on .sheet-drag-handle (responsive DevTools & hybrid touch/pen devices)
+                const dragHandle = mc.querySelector('.sheet-drag-handle');
+                if (dragHandle) {
+                    let pActive = false;
+                    let pStartY = 0;
+                    let pStartTime = 0;
+                    let pDy = 0;
+                    dragHandle.addEventListener('pointerdown', (e) => {
+                        if (e.pointerType === 'touch') return; // handled by touch events above
+                        if (window.innerWidth > 768 || modal.classList.contains('hidden') || modal.classList.contains('is-sheet-closing')) return;
+                        pActive = true;
+                        pStartY = e.clientY;
+                        pStartTime = performance.now();
+                        pDy = 0;
+                        modal.classList.add('is-sheet-dragging');
+                        try { dragHandle.setPointerCapture(e.pointerId); } catch (err) {}
+                    });
+                    dragHandle.addEventListener('pointermove', (e) => {
+                        if (!pActive) return;
+                        pDy = Math.max(0, e.clientY - pStartY);
+                        mc.style.transform = `translate3d(0, ${pDy}px, 0)`;
+                    });
+                    const endPointer = () => {
+                        if (!pActive) return;
+                        pActive = false;
+                        const vy = pDy / Math.max(1, performance.now() - pStartTime);
+                        modal.classList.remove('is-sheet-dragging');
+                        if (pDy > 78 || (pDy > 28 && vy > 0.55)) {
+                            closeFn();
+                        } else {
+                            mc.style.transform = '';
+                            modal.style.backgroundColor = '';
+                        }
+                    };
+                    dragHandle.addEventListener('pointerup', endPointer);
+                    dragHandle.addEventListener('pointercancel', endPointer);
+                }
+            }
+
+            bindBottomSheetSwipe('analysis-modal', () => closeModal());
+            bindBottomSheetSwipe('menu-modal', () => closeMenuModal());
+
+            // 4) Cross-Document View Transitions shared hero pairing (/ <-> /store/<slug>)
+            function clearAllStoreVtNames() {
+                document.querySelectorAll('[data-an-vt-active="1"]').forEach(el => {
+                    el.style.viewTransitionName = '';
+                    el.removeAttribute('data-an-vt-active');
+                });
+            }
+
+            function findCardBySlug(slug) {
+                if (!slug || typeof getStoreSlug !== 'function') return null;
+                const cards = document.querySelectorAll('#pinned-list > .ranking-item[data-store], #ranking-list > .ranking-item[data-store]');
+                for (let i = 0; i < cards.length; i++) {
+                    const sName = cards[i].getAttribute('data-store') || '';
+                    if (sName && getStoreSlug(sName) === slug) {
+                        return cards[i];
+                    }
+                }
+                return null;
+            }
+
+            document.addEventListener('click', (e) => {
+                if (_prefersReducedMotion()) return;
+                const link = e.target && e.target.closest ? e.target.closest('a[href*="/store/"]') : null;
+                if (!link) return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === '_blank') return;
+                const href = link.getAttribute('href') || '';
+                const m = href.match(/\/store\/([a-z0-9_-]+)/i);
+                if (!m) return;
+                const slug = m[1].toLowerCase();
+                try { sessionStorage.setItem('an_vt_store_slug', slug); } catch (err) {}
+
+                clearAllStoreVtNames();
+                let morphSource = link.closest('.ranking-item[data-store]');
+                if (!morphSource) {
+                    const openModalEl = document.getElementById('analysis-modal');
+                    if (openModalEl && !openModalEl.classList.contains('hidden') && link.closest('#analysis-modal')) {
+                        morphSource = openModalEl.querySelector('.modal-content');
+                    } else if (link.closest('#pc-store-inspector')) {
+                        morphSource = document.getElementById('pc-store-inspector');
+                    } else {
+                        morphSource = findCardBySlug(slug);
+                    }
+                }
+                if (morphSource) {
+                    morphSource.style.viewTransitionName = 'an-store-hero';
+                    morphSource.setAttribute('data-an-vt-active', '1');
+                    setTimeout(clearAllStoreVtNames, 600);
+                }
+            }, { capture: true });
+
+            window.addEventListener('pagereveal', (e) => {
+                if (!e || !e.viewTransition || _prefersReducedMotion()) return;
+                let slug = '';
+                try { slug = sessionStorage.getItem('an_vt_store_slug') || ''; } catch (err) {}
+                if (!slug) return;
+                const card = findCardBySlug(slug);
+                if (!card) return;
+                clearAllStoreVtNames();
+                card.style.viewTransitionName = 'an-store-hero';
+                card.setAttribute('data-an-vt-active', '1');
+                if (e.viewTransition.finished && typeof e.viewTransition.finished.finally === 'function') {
+                    e.viewTransition.finished.finally(() => {
+                        clearAllStoreVtNames();
+                    });
+                }
+            });
+
+            // 6) Horizontal scroller fade-hint fallback when CSS scroll-driven animations are unavailable
+            const supportsScrollTimeline = Boolean(
+                window.CSS &&
+                typeof window.CSS.supports === 'function' &&
+                window.CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)')
+            );
+            if (!supportsScrollTimeline) {
+                const scrollers = document.querySelectorAll('.area-quick-chips, .hero-nearby-links, .area-tabs');
+                scrollers.forEach(sc => {
+                    sc.classList.add('an-hscroll-fade');
+                    const syncFade = () => {
+                        const maxSc = sc.scrollWidth - sc.clientWidth;
+                        sc.classList.toggle('is-fade-left', sc.scrollLeft > 6);
+                        sc.classList.toggle('is-fade-right', maxSc > 6 && sc.scrollLeft < maxSc - 6);
+                    };
+                    sc.addEventListener('scroll', syncFade, { passive: true });
+                    window.addEventListener('resize', syncFade, { passive: true });
+                    requestAnimationFrame(syncFade);
+                });
+            }
+        })();
