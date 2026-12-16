@@ -53,10 +53,10 @@ class MoshimoReelQueueTests(unittest.TestCase):
         import re
         import reel_generator
 
-        self.assertEqual(len(moshimo_reel_queue.MOSHIMO_EPISODES), 20)
+        self.assertEqual(len(moshimo_reel_queue.MOSHIMO_EPISODES), 26)
         st = moshimo_reel_queue.get_moshimo_queue_status(allow_blocking=False)
-        self.assertEqual(st["total_episodes"], 20)
-        self.assertEqual(st["remaining_count"], 20)
+        self.assertEqual(st["total_episodes"], 26)
+        self.assertEqual(st["remaining_count"], 26)
         self.assertEqual(st["posted_count"], 0)
         self.assertFalse(st["live_reel_fallback"])
         self.assertEqual(st["schedule_cadence"], "mon_sat_6x")
@@ -204,9 +204,9 @@ class MoshimoReelQueueTests(unittest.TestCase):
             self.assertEqual(res_ep20["ep_id"], "ep20_no_second_venue")
 
             self.assertEqual(mock_post_ig.call_count, 20)
-            self.assertFalse(moshimo_reel_queue.any_unposted_moshimo_episodes())
+            self.assertTrue(moshimo_reel_queue.any_unposted_moshimo_episodes())
 
-            # 9) Tue 2026-12-08 20:10 & 22:55 JST -> Moshimo-only mode skips live-headcount auto-reels!
+            # 9) Tue 2026-12-08 20:10 & 22:55 JST (before Season 4 starts on 12/17) -> Moshimo-only mode skips live-headcount auto-reels!
             tue_20 = datetime.datetime(2026, 12, 8, 20, 10, tzinfo=JST)
             res_tue_off = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=tue_20)
             self.assertEqual(res_tue_off["status"], "skipped")
@@ -217,28 +217,59 @@ class MoshimoReelQueueTests(unittest.TestCase):
             self.assertIn("Moshimo-only", res_tue_late["reason"])
             self.assertEqual(mock_live_fallback.call_count, 0)
 
-            # 10) Evergreen recycle ON in Moshimo-only mode (runs Tue/Thu/Sat):
-            #     - Wed 2026-12-09 (wrong weekday) -> skipped (no live Reel pollution)
-            #     - Thu 2026-12-10 (>=21d after 11/14) -> recycles ep1_vanished
-            #     - Fri 2026-12-11 (wrong weekday) -> skipped (no live Reel pollution)
-            moshimo_reel_queue.set_evergreen_recycle_enabled(True)
-            wed_skip = datetime.datetime(2026, 12, 9, 20, 10, tzinfo=JST)
-            res_wed = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=wed_skip)
-            self.assertEqual(res_wed["status"], "skipped")
+            # 10) Season 4 (v71 1-week Entertainment AB Tournament): Thu..Sat 2026-12-17..19 -> ep21..ep23
+            for day_num, exp_ep in (
+                (17, "ep21_skit_inner_voice_42s"),
+                (18, "ep22_rpg_lv100_men"),
+                (19, "ep23_line_unsend_black_jacket"),
+            ):
+                dt = datetime.datetime(2026, 12, day_num, 20, 10, tzinfo=JST)
+                r = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=dt)
+                self.assertEqual(r["status"], "success")
+                self.assertEqual(r["ep_id"], exp_ep)
 
-            thu_recycle = datetime.datetime(2026, 12, 10, 20, 10, tzinfo=JST)
-            res_rec = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=thu_recycle)
+            # Sunday 2026-12-20 rest day skipped
+            sun_dec20 = datetime.datetime(2026, 12, 20, 20, 10, tzinfo=JST)
+            self.assertIsNone(moshimo_reel_queue.select_due_moshimo_episode(sun_dec20))
+            res_sun_dec20 = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=sun_dec20)
+            self.assertEqual(res_sun_dec20["status"], "skipped")
+
+            # Mon..Wed 2026-12-21..23 -> ep24..ep26 finish the 6-episode tournament
+            for day_num, exp_ep in (
+                (21, "ep24_skit_first_stop_counter"),
+                (22, "ep25_rpg_lv100_women"),
+                (23, "ep26_line_three_thanks_panic"),
+            ):
+                dt = datetime.datetime(2026, 12, day_num, 20, 10, tzinfo=JST)
+                r = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=dt)
+                self.assertEqual(r["status"], "success")
+                self.assertEqual(r["ep_id"], exp_ep)
+
+            self.assertEqual(mock_post_ig.call_count, 26)
+            self.assertFalse(moshimo_reel_queue.any_unposted_moshimo_episodes())
+
+            # 11) Post-campaign IG Evergreen recycle ON in Moshimo-only mode (runs Tue/Thu):
+            #     - Fri 2026-12-25 (wrong weekday) -> skipped (no live Reel pollution)
+            #     - Tue 2026-12-29 (>=21d after 11/14) -> recycles ep1_vanished
+            #     - Wed 2026-12-30 (wrong weekday) -> skipped (no live Reel pollution)
+            moshimo_reel_queue.set_evergreen_recycle_enabled(True)
+            fri_skip = datetime.datetime(2026, 12, 25, 20, 10, tzinfo=JST)
+            res_fri_pre = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=fri_skip)
+            self.assertEqual(res_fri_pre["status"], "skipped")
+
+            tue_recycle = datetime.datetime(2026, 12, 29, 20, 10, tzinfo=JST)
+            res_rec = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=tue_recycle)
             self.assertEqual(res_rec["status"], "success")
             self.assertEqual(res_rec["ep_id"], "ep1_vanished")
 
-            fri_skip = datetime.datetime(2026, 12, 11, 20, 10, tzinfo=JST)
-            res_fri = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=fri_skip)
-            self.assertEqual(res_fri["status"], "skipped")
+            wed_skip = datetime.datetime(2026, 12, 30, 20, 10, tzinfo=JST)
+            res_wed = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=wed_skip)
+            self.assertEqual(res_wed["status"], "skipped")
             self.assertEqual(mock_live_fallback.call_count, 0)
 
-            # 11) Explicit opt-in (`set_live_reel_fallback_enabled(True)`) restores live fallback when desired
+            # 12) Explicit opt-in (`set_live_reel_fallback_enabled(True)`) restores live fallback when desired
             moshimo_reel_queue.set_live_reel_fallback_enabled(True)
-            res_optin = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=fri_skip)
+            res_optin = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="20:00", now_jst=wed_skip)
             self.assertEqual(res_optin["status"], "success")
             self.assertEqual(res_optin["reel_type"], "live_top5")
             self.assertEqual(mock_live_fallback.call_count, 1)
@@ -280,6 +311,56 @@ class MoshimoReelQueueTests(unittest.TestCase):
             r_sup = moshimo_reel_queue.dispatch_scheduled_ig_reel(sample_stores, slot_label="22:50", now_jst=thu_2250)
             self.assertEqual(r_sup["status"], "skipped")
             self.assertIn("Suppressed", r_sup["reason"])
+
+    def test_v71_entame_tournament_reel_types_and_youtube_duplicate_recycle_off(self):
+        import sns_insights_loop
+        import youtube_poster
+
+        expected_types = {
+            "ep21_skit_inner_voice_42s": "entame_skit",
+            "ep22_rpg_lv100_men": "entame_rpg",
+            "ep23_line_unsend_black_jacket": "entame_line",
+            "ep24_skit_first_stop_counter": "entame_skit",
+            "ep25_rpg_lv100_women": "entame_rpg",
+            "ep26_line_three_thanks_panic": "entame_line",
+        }
+        for ep_id, exp_rt in expected_types.items():
+            ep = moshimo_reel_queue.get_episode_by_id(ep_id)
+            self.assertIsNotNone(ep)
+            self.assertEqual(ep.get("reel_type"), exp_rt)
+            self.assertIn(exp_rt, sns_insights_loop.REEL_TEMPLATE_KEYS)
+            self.assertEqual(sns_insights_loop.infer_reel_type_from_caption(ep["caption"]), exp_rt)
+
+        # YouTube duplicate-MP4 evergreen recycle must default to OFF even when IG evergreen recycle is ON
+        self.assertFalse(youtube_poster.is_youtube_evergreen_recycle_enabled())
+        moshimo_reel_queue.set_evergreen_recycle_enabled(True)
+
+        # Mark ep1..ep20 posted on YouTube -> tonight Thu 2026-12-17 20:05 JST selects fresh ep21!
+        for ep in moshimo_reel_queue.MOSHIMO_EPISODES[:20]:
+            job_state.mark_done(f"{youtube_poster.YOUTUBE_EPISODE_DONE_PREFIX}{ep['ep_id']}")
+            job_state.set_value(f"{youtube_poster.YOUTUBE_EPISODE_VID_PREFIX}{ep['ep_id']}", f"vid_{ep['order']}")
+            job_state.set_value(f"{youtube_poster.YOUTUBE_EPISODE_TS_PREFIX}{ep['ep_id']}", "2026-11-20 20:05:00")
+
+        thu_1217 = datetime.datetime(2026, 12, 17, 20, 5, tzinfo=JST)
+        due_fresh = youtube_poster.select_due_youtube_moshimo_episode(now_jst=thu_1217)
+        self.assertIsNotNone(due_fresh)
+        self.assertEqual(due_fresh["ep_id"], "ep21_skit_inner_voice_42s")
+        self.assertFalse(bool(due_fresh.get("is_evergreen_recycle")))
+
+        # Once all 26 episodes are posted on YouTube, Tue 2026-12-29 (>=21d elapsed) returns None (no duplicate re-upload!)
+        for ep in moshimo_reel_queue.MOSHIMO_EPISODES[20:]:
+            job_state.mark_done(f"{youtube_poster.YOUTUBE_EPISODE_DONE_PREFIX}{ep['ep_id']}")
+            job_state.set_value(f"{youtube_poster.YOUTUBE_EPISODE_VID_PREFIX}{ep['ep_id']}", f"vid_{ep['order']}")
+            job_state.set_value(f"{youtube_poster.YOUTUBE_EPISODE_TS_PREFIX}{ep['ep_id']}", "2026-12-01 20:05:00")
+
+        tue_1229 = datetime.datetime(2026, 12, 29, 20, 5, tzinfo=JST)
+        self.assertIsNone(youtube_poster.select_due_youtube_moshimo_episode(now_jst=tue_1229))
+
+        # Explicit opt-in re-enables YouTube evergreen recycle only if manually requested
+        youtube_poster.set_youtube_evergreen_recycle_enabled(True)
+        due_optin = youtube_poster.select_due_youtube_moshimo_episode(now_jst=tue_1229)
+        self.assertIsNotNone(due_optin)
+        self.assertTrue(bool(due_optin.get("is_evergreen_recycle")))
 
 
 if __name__ == "__main__":

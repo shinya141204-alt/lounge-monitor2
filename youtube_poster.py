@@ -46,6 +46,7 @@ MAX_YOUTUBE_UPLOAD_BYTES = 128 * 1024 * 1024  # 128 MB safety ceiling for Shorts
 
 YOUTUBE_AUTO_POST_ENABLED_KEY = "youtube_shorts_auto_post_enabled"
 YOUTUBE_LIVE_REELS_ENABLED_KEY = "youtube_shorts_live_reels_enabled"
+YOUTUBE_EVERGREEN_RECYCLE_KEY = "youtube_shorts_evergreen_recycle_enabled"
 YOUTUBE_UPLOAD_PRIVACY_KEY = "youtube_shorts_upload_privacy"
 YOUTUBE_PRIVACY_LOCKED_KEY = "youtube_shorts_privacy_locked"
 YOUTUBE_LAST_AUTO_POST_TS_KEY = "youtube_shorts_last_auto_ts"
@@ -134,6 +135,27 @@ def set_youtube_live_reels_enabled(enabled: bool) -> bool:
     return flag
 
 
+def is_youtube_evergreen_recycle_enabled(allow_blocking: bool = False) -> bool:
+    """
+    OFF by default: YouTube Shorts algorithm penalizes duplicate-MP4 re-uploads on the same channel
+    (unlike Instagram Reels where periodic evergreen reposts reach fresh non-followers).
+    Fresh unposted episodes always publish normally regardless of this flag.
+    """
+    raw = str(job_state.get_value(YOUTUBE_EVERGREEN_RECYCLE_KEY, allow_blocking=allow_blocking, default="") or "").strip().lower()
+    if raw in ("1", "true", "on", "yes"):
+        return True
+    if raw in ("0", "false", "off", "no"):
+        return False
+    env_def = (os.environ.get("YOUTUBE_EVERGREEN_RECYCLE_DEFAULT") or "0").strip().lower()
+    return env_def in ("1", "true", "on", "yes")
+
+
+def set_youtube_evergreen_recycle_enabled(enabled: bool) -> bool:
+    flag = bool(enabled)
+    job_state.set_value(YOUTUBE_EVERGREEN_RECYCLE_KEY, "1" if flag else "0")
+    return flag
+
+
 def get_youtube_upload_privacy(allow_blocking: bool = False) -> str:
     raw = str(job_state.get_value(YOUTUBE_UPLOAD_PRIVACY_KEY, allow_blocking=allow_blocking, default="") or "").strip().lower()
     if raw in SUPPORTED_PRIVACY_STATUSES:
@@ -154,6 +176,7 @@ def update_youtube_auto_post_settings(
     enabled: Optional[bool] = None,
     privacy_status: Optional[str] = None,
     live_reels_enabled: Optional[bool] = None,
+    evergreen_recycle_enabled: Optional[bool] = None,
 ) -> Dict[str, Any]:
     if enabled is not None:
         set_youtube_auto_post_enabled(bool(enabled))
@@ -164,6 +187,8 @@ def update_youtube_auto_post_settings(
         set_youtube_upload_privacy(str(privacy_status))
     if live_reels_enabled is not None:
         set_youtube_live_reels_enabled(bool(live_reels_enabled))
+    if evergreen_recycle_enabled is not None:
+        set_youtube_evergreen_recycle_enabled(bool(evergreen_recycle_enabled))
     return get_youtube_auto_post_status(allow_blocking=True)
 
 
@@ -672,12 +697,16 @@ def select_due_youtube_moshimo_episode(now_jst: Optional[datetime.datetime] = No
                 if os.path.isfile(moshimo_reel_queue.resolve_episode_local_path(ep)):
                     return dict(ep)
 
-    # 3. Post-campaign Evergreen Recycle on Tue/Thu (only when ALL episodes have been posted, not merely missing on disk)
+    # 3. Post-campaign Evergreen Recycle on Tue/Thu (OFF by default on YouTube to prevent duplicate-MP4 suppression)
     any_unposted = any(
         not find_synced_youtube_video_for_episode(ep, allow_blocking=True)[0]
         for ep in all_eps
     )
-    if not any_unposted and moshimo_reel_queue.is_evergreen_recycle_enabled(allow_blocking=True):
+    if (
+        not any_unposted
+        and is_youtube_evergreen_recycle_enabled(allow_blocking=True)
+        and moshimo_reel_queue.is_evergreen_recycle_enabled(allow_blocking=True)
+    ):
         if biz_weekday in (1, 3):
             biz_date_obj = biz_dt.date()
             cands = []
@@ -1067,12 +1096,14 @@ def publish_moshimo_episode_to_youtube(
         raw_title = (custom_title or ep.get("youtube_title") or f"{ep['title']} #もしもシリーズ #Shorts").strip()
         raw_desc = (custom_description or moshimo_reel_queue.build_youtube_shorts_description(ep)).strip()
         style_tag = f"moshimo_{resolved_ep_id}"
+        ep_reel_type = str(ep.get("reel_type") or "moshimo_3d")
+        ep_tags = list(ep.get("youtube_tags") or DEFAULT_YOUTUBE_TAGS)
 
         up_res = upload_short_video_to_youtube(
             mp4_path=local_path,
             title=raw_title,
             description=raw_desc,
-            tags=list(DEFAULT_YOUTUBE_TAGS),
+            tags=ep_tags,
             privacy_status=privacy_status,
             session_key_id=f"{resolved_ep_id}_{biz_date}",
         )
@@ -1133,7 +1164,7 @@ def publish_moshimo_episode_to_youtube(
                             post_id=f"yt_{vid}",
                             text=f"{up_res.get('title', raw_title)}\n{raw_desc}",
                             style=style_tag,
-                            reel_type="moshimo_3d",
+                            reel_type=ep_reel_type,
                             slot_label=slot_label,
                             s_param="short_bio",
                             now_jst=now_dt,
@@ -1260,6 +1291,7 @@ def get_youtube_auto_post_status(allow_blocking: bool = False) -> Dict[str, Any]
     yt_oauth = youtube_analytics_sync.get_youtube_sync_status(allow_blocking=allow_blocking)
     enabled = is_youtube_auto_post_enabled(allow_blocking=allow_blocking)
     live_reels_on = is_youtube_live_reels_enabled(allow_blocking=allow_blocking)
+    yt_evergreen_on = is_youtube_evergreen_recycle_enabled(allow_blocking=allow_blocking)
     privacy = get_youtube_upload_privacy(allow_blocking=allow_blocking)
     privacy_locked = str(job_state.get_value(YOUTUBE_PRIVACY_LOCKED_KEY, allow_blocking=allow_blocking, default="0") or "") == "1"
     last_ts = str(job_state.get_value(YOUTUBE_LAST_AUTO_POST_TS_KEY, allow_blocking=allow_blocking, default="") or "")
@@ -1273,6 +1305,7 @@ def get_youtube_auto_post_status(allow_blocking: bool = False) -> Dict[str, Any]
     return {
         "enabled": enabled,
         "live_reels_enabled": live_reels_on,
+        "evergreen_recycle_enabled": yt_evergreen_on,
         "privacy_status": privacy,
         "supported_privacy_statuses": list(SUPPORTED_PRIVACY_STATUSES),
         "connected": connected,

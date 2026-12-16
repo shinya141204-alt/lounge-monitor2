@@ -39,8 +39,10 @@ class Season3AndStoreReviewSeoTests(unittest.TestCase):
 
                 now_dec2 = datetime.datetime(2026, 12, 2, 10, 0, tzinfo=JST)
                 st = moshimo_reel_queue.get_moshimo_queue_status(now_jst=now_dec2, allow_blocking=False)
-                self.assertEqual(st["total_episodes"], 20)
-                self.assertEqual(st["remaining_count"], 5)
+                total_eps = len(moshimo_reel_queue.MOSHIMO_EPISODES)
+                self.assertGreaterEqual(total_eps, 26)
+                self.assertEqual(st["total_episodes"], total_eps)
+                self.assertEqual(st["remaining_count"], total_eps - 15)
                 self.assertFalse(st["runway_low"])
                 self.assertEqual(st["due_today"], "ep16_no_early_bird")
             finally:

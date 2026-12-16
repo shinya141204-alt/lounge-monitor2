@@ -490,6 +490,162 @@ MOSHIMO_EPISODES = (
             "#もしもシリーズ #2軒目 #デート #相席ラウンジ #雑学 #相席ナビ"
         ),
     },
+    # =========================================================================
+    # Season 4 (v71): 1-Week Entertainment AB Tournament (3 Formats x 2 Episodes)
+    #   - entame_skit (#21, #24): 表の笑顔 vs 心の声ダダ漏れコント
+    #   - entame_rpg  (#22, #25): Lv.1〜Lv.100 夜の街モンスター偏見図鑑
+    #   - entame_line (#23, #26): 翌朝LINE誤爆・送信取消ホラー
+    # =========================================================================
+    {
+        "ep_id": "ep21_skit_inner_voice_42s",
+        "order": 21,
+        "scheduled_date": "2026-12-17",
+        "reel_type": "entame_skit",
+        "youtube_tags": ("あるある", "心の声", "コント", "相席ラウンジ", "相席ナビ", "Shorts"),
+        "title": "乾杯から42秒で女子の脳内「席替えボタン」が押された瞬間",
+        "youtube_title": "乾杯から42秒で女子の脳内「席替えボタン」が押された瞬間 #あるある #心の声 #相席ラウンジ",
+        "static_rel_path": "/static/reels/moshimo/ep21_skit_inner_voice_42s.mp4",
+        "duration_sec": 27.9,
+        "related_column_path": "/guide/first-10-minutes",
+        "thumb_offset_ms": 500,
+        "pinned_comment": (
+            "乾杯して最初の1分、相手のどこを一番見てますか？（スマホ通知と目線、意外と全部見られてます…！）\n"
+            "▼ 最初の10分で差がつく会話の鉄則と全国63店のリアルタイム男女比は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+        ),
+        "caption": (
+            "男「手応え100点！2軒目どこ誘おっかな〜！」\n"
+            "店員さん「お兄さん達、お席替えでーす！」（記録：乾杯から42秒）\n\n"
+            "表の会話はあんなに笑顔だったのに、なぜ最速で席替えボタンが押されるのか。\n"
+            "開始10秒のテンプレ見た目褒め・無料フードへの目線・机に置いたスマホの通知……最初の10分で起きている男女の脳内ギャップをコントで再現しました。\n\n"
+            "最初の10分の立ち回り解説と、今すぐ入れる全国63店舗のリアルタイム男女比はプロフィールの『相席ナビ』からチェックできます。\n"
+            "#あるある #心の声 #恋愛コント #相席ラウンジ #席替えボタン #相席ナビ"
+        ),
+    },
+    {
+        "ep_id": "ep22_rpg_lv100_men",
+        "order": 22,
+        "scheduled_date": "2026-12-18",
+        "reel_type": "entame_rpg",
+        "youtube_tags": ("偏見図鑑", "あるある", "相席ラウンジ", "相席ナビ", "Shorts"),
+        "title": "金曜23時の相席ラウンジにいる男 Lv.1〜Lv.100",
+        "youtube_title": "金曜23時の相席ラウンジにいる男 Lv.1〜Lv.100 #偏見図鑑 #あるある #相席ラウンジ",
+        "static_rel_path": "/static/reels/moshimo/ep22_rpg_lv100_men.mp4",
+        "duration_sec": 32.2,
+        "related_column_path": "/guide/crowd-rush-paradox",
+        "thumb_offset_ms": 500,
+        "pinned_comment": (
+            "あなたの周りの友達、Lv.1・Lv.40・Lv.100のどれが一番多いですか？（Lv.40「連れられてきた」勢で店内に主催者が0人になる現象…笑）\n"
+            "▼ Lv.100がエレベーターに乗る前に見ている全国63店のリアルタイム男女比は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+        ),
+        "caption": (
+            "金曜23時の相席ラウンジに生息する男子、Lv.1からLv.100までの進化図鑑（※異論は認めます）。\n\n"
+            "・Lv.1：緊張で烏龍茶を2分で完飲し「お仕事何ですか？」を3回聞く新卒マン\n"
+            "・Lv.40：全員「今日友達に無理やり連れてこられた」と言うため、計算上店内に主催者が1人もいない斜に構えマン\n"
+            "・Lv.100：エレベーターの風圧だけで男余りを察知し、0.2秒で徒歩4分隣の女性優位な穴場店へワープする深夜の覇王\n\n"
+            "Lv.100が移動前に見ている全国63店舗のリアルタイム男女比・待ち時間予測はプロフィールの『相席ナビ』から毎分チェックできます。\n"
+            "#偏見図鑑 #あるある #モンスター図鑑 #相席ラウンジ #金曜の夜 #相席ナビ"
+        ),
+    },
+    {
+        "ep_id": "ep23_line_unsend_black_jacket",
+        "order": 23,
+        "scheduled_date": "2026-12-19",
+        "reel_type": "entame_line",
+        "youtube_tags": ("LINE誤爆", "恋愛ホラー", "あるある", "相席ラウンジ", "相席ナビ", "Shorts"),
+        "title": "昨日盛り上がった子から翌朝届いた「送信取消」のホラー",
+        "youtube_title": "昨日盛り上がった子から翌朝届いた「送信取消」のホラー #LINE誤爆 #恋愛ホラー #相席ラウンジ",
+        "static_rel_path": "/static/reels/moshimo/ep23_line_unsend_black_jacket.mp4",
+        "duration_sec": 17.8,
+        "related_column_path": "/guide/line-exchange-reality",
+        "thumb_offset_ms": 500,
+        "pinned_comment": (
+            "LINEの「メッセージの送信を取り消しました」ほど心臓に悪い通知ないですよね…誤爆したこと／されたことありますか？\n"
+            "▼ 翌朝『黒ジャケットの人』で終わらないLINE1通目の検証コラムは、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+        ),
+        "caption": (
+            "昨日あんなに盛り上がった子から、翌朝10時15分に届いた1通の誤爆LINEと『送信取消』。\n\n"
+            "「ゆかへ：昨日の2卓目の『黒ジャケットの人』からLINE来たんだけど、名前なんだっけ？笑」\n\n"
+            "相席ラウンジでは1晩で平均3組・計6名前後と連絡先を交換するため、定型の「昨日はありがとう！」だけだと翌朝には誰かわからなくなります。\n"
+            "翌朝スルーされないLINE1通目の作り方と、全国63店舗のリアルタイム男女比はプロフィールの『相席ナビ』で公開しています。\n"
+            "#LINE誤爆 #恋愛ホラー #送信取消 #あるある #相席ラウンジ #相席ナビ"
+        ),
+    },
+    {
+        "ep_id": "ep24_skit_first_stop_counter",
+        "order": 24,
+        "scheduled_date": "2026-12-21",
+        "reel_type": "entame_skit",
+        "youtube_tags": ("心の声", "あるある", "コント", "相席ラウンジ", "相席ナビ", "Shorts"),
+        "title": "「今日まだ何も食べてなくて♪」女子 vs 男子の脳内ダメージ計測",
+        "youtube_title": "「今日まだ何も食べてなくて♪」女子 vs 男子の脳内ダメージ計測 #心の声 #あるある #相席ラウンジ",
+        "static_rel_path": "/static/reels/moshimo/ep24_skit_first_stop_counter.mp4",
+        "duration_sec": 30.7,
+        "related_column_path": "/guide/free-food-reality",
+        "thumb_offset_ms": 500,
+        "pinned_comment": (
+            "22時半の「今日まだ何も食べてなくて〜♪」、信じる派ですか？それとも脳内警報が鳴る派ですか？笑\n"
+            "▼ 10分従量課金の損益分岐『45分ルール』と全国63店のリアルタイム男女比は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+        ),
+        "caption": (
+            "金曜22時30分。\n"
+            "女「今日まだ何も食べてなくてぇ♪ パフェも頼んでいいですかぁ？」\n"
+            "男（表）「いいよいいよ！好きなだけ頼みなよ！」\n"
+            "男（脳内）「22時半まで飲まず食わずなわけあるか！！メニュー表としか目が合ってない！！」\n\n"
+            "10分単位の従量課金ラウンジでは、会話が噛み合わないテーブルで粘るより『45分』を目安に切り替えるのが鉄則です。\n"
+            "フード目的ペアの見極め境界線コラムと、今すぐ入れる穴場店舗のリアルタイム男女比はプロフィールの『相席ナビ』から。\n"
+            "#心の声 #あるある #恋愛コント #相席ラウンジ #脳内ダメージ計測 #相席ナビ"
+        ),
+    },
+    {
+        "ep_id": "ep25_rpg_lv100_women",
+        "order": 25,
+        "scheduled_date": "2026-12-22",
+        "reel_type": "entame_rpg",
+        "youtube_tags": ("偏見図鑑", "推し活", "女子会", "相席ラウンジ", "相席ナビ", "Shorts"),
+        "title": "金曜23時の相席ラウンジにいる女子 Lv.1〜Lv.100",
+        "youtube_title": "金曜23時の相席ラウンジにいる女子 Lv.1〜Lv.100 #偏見図鑑 #推し活 #相席ラウンジ",
+        "static_rel_path": "/static/reels/moshimo/ep25_rpg_lv100_women.mp4",
+        "duration_sec": 36.9,
+        "related_column_path": "/for-women",
+        "thumb_offset_ms": 500,
+        "pinned_comment": (
+            "一緒に行く友達と自分、Lv.1・Lv.45（ドーム帰り推し活勢）・Lv.100のどれですか？（推し活帰りの人に「誰推しですか？」は本当に一番盛り上がります！）\n"
+            "▼ 女子ペアがいま受付待ちゼロで入れる店舗一覧は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+        ),
+        "caption": (
+            "金曜23時の相席ラウンジにいる女子ペア、Lv.1からLv.100までの進化図鑑！\n\n"
+            "・Lv.1：無料パフェの値段に遠慮してサラダだけ頼み、全員にフルネームで敬語を使う初来店ペア\n"
+            "・Lv.45：ドームライブ終演45分後に余韻120%で突入し、推しが尊すぎて男の名前は1ミリも覚えていない推し活勢（※「誰推しですか？」と聞くと100点）\n"
+            "・Lv.100：店に着く前の電車内で『女子すぐ入れる店』を特定し、受付待ち0秒で当たり店へ直行する女王\n\n"
+            "女性向けの安心ガイドと、いま受付待ちゼロで入れる店舗ボードはプロフィールの『相席ナビ』からすぐ見られます。\n"
+            "#偏見図鑑 #女子会 #推し活 #あるある #モンスター図鑑 #相席ラウンジ #相席ナビ"
+        ),
+    },
+    {
+        "ep_id": "ep26_line_three_thanks_panic",
+        "order": 26,
+        "scheduled_date": "2026-12-23",
+        "reel_type": "entame_line",
+        "youtube_tags": ("LINEあるある", "恋愛ホラー", "あるある", "相席ラウンジ", "相席ナビ", "Shorts"),
+        "title": "特徴メモを忘れた翌朝、「昨日はありがとう！」3通同時着弾の悲劇",
+        "youtube_title": "特徴メモを忘れた翌朝「昨日はありがとう！」3通同時着弾の悲劇 #LINEあるある #恋愛 #相席ラウンジ",
+        "static_rel_path": "/static/reels/moshimo/ep26_line_three_thanks_panic.mp4",
+        "duration_sec": 18.9,
+        "related_column_path": "/guide/line-exchange-reality",
+        "thumb_offset_ms": 500,
+        "pinned_comment": (
+            "翌朝LINEを開いたらアイコンが全員『後ろ姿』で誰が誰かわからなくなった経験、ありますか？笑\n"
+            "▼ 交換直後の3秒メモ術と既読スルー回避コラムは、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+        ),
+        "caption": (
+            "交換した瞬間に特徴をメモしなかった男を襲う、翌朝10時の『3択デスゲーム』。\n\n"
+            "未読3件：『M』『ゆい』『Rina』（※アイコンは全員カフェかディズニーの後ろ姿）。\n"
+            "1/3の賭けで「昨日話してた犬カフェ一緒に行こうよ！」と返信した瞬間——\n"
+            "「……え？ 私、重度の犬アレルギーって昨日30分話さなかったっけ？それ何卓目の子の話？笑」\n\n"
+            "交換したら店を出る前にLINEの表示名へ特徴をメモするのが鉄則です。連絡先交換後のリアル検証コラムと全国63店舗の現在人数はプロフィールの『相席ナビ』から。\n"
+            "#LINEあるある #恋愛ホラー #3択デスゲーム #3通同時着弾 #相席ラウンジ #相席ナビ"
+        ),
+    },
 )
 
 _EPISODE_MAP = {ep["ep_id"]: ep for ep in MOSHIMO_EPISODES}
@@ -569,6 +725,7 @@ def get_all_moshimo_episodes(allow_blocking: bool = False) -> list:
             "duration_sec": dur_val,
             "related_column_path": str(c_ep.get("related_column_path") or "/columns"),
             "thumb_offset_ms": thumb_val,
+            "reel_type": str(c_ep.get("reel_type") or "moshimo_3d"),
             "pinned_comment": str(c_ep.get("pinned_comment") or ""),
             "caption": str(c_ep.get("caption") or ""),
         }
@@ -730,6 +887,7 @@ def get_moshimo_queue_status(now_jst: datetime.datetime = None, allow_blocking: 
             "ep_id": ep["ep_id"],
             "order": ep["order"],
             "scheduled_date": ep["scheduled_date"],
+            "reel_type": str(ep.get("reel_type") or "moshimo_3d"),
             "title": ep["title"],
             "youtube_title": yt_title,
             "youtube_description": yt_desc,
@@ -932,6 +1090,7 @@ def publish_moshimo_episode_to_instagram(
         thumb_ms = int(ep.get("thumb_offset_ms", 500))
         eff_share_feed = bool(share_to_feed)
         style_tag = f"moshimo_{resolved_ep_id}"
+        ep_reel_type = str(ep.get("reel_type") or "moshimo_3d")
 
         res = instagram_poster.post_reel_to_instagram(
             video_url,
@@ -965,7 +1124,7 @@ def publish_moshimo_episode_to_instagram(
                         post_id=str(res.get("id") or ""),
                         text=caption,
                         style=style_tag,
-                        reel_type="moshimo_3d",
+                        reel_type=ep_reel_type,
                         slot_label=slot_label,
                         s_param=style_tag,
                         now_jst=now_jst,
@@ -977,7 +1136,7 @@ def publish_moshimo_episode_to_instagram(
                     "timestamp": now_jst.strftime("%Y-%m-%d %H:%M:%S"),
                     "slot_label": slot_label,
                     "selected_style": style_tag,
-                    "reel_type": "moshimo_3d",
+                    "reel_type": ep_reel_type,
                     "selected_text": caption,
                 })
             else:

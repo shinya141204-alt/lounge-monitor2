@@ -69,6 +69,9 @@ REEL_TEMPLATE_KEYS = (
     "tiktok_ladies_real",
     "tiktok_midnight_cliff",
     "moshimo_3d",
+    "entame_skit",
+    "entame_rpg",
+    "entame_line",
 )
 
 REEL_TEMPLATE_LABELS: Dict[str, str] = {
@@ -79,6 +82,9 @@ REEL_TEMPLATE_LABELS: Dict[str, str] = {
     "tiktok_ladies_real": "女子組の2軒目リアル男性先行 (tiktok_ladies_real)",
     "tiktok_midnight_cliff": "23時20分・終電後の真実 (tiktok_midnight_cliff)",
     "moshimo_3d": "3Dボクセル『もしもシリーズ』 (moshimo_3d)",
+    "entame_skit": "エンタメ① 表の笑顔 vs 心の声コント (entame_skit)",
+    "entame_rpg": "エンタメ② Lv.1〜Lv.100 偏見モンスター図鑑 (entame_rpg)",
+    "entame_line": "エンタメ③ 翌朝LINE誤爆・送信取消ホラー (entame_line)",
 }
 
 CARBON_VISION_MODELS = (
@@ -260,6 +266,12 @@ def infer_reel_type_from_caption(caption: str) -> str:
     c = str(caption or "")
     if not c:
         return "live_top5"
+    if any(w in c for w in ("#心の声", "席替えボタン", "脳内ダメージ計測", "entame_skit", "ep21_", "ep24_")):
+        return "entame_skit"
+    if any(w in c for w in ("#偏見図鑑", "Lv.1〜Lv.100", "モンスター図鑑", "entame_rpg", "ep22_", "ep25_")):
+        return "entame_rpg"
+    if any(w in c for w in ("#LINE誤爆", "#恋愛ホラー", "#LINEあるある", "送信取消", "3択デスゲーム", "3通同時着弾", "entame_line", "ep23_", "ep26_")):
+        return "entame_line"
     if any(w in c for w in ("#もしもシリーズ", "もしもシリーズ", "もし日本から", "もし相席", "もし金曜", "もし全員が", "もし給料日前", "もし5万人", "もし日曜", "もし夜の街", "moshimo_")):
         return "moshimo_3d"
     if any(w in c for w in ("同じ駅", "徒歩4分", "ドア1枚", "男女比ギャップ")):
