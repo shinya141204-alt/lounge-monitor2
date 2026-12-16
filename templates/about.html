@@ -146,8 +146,80 @@
             }
         }
         .about-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+        .about-editor-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 18px;
+            margin: 10px 0 14px;
+            background: #232329;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 14px;
+        }
+        body.theme-light .about-editor-card {
+            background: #f2f2f5;
+            border-color: rgba(24, 24, 27, 0.1);
+        }
+        .about-editor-avatar {
+            flex: 0 0 56px;
+            width: 56px;
+            height: 56px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        body.theme-light .about-editor-avatar {
+            background: #ffffff;
+            border-color: rgba(24, 24, 27, 0.14);
+        }
+        .about-editor-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center bottom;
+            display: block;
+        }
+        .about-editor-meta { min-width: 0; flex: 1 1 auto; }
+        .about-editor-name {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: #f4f4f5;
+            line-height: 1.4;
+            margin: 0 0 4px;
+        }
+        body.theme-light .about-editor-name { color: #18181b; }
+        .about-editor-role {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 1px 8px;
+            margin-left: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #d4d4d8;
+            vertical-align: 1px;
+        }
+        body.theme-light .about-editor-role {
+            background: rgba(24, 24, 27, 0.08);
+            color: #3f3f46;
+        }
+        .content-box .about-editor-bio {
+            font-size: 0.83rem;
+            line-height: 1.65;
+            color: #b4b4be;
+            margin: 0;
+        }
+        body.theme-light .content-box .about-editor-bio { color: #52525b; }
+        @media (max-width: 480px) {
+            .about-editor-card { align-items: flex-start; padding: 14px; gap: 13px; }
+            .about-editor-avatar { flex-basis: 48px; width: 48px; height: 48px; }
+        }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=68">
+    <link rel="stylesheet" href="/static/calm.css?v=69">
 </head>
 
 <body>
@@ -168,6 +240,16 @@
             <p>相席ナビ（AISEKI NAVI）は、{% if total_stores %}全{{ total_stores }}店舗（国内{{ domestic_stores }}店舗＋韓国{{ overseas_stores }}店舗）の{% else %}全国主要都市およびソウルの{% endif %}相席ラウンジ・相席バーが公式サイトで公開している「現在の男女人数」を定期的に記録し、混雑の傾向や男女比の推移を見やすく整理している非公式の統計・情報サイトです。来店前に「いまどの店が入りやすいか」「何時ごろ・何曜日に混みやすいか」を判断する材料を、実際の記録にもとづいて提供することを目的にしています。</p>
 
             <h2>運営者情報・編集体制</h2>
+            <div class="about-editor-card">
+                <picture class="about-editor-avatar">
+                    <source srcset="/static/icons/avatars/avatar-kuwamon.webp" type="image/webp">
+                    <img src="/static/icons/avatars/avatar-kuwamon.png" alt="くわもん（相席ナビ編集長）" width="56" height="56" loading="lazy" decoding="async">
+                </picture>
+                <div class="about-editor-meta">
+                    <p class="about-editor-name">くわもん<span class="about-editor-role">相席ナビ編集長</span></p>
+                    <p class="about-editor-bio">Webエンジニアリングおよび Python / PostgreSQL による時系列データ分析を担当。公開人数ログの継続収集基盤の設計と、全コラム・統計データ白書のデータ検証・編集統括を行っています。</p>
+                </div>
+            </div>
             <div class="table-scroll-frame">
                 <span class="table-scroll-hint">横にスクロールできます →</span>
                 <div class="about-table-wrap data-table-wrap" tabindex="0" role="region" aria-label="運営者情報・編集体制">

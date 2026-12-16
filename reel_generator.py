@@ -235,7 +235,7 @@ _REEL_THEMES = {
         "bg_bot": (7, 10, 19),
         "badge_bg": (72, 18, 48, 236),
         "preferred_videos": ("veo_neon.mp4", "veo_lounge.mp4"),
-        "preferred_images": ("neon_city_9x16.jpg", "luxury_lounge_9x16.jpg"),
+        "preferred_images": ("nb3_rainy_shibuya_9x16.jpg", "nb3_dome_afterglow_9x16.jpg", "neon_city_9x16.jpg", "luxury_lounge_9x16.jpg"),
     },
     "area_battle": {
         "accent": (56, 189, 248),
@@ -250,7 +250,7 @@ _REEL_THEMES = {
         "bg_bot": (8, 9, 18),
         "badge_bg": (14, 48, 74, 236),
         "preferred_videos": ("veo_city_battle.mp4", "veo_rain_cyber.mp4", "veo_neon.mp4"),
-        "preferred_images": ("neon_city_9x16.jpg", "luxury_lounge_9x16.jpg"),
+        "preferred_images": ("nb3_city_crossroads_9x16.jpg", "nb3_dome_afterglow_9x16.jpg", "neon_city_9x16.jpg"),
     },
     "ladies_zero_wait": {
         "accent": (244, 162, 184),
@@ -265,7 +265,7 @@ _REEL_THEMES = {
         "bg_bot": (11, 8, 14),
         "badge_bg": (68, 24, 44, 236),
         "preferred_videos": ("veo_rosegold.mp4", "veo_champagne.mp4", "veo_lounge.mp4"),
-        "preferred_images": ("luxury_lounge_9x16.jpg", "neon_city_9x16.jpg"),
+        "preferred_images": ("nb3_ladies_warm_lounge_9x16.jpg", "nb3_rainy_shibuya_9x16.jpg", "rosegold_vip_9x16.jpg"),
     },
     "tiktok_gap_shock": {
         "accent": (37, 244, 238),
@@ -280,7 +280,7 @@ _REEL_THEMES = {
         "bg_bot": (6, 8, 16),
         "badge_bg": (12, 46, 58, 240),
         "preferred_videos": ("veo_tiktok_hook.mp4", "veo_city_battle.mp4", "veo_neon.mp4"),
-        "preferred_images": ("neon_city_9x16.jpg", "luxury_lounge_9x16.jpg"),
+        "preferred_images": ("nb3_dome_afterglow_9x16.jpg", "nb3_city_crossroads_9x16.jpg", "neon_city_9x16.jpg"),
     },
     "tiktok_ladies_real": {
         "accent": (248, 150, 184),
@@ -295,7 +295,7 @@ _REEL_THEMES = {
         "bg_bot": (10, 7, 14),
         "badge_bg": (66, 20, 44, 240),
         "preferred_videos": ("veo_rosegold.mp4", "veo_tiktok_hook.mp4", "veo_lounge.mp4"),
-        "preferred_images": ("luxury_lounge_9x16.jpg", "neon_city_9x16.jpg"),
+        "preferred_images": ("nb3_ladies_warm_lounge_9x16.jpg", "rosegold_vip_9x16.jpg", "luxury_lounge_9x16.jpg"),
     },
     "tiktok_midnight_cliff": {
         "accent": (234, 196, 124),
@@ -310,7 +310,7 @@ _REEL_THEMES = {
         "bg_bot": (6, 8, 15),
         "badge_bg": (48, 36, 16, 240),
         "preferred_videos": ("veo_rain_cyber.mp4", "veo_tiktok_hook.mp4", "veo_lounge.mp4"),
-        "preferred_images": ("luxury_lounge_9x16.jpg", "neon_city_9x16.jpg"),
+        "preferred_images": ("nb3_rainy_shibuya_9x16.jpg", "nb3_city_crossroads_9x16.jpg", "neon_city_9x16.jpg"),
     },
 }
 
@@ -1620,6 +1620,73 @@ def _get_oversized_bg_canvas(reel_type: str, image_path: str = None, image_mtime
     return built
 
 
+_PARALLAX_DEPTH_CACHE = collections.OrderedDict()  # rt -> (mid_rgba, fore_rgba)
+_PARALLAX_DEPTH_LOCK = threading.Lock()
+_PARALLAX_MARGIN = 64
+
+
+def _get_parallax_depth_layers(reel_type: str) -> tuple:
+    """
+    Build & cache oversized (W+128, H+128) RGBA mid-bokeh and foreground window-reflection
+    layers so static portrait scenes gain subtle 3-layer 2.5D depth parallax at ~0ms/frame.
+    """
+    rt = normalize_reel_type(reel_type)
+    with _PARALLAX_DEPTH_LOCK:
+        cached = _PARALLAX_DEPTH_CACHE.get(rt)
+        if cached is not None:
+            _PARALLAX_DEPTH_CACHE.move_to_end(rt)
+            return cached
+
+    pad = _PARALLAX_MARGIN
+    pw = REEL_WIDTH + pad * 2
+    ph = REEL_HEIGHT + pad * 2
+    theme = _REEL_THEMES[rt]
+    acc1 = theme.get("accent", (244, 168, 184))
+    acc2 = theme.get("accent2", (251, 191, 36))
+
+    # Layer 1 (Midground soft bokeh orbs - counter-drifts against camera pan)
+    mid = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    mdraw = ImageDraw.Draw(mid, "RGBA")
+    orbs = (
+        (int(pw * 0.78), int(ph * 0.72), 145, (*acc1, 34)),
+        (int(pw * 0.22), int(ph * 0.80), 120, (*acc2, 28)),
+        (int(pw * 0.84), int(ph * 0.24), 108, (*acc1, 22)),
+    )
+    for cx, cy, rad, rgba in orbs:
+        mdraw.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), fill=rgba)
+    mid = mid.filter(ImageFilter.GaussianBlur(radius=38))
+
+    # Layer 2 (Foreground subtle glass reflection diagonal sheen - faster foreground parallax)
+    fore = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    fdraw = ImageDraw.Draw(fore, "RGBA")
+    fdraw.polygon(
+        [
+            (int(pw * 0.14), 0),
+            (int(pw * 0.30), 0),
+            (int(pw * 0.76), ph),
+            (int(pw * 0.60), ph),
+        ],
+        fill=(255, 255, 255, 11),
+    )
+    fdraw.polygon(
+        [
+            (int(pw * 0.62), 0),
+            (int(pw * 0.70), 0),
+            (int(pw * 0.98), int(ph * 0.72)),
+            (int(pw * 0.90), int(ph * 0.72)),
+        ],
+        fill=(255, 255, 255, 8),
+    )
+    fore = fore.filter(ImageFilter.GaussianBlur(radius=22))
+
+    pair = (mid, fore)
+    with _PARALLAX_DEPTH_LOCK:
+        _PARALLAX_DEPTH_CACHE[rt] = pair
+        while len(_PARALLAX_DEPTH_CACHE) > 8:
+            _PARALLAX_DEPTH_CACHE.popitem(last=False)
+    return pair
+
+
 def _get_vignette_overlay(reel_type: str, for_video_bg: bool = False) -> Image.Image:
     """Return cached 720x1280 RGBA dark gradient & edge vignette overlay."""
     rt = normalize_reel_type(reel_type)
@@ -2927,6 +2994,31 @@ class _ReelSceneRenderer:
             box=(left_f, top_f, right_f, bot_f),
         ).convert("RGBA")
 
+        # 2.5D 3-layer parallax depth: counter-drift midground bokeh & faster foreground glass sheen
+        mid_layer, fore_layer = _get_parallax_depth_layers(self.rt)
+        pad = float(_PARALLAX_MARGIN)
+        dx_norm = (rx - 0.5) * 2.0
+        dy_norm = (ry - 0.5) * 2.0
+        mid_lx = max(0.0, min(pad * 2, pad - dx_norm * (pad * 0.72)))
+        mid_ty = max(0.0, min(pad * 2, pad - dy_norm * (pad * 0.68)))
+        mid_crop = mid_layer.resize(
+            (W, H),
+            Image.Resampling.BILINEAR,
+            box=(mid_lx, mid_ty, mid_lx + W, mid_ty + H),
+        )
+        frame_rgba.alpha_composite(mid_crop)
+        mid_crop.close()
+
+        fore_lx = max(0.0, min(pad * 2, pad + dx_norm * (pad * 0.92)))
+        fore_ty = max(0.0, min(pad * 2, pad + dy_norm * (pad * 0.85)))
+        fore_crop = fore_layer.resize(
+            (W, H),
+            Image.Resampling.BILINEAR,
+            box=(fore_lx, fore_ty, fore_lx + W, fore_ty + H),
+        )
+        frame_rgba.alpha_composite(fore_crop)
+        fore_crop.close()
+
         frame_rgba.alpha_composite(_get_vignette_overlay(self.rt, for_video_bg=False))
         self._composite_ui_layers_onto(frame_rgba, t_sec)
 
@@ -3059,7 +3151,7 @@ def _compute_reel_cache_key(
         chk = now_jst if now_jst.tzinfo else now_jst.replace(tzinfo=JST)
         if abs((chk - real_now).total_seconds()) > 180:
             custom_ts = chk.strftime("%Y%m%d%H%M")
-    raw = f"v6|{rt}|{bg_sig}|{custom_ts}|{voice_sig}|{top_sig}"
+    raw = f"v7|{rt}|{bg_sig}|{custom_ts}|{voice_sig}|{top_sig}"
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
     return f"{rt}_{digest}"
 

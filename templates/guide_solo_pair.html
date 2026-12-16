@@ -76,8 +76,8 @@
     <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
 <link rel="stylesheet" href="/static/portal.css?v=24">
-    <link rel="stylesheet" href="/static/guide.css?v=2">
-    <link rel="stylesheet" href="/static/calm.css?v=68">
+    <link rel="stylesheet" href="/static/guide.css?v=3">
+    <link rel="stylesheet" href="/static/calm.css?v=69">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -234,7 +234,7 @@
                 なぜ固いのか。女性2人組の側から見ると、1人で来ている男性は「読めない」からです。2人組の男性なら、2人の会話の温度や、どちらがツッコミ役かで人柄がだいたい見える。でも1人客は参照する相方がいない。しかも「1人で相席ラウンジに来る人」というだけで、慣れているのか、何か事情があるのか、最初の数十秒で値踏みをしてしまう。悪意ではなく、安全確認です。
             </p>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="women">
                 <span class="dlg-cap">着席前、女性2人組の小声</span>
                 「次の人、1人だって。どうする？」<br>
                 「別にいいけど……1人で来る人ってどういう感じなんだろ。めっちゃ慣れてる人だったらちょっとやだな」<br>
@@ -246,7 +246,7 @@
                 この「なんで1人なんですか」は、ほぼ確実に飛んできます。ここで誇張や言い訳をせず、情けないくらい正直に答えると、空気が一段ゆるみます。
             </p>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="pair">
                 <span class="dlg-cap">3人席、乾杯直後</span>
                 「え、今日おひとりなんですか？」<br>
                 「相方に改札前でドタキャンされて。正直、エレベーターの中で一瞬帰ろうかと思った」<br>
@@ -277,7 +277,7 @@
                 ペアで心地いいのは、相方との役割が噛み合った夜。といっても綿密な作戦会議は要らなくて、エレベーターホールでこのくらいの一往復があれば十分です。
             </p>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="pair">
                 <span class="dlg-cap">入店前、エレベーターホール</span>
                 「盛り上がってたら22時45分くらいに目で合図するから、そしたら2軒目の話振ってくれる？」<br>
                 「おけ。最初はいつものご飯の話しといて。そこに乗っかるわ」
@@ -287,7 +287,7 @@
                 ペアで一番差がつくのは、自己紹介のやり方です。自分で自分のスペックを語る男は敬遠されますが、友達の口から紹介されると同じ内容でも印象が変わる。
             </p>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="pair">
                 <span class="dlg-cap">2対2、乾杯から5分</span>
                 「こいつ、見た目こんな感じなんですけど、休みの日はスパイス挽くとこからカレー作ってるんですよ」<br>
                 「えっ意外。スパイスからって本気じゃん。何カレー作るの？」<br>

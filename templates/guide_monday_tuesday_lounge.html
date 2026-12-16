@@ -95,8 +95,8 @@
     <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
     <link rel="stylesheet" href="/static/portal.css?v=24">
-    <link rel="stylesheet" href="/static/guide.css?v=2">
-    <link rel="stylesheet" href="/static/calm.css?v=68">
+    <link rel="stylesheet" href="/static/guide.css?v=3">
+    <link rel="stylesheet" href="/static/calm.css?v=69">
     {% if not is_staff and not session.get('is_staff') and not is_scheduled_preview %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -507,7 +507,7 @@
                 ここからは数字の外側、男女の行動とブランドの相性です。
             </p>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="men">
                 <p style="margin:0 0 8px 0;"><strong class="tone-men">月曜19時半、会社を出たところの男性2人組（場面の再構成）</strong><br>「月曜だぞ。誰もいなかったら、男2人で待機料金払って帰るだけだろ」<br>「いや、渋谷本店けっこう入ってる。20時前なら10分550円だし、1時間だけ」<br>「……1時間な。延長したらお前のおごり」</p>
                 <p style="margin:0;"><strong class="tone-women">同じ月曜、20時前に入った女性2人組（場面の再構成）</strong><br>「月曜から終電コースは無理。22時半には出るからね」<br>「わかってる。すぐ座れただけで、今日はもう十分」</p>
             </div>
@@ -519,7 +519,7 @@
                 女性側の事情はログからは直接見えません。ここからは編集部の仮説です。月曜は翌日以降の勤務が長いので早めに入って早めに出る、火曜は職場の飲み会が終わったあとの2軒目が重なりやすい。そう読むと、月曜の0時台に男性先行（男＞女）率が<strong>33.6%</strong>まで増え、火曜は22時台<strong>19.5名</strong>から翌1時台<strong>15.7名</strong>まで残る動きと噛み合います。
             </p>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="women">
                 <p style="margin:0 0 8px 0;"><strong class="tone-women">火曜21時45分、職場の飲み会を抜けてきた女性2人組（場面の再構成）</strong><br>「部長の話、長かった……。ねえ、飲んだ気しなくない？」<br>「しない。明日まだ水曜だけど、1時間だけ寄ってく？ 終電には乗るから」</p>
                 <p style="margin:0;"><strong class="tone-men">月曜23時50分、店の前でスマホを見ている男性（場面の再構成）</strong><br>「21時に見たときは女性のほうが多かったのに、いま同数か。……今日はやめとこ。明日、22時前に出直す」</p>
             </div>
@@ -583,7 +583,7 @@
                 <li><strong>女性2人組は「月火の20〜22時×主要拠点」で待ち時間を抑える</strong>：月火の20〜22時台は、主要拠点14店でも女性平均が金曜（33.6名）や土曜（43.0名）より少なく、席に着くまでが早い時間帯です（いま待ちにくい店舗は<a href="/for-women">女性向けボード</a>で確認できます）。</li>
             </ol>
 
-            <div class="dialogue-box">
+            <div class="dialogue-box" data-speaker="pair">
                 <p style="margin:0 0 8px 0;"><strong class="tone-men">月火のルールを決めた男性（場面の再構成）</strong><br>「月火は、家の近くの店には賭けない。乗換駅で大きい店の人数だけ見て、女性が15人いたら1時間。いなかったら帰って寝る。それだけ」</p>
                 <p style="margin:0;"><strong class="tone-women">火曜21時すぎに来るようになった女性2人組（場面の再構成）</strong><br>「金曜は楽しいけど、帰ると声がかれてるんだよね」<br>「火曜はすぐ座れるし、ちゃんと会話になる。こっちのほうが飲んだ気がする」</p>
             </div>

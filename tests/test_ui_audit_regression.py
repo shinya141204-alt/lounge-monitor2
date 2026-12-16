@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=68"
+        expected_calm = "/static/calm.css?v=69"
         expected_portal = "/static/portal.css?v=24"
-        expected_guide_css = "/static/guide.css?v=2"
+        expected_guide_css = "/static/guide.css?v=3"
         expected_store_detail_css = "/static/store_detail.css?v=4"
         expected_app_js = "/static/app.js?v=20261216_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=139"
-        expected_cache_name = "aiseki-navi-v139"
+        expected_sw_url = "/sw.js?v=140"
+        expected_cache_name = "aiseki-navi-v140"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -2606,6 +2606,7 @@ class UiAuditRegressionTests(unittest.TestCase):
         # 5. Playwright mobile check: PWA banner hidden on 1st visit, fixed bottom on 2nd visit with zero layout shift
         try:
             from playwright.sync_api import sync_playwright
+            from urllib.parse import urlsplit
         except ImportError:
             return
 
@@ -3723,6 +3724,7 @@ class UiAuditRegressionTests(unittest.TestCase):
         # 4. Zero .sr-only buttons in <header> & Card DOM budget + Light×List orthogonal state
         try:
             from playwright.sync_api import sync_playwright
+            from urllib.parse import urlsplit
         except ImportError:
             return
 
@@ -3827,6 +3829,7 @@ class UiAuditRegressionTests(unittest.TestCase):
 
         try:
             from playwright.sync_api import sync_playwright
+            from urllib.parse import urlsplit
         except ImportError:
             return
 
@@ -3921,6 +3924,150 @@ class UiAuditRegressionTests(unittest.TestCase):
                     pg.mouse.up()
                     pg.wait_for_timeout(220)
                     self.assertTrue(pg.evaluate("document.getElementById('analysis-modal').classList.contains('hidden')"))
+
+                    ctx.close()
+                finally:
+                    browser.close()
+
+    def test_v70_nano_banana3_visual_assets_and_playwright_layout(self):
+        """v70: Nano Banana 3 ショート動画2.5D視差・ハイブリッド背景・女性4ステップSVG・透過会話アイコン回帰監査"""
+        import reel_generator
+
+        for asset_url in (
+            "/static/reels_bg/nb3_rainy_shibuya_9x16.jpg",
+            "/static/reels_bg/nb3_dome_afterglow_9x16.jpg",
+            "/static/reels_bg/nb3_city_crossroads_9x16.jpg",
+            "/static/reels_bg/nb3_ladies_warm_lounge_9x16.jpg",
+            "/static/eyecatch_bg/rain_window.jpg",
+            "/static/eyecatch_bg/last_train.jpg",
+            "/static/eyecatch_bg/dome_night.jpg",
+            "/static/eyecatch_bg/weekend_lounge.jpg",
+            "/static/eyecatch_bg/urban_avenue.jpg",
+            "/static/icons/avatars/avatar-kuwamon.webp",
+            "/static/icons/avatars/avatar-kuwamon.png",
+            "/static/icons/avatars/avatar-woman.webp",
+            "/static/icons/avatars/avatar-man.webp",
+            "/static/icons/avatars/avatar-pair.webp",
+            "/static/eyecatch-rain-payday.webp?v=4",
+            "/static/eyecatch-dome-live-after-surge.jpg?v=4",
+        ):
+            r_asset = self.client.get(asset_url)
+            try:
+                self.assertEqual(r_asset.status_code, 200, f"Missing v70 asset: {asset_url}")
+                self.assertGreater(len(r_asset.data), 1000, f"Unexpectedly empty v70 asset: {asset_url}")
+            finally:
+                r_asset.close()
+
+        # Verify 2.5D depth parallax compositing renders valid 720x1280 frames with Nano Banana background selection
+        from PIL import Image
+        import io as _io
+        sample_stores = [
+            {"name": "JIS UMEDA", "women": 45, "men": 31, "total": 76, "source": "jis"},
+            {"name": "OLG 梅田", "women": 38, "men": 30, "total": 68, "source": "oriental"},
+        ]
+        bg_info = reel_generator.list_available_backgrounds(reel_type="live_top5")
+        self.assertTrue(any("nb3_" in m.get("filename", "") for m in bg_info.get("images", [])))
+        jpegs = reel_generator.render_reel_preview_frames_jpeg(sample_stores, reel_type="live_top5", secs=(0.8, 5.2))
+        self.assertEqual(len(jpegs), 2)
+        im0 = Image.open(_io.BytesIO(jpegs[0]))
+        im1 = Image.open(_io.BytesIO(jpegs[1]))
+        self.assertEqual(im0.size, (720, 1280))
+        self.assertEqual(im1.size, (720, 1280))
+        self.assertNotEqual(jpegs[0], jpegs[1])
+
+        try:
+            from playwright.sync_api import sync_playwright
+            from urllib.parse import urlsplit
+        except ImportError:
+            return
+
+        base = "http://aiseki.local"
+
+        def attach_router(context):
+            def handle_route(route):
+                u = urlsplit(route.request.url)
+                if u.netloc != "aiseki.local":
+                    route.abort()
+                    return
+                path_qs = u.path + (("?" + u.query) if u.query else "")
+                resp = self.client.open(path_qs, method=route.request.method)
+                try:
+                    headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")}
+                    route.fulfill(status=resp.status_code, headers=headers, body=resp.get_data())
+                finally:
+                    resp.close()
+            context.route("**/*", handle_route)
+
+        with patch.object(app_module, "trigger_background_fetch_if_needed", lambda *a, **kw: None):
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                try:
+                    ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+                    attach_router(ctx)
+                    pg = ctx.new_page()
+
+                    # 1) /for-women 4-step vector onboarding flow
+                    pg.goto(base + "/for-women", wait_until="domcontentloaded")
+                    pg.wait_for_timeout(120)
+                    fw_check = pg.evaluate("""() => {
+                        const sec = document.querySelector('.women-step-flow');
+                        const svgs = sec ? sec.querySelectorAll('svg.women-step-svg').length : 0;
+                        const cards = sec ? sec.querySelectorAll('.women-step-card').length : 0;
+                        const overflowX = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+                        return { exists: !!sec, svgs, cards, overflowX };
+                    }""")
+                    self.assertTrue(fw_check["exists"])
+                    self.assertEqual(fw_check["cards"], 4)
+                    self.assertEqual(fw_check["svgs"], 4)
+                    self.assertLessEqual(fw_check["overflowX"], 0)
+
+                    # 2) /about editor-in-chief avatar card
+                    pg.goto(base + "/about", wait_until="networkidle")
+                    about_check = pg.evaluate("""() => {
+                        const card = document.querySelector('.about-editor-card');
+                        const img = card ? card.querySelector('img') : null;
+                        return {
+                            exists: !!card,
+                            naturalWidth: img ? img.naturalWidth : 0,
+                            text: card ? card.innerText : '',
+                            overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth
+                        };
+                    }""")
+                    self.assertTrue(about_check["exists"])
+                    self.assertGreater(about_check["naturalWidth"], 0)
+                    self.assertIn("くわもん", about_check["text"])
+                    self.assertIn("相席ナビ編集長", about_check["text"])
+                    self.assertLessEqual(about_check["overflowX"], 0)
+
+                    # 3) /guide/rain-payday dialogue-box avatar badge & inline flow preservation (dark + light)
+                    pg.goto(base + "/guide/rain-payday", wait_until="domcontentloaded")
+                    pg.wait_for_timeout(120)
+                    for is_light in (False, True):
+                        pg.evaluate(f"document.body.classList.toggle('theme-light', {str(is_light).lower()}); document.documentElement.classList.toggle('theme-light', {str(is_light).lower()});")
+                        dlg_check = pg.evaluate("""() => {
+                            const box = document.querySelector('.dialogue-box[data-speaker]');
+                            if (!box) return { exists: false };
+                            const cs = getComputedStyle(box);
+                            const beforeCs = getComputedStyle(box, '::before');
+                            const authorLink = document.querySelector('.article-header a[href="/about"]');
+                            const authorBefore = authorLink ? getComputedStyle(authorLink, '::before').backgroundImage : '';
+                            return {
+                                exists: true,
+                                display: cs.display,
+                                paddingLeft: parseFloat(cs.paddingLeft),
+                                beforeBg: beforeCs.backgroundImage,
+                                beforeWidth: parseFloat(beforeCs.width),
+                                authorBefore,
+                                overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth
+                            };
+                        }""")
+                        self.assertTrue(dlg_check["exists"])
+                        self.assertEqual(dlg_check["display"], "block")
+                        self.assertGreaterEqual(dlg_check["paddingLeft"], 60.0)
+                        self.assertIn("avatar-", dlg_check["beforeBg"])
+                        self.assertGreaterEqual(dlg_check["beforeWidth"], 36.0)
+                        self.assertIn("avatar-kuwamon.webp", dlg_check["authorBefore"])
+                        self.assertLessEqual(dlg_check["overflowX"], 0)
 
                     ctx.close()
                 finally:

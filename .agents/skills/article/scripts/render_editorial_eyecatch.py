@@ -12,6 +12,7 @@ Renders:
 """
 
 import argparse
+import base64
 import html as html_mod
 import os
 from PIL import Image
@@ -19,6 +20,40 @@ from playwright.sync_api import sync_playwright
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 STATIC_DIR = os.path.join(REPO_ROOT, "static")
+EYECATCH_BG_DIR = os.path.join(STATIC_DIR, "eyecatch_bg")
+
+BG_PRESET_FILES = {
+    "rain_window": "rain_window.jpg",
+    "last_train": "last_train.jpg",
+    "dome_night": "dome_night.jpg",
+    "weekend_lounge": "weekend_lounge.jpg",
+    "urban_avenue": "urban_avenue.jpg",
+}
+
+
+def resolve_bg_preset_data_uri(bg_preset: str, hint_text: str = "") -> str:
+    key = (bg_preset or "").strip().lower()
+    if not key or key in ("none", "off", "plain"):
+        return ""
+    if key == "auto":
+        h = (hint_text or "").lower()
+        if any(w in h for w in ("rain", "雨", "payday", "給料", "weather", "天候")):
+            key = "rain_window"
+        elif any(w in h for w in ("dome", "arena", "live", "ドーム", "ライブ", "終演")):
+            key = "dome_night"
+        elif any(w in h for w in ("train", "midnight", "late-night", "終電", "始発", "深夜")):
+            key = "last_train"
+        elif any(w in h for w in ("shinjuku", "osaka", "umeda", "shibuya", "fukuoka", "area", "新宿", "大阪", "梅田", "渋谷")):
+            key = "urban_avenue"
+        else:
+            key = "weekend_lounge"
+    fname = BG_PRESET_FILES.get(key, "")
+    fpath = os.path.join(EYECATCH_BG_DIR, fname) if fname else ""
+    if not fpath or not os.path.isfile(fpath):
+        return ""
+    with open(fpath, "rb") as fp:
+        b64 = base64.b64encode(fp.read()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 ICON_SVG_512 = """
 <svg viewBox="0 0 512 512" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
@@ -85,9 +120,40 @@ body {
   content: "";
   position: absolute;
   inset: 24px;
-  border: 1px solid rgba(255,255,255,0.065);
+  border: 1px solid rgba(255,255,255,0.085);
   border-radius: 20px;
   pointer-events: none;
+  z-index: 3;
+}
+.canvas.has-photo-bg {
+  background-color: #121215;
+  background-size: cover;
+  background-position: center right;
+}
+.canvas.has-photo-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(18,18,21,0.96) 0%, rgba(18,18,21,0.88) 42%, rgba(18,18,21,0.64) 72%, rgba(18,18,21,0.44) 100%),
+    linear-gradient(180deg, rgba(18,18,21,0.62) 0%, rgba(18,18,21,0.18) 46%, rgba(18,18,21,0.78) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+.canvas.has-photo-bg .meta-sample {
+  background: rgba(18, 18, 22, 0.82);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #d4d4d8;
+}
+.canvas.has-photo-bg .viz-stage > div > div,
+.canvas.has-photo-bg .viz-stage svg {
+  backdrop-filter: none;
+}
+.canvas.has-photo-bg .viz-stage [style*="border-radius: 16px"],
+.canvas.has-photo-bg .viz-stage [style*="border-radius: 14px"],
+.canvas.has-photo-bg .viz-stage [style*="border-radius: 12px"] {
+  background: rgba(18, 18, 23, 0.86) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
 }
 .top-bar {
   display: flex;
@@ -416,6 +482,7 @@ def build_all_asset_specs():
             "title": "相席ラウンジ vs 審査制1対1デート徹底比較",
             "sub": "複数人のライブ感か、メッセージ不要の1対1か ― 実測ログで見る使い分け境界線",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>平均女性比率</span><span class="legend-item"><span class="dot-blue"></span>男性先行（待機）発生率</span>',
+            "bg_preset": "weekend_lounge",
         },
         # 2. Dress Code & 70cm Cleanliness
         {
@@ -458,6 +525,7 @@ def build_all_asset_specs():
             "title": "雨の日・給料日前後に生まれる「隠れ穴場日」の法則",
             "sub": "25日直後の男性集中を避け、給料日前と駅地下直結店で勝率が上がるデータ根拠",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>給料日前（15〜24日）</span><span class="legend-item"><span class="dot-blue"></span>給料日直後（25〜28日）</span>',
+            "bg_preset": "rain_window",
         },
         # 5. Brand Waveform Asymmetry
         {
@@ -512,6 +580,7 @@ def build_all_asset_specs():
             "title": "23時20分の「終電崖」と深夜0時半の第2波データ",
             "sub": "魔の40分間で空気が変わる瞬間と、終電後に再び女性が増える店舗の見極め方",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>店内女性数の推移</span><span class="legend-item"><span class="dot-blue"></span>店内男性数の推移</span>',
+            "bg_preset": "last_train",
         },
         # 8. Table Change Protocol
         {
@@ -558,6 +627,7 @@ def build_all_asset_specs():
             "title": "大阪キタ vs ミナミ全9店舗の「南北ハシゴ法則」",
             "sub": "20時の茶屋町、22時の裏天満、深夜0時以降のJIS梅田＆難波で主役が移る27万件ログ検証",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>早時間キタ優位</span><span class="legend-item"><span class="dot-blue"></span>深夜ミナミ・大型店優位</span>',
+            "bg_preset": "urban_avenue",
         },
         # 11. Local vs Urban
         {
@@ -647,6 +717,7 @@ def build_all_asset_specs():
             "title": "梅田・渋谷・新宿で深夜0時以降も女性が続く2段階波",
             "sub": "ダンスクラブ隣接エリア特有の「0次会ピーク」と「深夜1時からの第2波」を実測検証",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>女性2段階ピーク波形</span><span class="legend-item"><span class="dot-blue"></span>深夜男性推移</span>',
+            "bg_preset": "urban_avenue",
         },
         # 16. Weekend Strategy
         {
@@ -661,6 +732,7 @@ def build_all_asset_specs():
             "title": "金・土の男性1時間待ちを回避する時間帯別ムーブ",
             "sub": "週末ピークの待機列に並ばず着席するための「3つの時間帯戦略」と近隣ハシゴ判断",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>先行着席スイートスポット</span><span class="legend-item"><span class="dot-blue"></span>混雑回避ハシゴ基準</span>',
+            "bg_preset": "weekend_lounge",
         },
         # 17. Weekday Strategy (note-eyecatch-weekday)
         {
@@ -711,6 +783,7 @@ def build_all_asset_specs():
             "title": "新宿エリア主要3店舗の特徴と時間帯別の使い分け",
             "sub": "オリエンタルラウンジ新宿・JIS東口・JIS西口の客層差と、徒歩圏ハシゴの最短ルート",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>東口・歌舞伎町主軸</span><span class="legend-item"><span class="dot-blue"></span>西口オフィス穴場軸</span>',
+            "bg_preset": "urban_avenue",
         },
         # 20. Solo vs Pair
         {
@@ -784,6 +857,57 @@ def build_all_asset_specs():
             "sub": "相席ナビ（AISEKI NAVI）― いま入るべき1店舗が3秒でわかるライブ人数ランキング＆統計白書",
             "legend": '<span class="legend-item"><span class="dot-rose"></span>リアルタイム男女人数</span><span class="legend-item"><span class="dot-blue"></span>AI推移予測・料金比較</span>',
         },
+        # 25. Dome & Arena Concert Afterglow Surge
+        {
+            "base": "eyecatch-dome-live-after-surge",
+            "cat": "DOME & ARENA SURGE STUDY",
+            "sample": "LOG n = 116,708h",
+            "stage": stage_three_kpi_cards([
+                {"kicker": "規制退場＋鉄道乗換ラグ", "heading": "終演から繁華街到達の波", "value": "60-90", "unit": "分後", "badge": "第2波到達", "highlight": True, "desc": "18時開演なら21:30〜22:30に乗換ターミナル店の女性人数が急伸", "bar_pct": 84, "bar_color": "#e29aa8"},
+                {"kicker": "30日最大女性数 ｜ JIS（ジス）梅田", "heading": "ターミナル旗艦店の収容力", "value": "206", "unit": "名記録", "val_color": "#f4f4f5", "desc": "平均女性比 63.9%・大型店ほど公演帰りの流入を受け止めやすい", "bar_pct": 90, "bar_color": "#f4f4f5"},
+                {"kicker": "オリエンタルラウンジ 大阪駅前", "heading": "駅直結大型店の最大女性数", "value": "162", "unit": "名記録", "val_color": "#8ab4f8", "color": "#8ab4f8", "desc": "乗車中のリアルタイム確認で男女とも受付待ちギャップを回避", "bar_pct": 78, "bar_color": "#8ab4f8"},
+            ]),
+            "title": "ドーム・アリーナ終演後に届く「参戦帰り第2波」実測",
+            "sub": "終演60〜90分後に梅田・新宿・天神・札幌のターミナル大型店が跳ねる11.6万時間ログ検証",
+            "legend": '<span class="legend-item"><span class="dot-rose"></span>終演後60〜90分サージ</span><span class="legend-item"><span class="dot-blue"></span>ターミナル旗艦店実測</span>',
+            "bg_preset": "dome_night",
+        },
+        # 26. Friday vs Saturday Waveform Difference
+        {
+            "base": "eyecatch-friday-vs-saturday-lounge",
+            "cat": "DATA STUDY ｜ FRI vs SAT",
+            "sample": "WEEKEND WAVEFORM",
+            "stage": stage_three_kpi_cards([
+                {"kicker": "18:30 先行立ち上がり", "heading": "早時間の女性10名超率", "value": "36.9", "unit": "%（土曜）", "badge": "金曜 10.7%", "highlight": True, "desc": "休日出動の土曜は18時半から先行、仕事帰りの金曜は20時以降に急伸", "bar_pct": 74, "bar_color": "#e29aa8"},
+                {"kicker": "ピーク23時 平均総人数", "heading": "フロア熱量の最大値比較", "value": "117.7", "unit": "名（土曜）", "val_color": "#f4f4f5", "desc": "金曜ピーク平均 92.1名に対し、土曜23時は都心大型店が最大稼働", "bar_pct": 88, "bar_color": "#f4f4f5"},
+                {"kicker": "都心0時時点の男性先行率", "heading": "深夜0時の男＞女発生率", "value": "58.3", "unit": "%（金曜）", "val_color": "#8ab4f8", "color": "#8ab4f8", "desc": "土曜 47.5% に比べ、金曜0時は2次会男性の集中で選別が重要", "bar_pct": 62, "bar_color": "#8ab4f8"},
+            ]),
+            "title": "金曜夜 vs 土曜夜｜同じ週末でも時間帯の動きは別物",
+            "sub": "18時半から動く土曜と、20時立ち上がり・深夜0時に男性が集中する金曜の立ち回り差",
+            "legend": '<span class="legend-item"><span class="dot-rose"></span>土曜の早時間優位</span><span class="legend-item"><span class="dot-blue"></span>金曜0時の男性集中</span>',
+            "bg_preset": "weekend_lounge",
+        },
+        # 27. Late Night 2 AM to First Train 5 AM
+        {
+            "base": "eyecatch-late-night-first-train",
+            "cat": "DATA STUDY ｜ 00:00 - 05:00",
+            "sample": "FIRST-TRAIN WAIT LOG",
+            "stage": stage_dual_curve(
+                x_labels=[(96, "00:00"), (220, "02:00"), (345, "03:00"), (470, "04:00"), (588, "05:00")],
+                rose_pts=[(96, 172), (220, 148), (345, 134), (470, 98), (588, 92)],
+                blue_pts=[(96, 146), (220, 168), (345, 178), (470, 206), (588, 218)],
+                callout_left=(96, 172, "0時 女性比 48.6%", "#8ab4f8"),
+                callout_right=(470, 98, "4時 女性比 54.0%逆転", "#e29aa8"),
+                side_cards=[
+                    ("00:00 MALE PEAK", "#8ab4f8", "男余りのピークは深夜0時台（48.3%）", "終電直後は1次会帰りの男性が残り、一時的に男＞女になりやすい"),
+                    ("03:00 - 05:00 REVERSAL", "#e29aa8", "3〜4時は男＞女率が 11.8% まで低下", "始発待ちのソファ休憩ニーズで女性比率が再び5割超へ落ち着く"),
+                ],
+            ),
+            "title": "深夜2時〜翌5時「始発待ちの相席ラウンジ」実測データ",
+            "sub": "男余りのピークは0時台で終了し、3〜4時に女性比率が再び逆転する始発帯のリアル",
+            "legend": '<span class="legend-item"><span class="dot-rose"></span>深夜女性比率の回復</span><span class="legend-item"><span class="dot-blue"></span>男＞女発生率の低下</span>',
+            "bg_preset": "last_train",
+        },
     ]
 
 
@@ -794,7 +918,18 @@ THUMBNAIL_DERIVATIVES = {
 }
 
 
-def build_card_html(cat: str, sample: str, stage: str, title: str, sub: str, legend: str) -> str:
+def build_card_html(
+    cat: str,
+    sample: str,
+    stage: str,
+    title: str,
+    sub: str,
+    legend: str,
+    bg_preset: str = "",
+) -> str:
+    bg_uri = resolve_bg_preset_data_uri(bg_preset, hint_text=f"{cat} {title} {sub}")
+    canvas_cls = "canvas has-photo-bg" if bg_uri else "canvas"
+    canvas_style = f' style="background-image: url(\'{bg_uri}\');"' if bg_uri else ""
     return f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -802,7 +937,7 @@ def build_card_html(cat: str, sample: str, stage: str, title: str, sub: str, leg
 <style>{COMMON_CARD_CSS}</style>
 </head>
 <body>
-  <div class="canvas">
+  <div class="{canvas_cls}"{canvas_style}>
     <div class="top-bar">
       <div class="brand-pill">
         {MINI_MARK_SVG}
@@ -854,13 +989,16 @@ def render_icons(browser, out_dir: str):
     print("Saved icons: icon.png (512), icon-512.png (512), icon-192.png (192)")
 
 
-def render_all(out_dir: str, contact_sheet_path: str = None):
+def render_all(out_dir: str, contact_sheet_path: str = None, only_bases: set = None):
     import io
     specs = build_all_asset_specs()
+    if only_bases:
+        specs = [s for s in specs if s["base"] in only_bases]
     rendered_thumbs = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        render_icons(browser, out_dir)
+        if not only_bases:
+            render_icons(browser, out_dir)
         page = browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=2)
         for sp in specs:
             html = build_card_html(
@@ -870,6 +1008,7 @@ def render_all(out_dir: str, contact_sheet_path: str = None):
                 title=sp["title"],
                 sub=sp["sub"],
                 legend=sp["legend"],
+                bg_preset=sp.get("bg_preset", ""),
             )
             page.set_content(html)
             raw_bytes = page.screenshot(type="png")
@@ -907,6 +1046,7 @@ def render_single_cli(args):
         title=html_mod.escape(args.title),
         sub=html_mod.escape(args.sub),
         legend='<span class="legend-item"><span class="dot-rose"></span>主要検証指標</span><span class="legend-item"><span class="dot-blue"></span>比較指標</span>',
+        bg_preset=args.bg_preset,
     )
     base_name = args.base if args.base else f"eyecatch-{args.slug}"
     with sync_playwright() as p:
@@ -946,8 +1086,11 @@ if __name__ == "__main__":
     parser.add_argument("--k3-val", default="60")
     parser.add_argument("--k3-unit", default="分予測")
     parser.add_argument("--k3-desc", default="到着時の男女比変化を事前にチェック")
+    parser.add_argument("--bg-preset", default="auto", help="Editorial photo preset (auto, none, rain_window, last_train, dome_night, weekend_lounge, urban_avenue)")
+    parser.add_argument("--only", default="", help="Comma-separated base filenames to re-render")
     args = parser.parse_args()
     if args.slug or args.base:
         render_single_cli(args)
     else:
-        render_all(STATIC_DIR, contact_sheet_path=args.contact_sheet or None)
+        only_set = {x.strip() for x in args.only.split(",") if x.strip()} if args.only else None
+        render_all(STATIC_DIR, contact_sheet_path=args.contact_sheet or None, only_bases=only_set)
