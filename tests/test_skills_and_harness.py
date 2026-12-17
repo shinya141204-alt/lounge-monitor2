@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import store_master
@@ -154,11 +155,14 @@ class SkillsAndHarnessTests(unittest.TestCase):
             "gpt-6.3-astra",
             output_file="/tmp/out.md",
             allow_edit=False,
+            fast_no_tools=True,
             effort_level="high",
             images=["/tmp/ui.png"],
         )
         self.assertEqual(cmd_ro[cmd_ro.index("-s") + 1], "read-only")
         self.assertIn('approval_policy="never"', cmd_ro)
+        self.assertIn("--disable", cmd_ro)
+        self.assertEqual(cmd_ro[cmd_ro.index("--disable") + 1], "shell_tool")
         self.assertIn('model_reasoning_effort="high"', cmd_ro)
         self.assertEqual(cmd_ro[cmd_ro.index("-i") + 1], "/tmp/ui.png")
         self.assertEqual(cmd_ro[-1], "-")
@@ -194,6 +198,37 @@ class SkillsAndHarnessTests(unittest.TestCase):
         self.assertEqual(gr.CROSS_CLAUDE_MODE_MAP["audit"], "audit")
         self.assertEqual(gr.CROSS_CLAUDE_MODE_MAP["quant"], "strategy")
         self.assertEqual(gr.CROSS_CLAUDE_MODE_MAP["factcheck"], "flagship")
+
+    def test_daily_pv_report_hour_zero_and_browser_minus_server_delta(self):
+        dpr = _load_script_module(".agents/skills/growth-pdca/scripts/daily_pv_report.py", "dpr_harness_mod")
+        t_day = "2026-12-16"
+        fake_daily = [
+            [t_day, "page_view", "/store/oriental-lounge-osaka-ekimae", "262"],
+            [t_day, "human_pv", "/store/oriental-lounge-osaka-ekimae", "275"],
+            [t_day, "affiliate_impression", "dating_bachelor @ /store/*", "10"],
+            [t_day, "affiliate_click", "mens_skincare_clinic @ /grooming", "1"],
+        ]
+        # Integer 0 for hour 00:00 JST must NOT be dropped by falsy `0 or ""` evaluation
+        fake_hourly = [
+            [t_day, 0, "pv_store", 42],
+            [t_day, "21", "pv_store", "18"],
+        ]
+        with unittest.mock.patch.object(dpr.sheets_store, "read_rows", return_value=fake_daily), \
+             unittest.mock.patch.object(dpr.sheets_store, "read_hourly_rows", return_value=fake_hourly):
+            rep = dpr.build_daily_report(t_day)
+            md = dpr.format_markdown(rep)
+
+        self.assertEqual(rep["hourly"]["day"]["pv_total"], 60)
+        self.assertEqual(rep["hourly"]["day"]["peak_pv_hours"][0]["hour"], 0)
+        sp0 = rep["top_subpages_7d"][0]
+        self.assertEqual(sp0["human_pv_7d"], 275)
+        self.assertEqual(sp0["pv_7d"], 262)
+        self.assertEqual(sp0["browser_minus_server_7d"], 13)
+        self.assertIsNone(rep["current"]["est_occurrence_yen"])
+        # Click on `/grooming` without impression on `/grooming` must not inflate measurable CTR numerator
+        self.assertEqual(rep["current"]["aff_measurable_click"], 0)
+        self.assertIn("+13", md)
+        self.assertNotIn("推計収益目安", md)
 
     def test_store_audit_enforces_staff_test_and_audit_ua(self):
         sa = _load_script_module(".agents/skills/store-audit/scripts/run_full_store_audit.py", "sa_mod")

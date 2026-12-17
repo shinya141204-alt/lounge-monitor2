@@ -71,8 +71,24 @@ def _date_with_wd(date_str: str) -> str:
         return date_str
 
 
-def _load_analytics_totals(start_date_str: str) -> dict:
-    """Google Sheets 'Analytics Daily' から start_date_str 以降の (date, event, label) -> count を取得"""
+_INT_COUNT_RE = re.compile(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.0+)?")
+
+
+def _parse_positive_int(raw_val) -> int | None:
+    if raw_val is None or isinstance(raw_val, bool):
+        return None
+    txt = str(raw_val).strip()
+    if not _INT_COUNT_RE.fullmatch(txt):
+        return None
+    try:
+        val = int(txt.split(".", 1)[0].replace(",", ""))
+    except ValueError:
+        return None
+    return val if val > 0 else None
+
+
+def _load_analytics_totals(start_date_str: str, until_date_str: str | None = None) -> dict:
+    """Google Sheets 'Analytics Daily' から [start_date_str, until_date_str] の (date, event, label) -> count を取得"""
     totals = defaultdict(int)
     rows = sheets_store.read_rows(analytics.SHEET_TITLE, analytics.HEADER) or []
     for r in rows:
@@ -81,13 +97,10 @@ def _load_analytics_totals(start_date_str: str) -> dict:
         d_str = str(r[0] or "").strip()
         ev = str(r[1] or "").strip()
         lbl = str(r[2] or "").strip()
-        if not d_str or d_str < start_date_str or not ev:
+        if not d_str or d_str < start_date_str or (until_date_str and d_str > until_date_str) or not ev:
             continue
-        try:
-            cnt = int(float(str(r[3] or "0").replace(",", "").strip()))
-        except ValueError:
-            continue
-        if cnt <= 0:
+        cnt = _parse_positive_int(r[3])
+        if cnt is None:
             continue
         if ev in getattr(analytics, "_STORE_TRACK_EVENTS", ()):
             lbl = analytics.normalize_store_event_label(ev, lbl)
@@ -106,12 +119,18 @@ def _load_hourly_totals(start_date_str: str, until_date_str: str) -> list:
         b_str = str(r[2] or "").strip()
         if not d_str or d_str < start_date_str or d_str > until_date_str or not b_str:
             continue
-        try:
-            h_int = int(str(r[1] or "").strip())
-            cnt = int(float(str(r[3] or "0").replace(",", "").strip()))
-        except (TypeError, ValueError):
+        raw_hour = r[1]
+        if raw_hour is None or isinstance(raw_hour, bool):
             continue
-        if 0 <= h_int <= 23 and cnt > 0:
+        h_txt = str(raw_hour).strip()
+        if not h_txt:
+            continue
+        try:
+            h_int = int(float(h_txt))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        cnt = _parse_positive_int(r[3])
+        if cnt is not None and 0 <= h_int <= 23:
             agg[(d_str, h_int, b_str)] += cnt
     return [(d, h, b, c) for (d, h, b), c in agg.items()]
 
@@ -185,7 +204,9 @@ def _day_metrics(totals: dict, date_str: str) -> dict:
     cushion = by_ev.get("cushion_click", 0)
     aff_imp = sum(aff_imp_by_pair.values())
     aff_clk = by_ev.get("affiliate_click", 0)
-    aff_measurable_clk = sum(aff_clk_by_pair.values()) if aff_imp > 0 else 0
+    aff_measurable_clk = sum(
+        c_val for pair_k, c_val in aff_clk_by_pair.items() if aff_imp_by_pair.get(pair_k, 0) > 0
+    )
     official_clk = by_ev.get("official_click", 0)
     sns_clk = by_ev.get("sns_click", 0) + by_ev.get("share", 0)
     vote_cnt = by_ev.get("vote", 0)
@@ -209,8 +230,8 @@ def _day_metrics(totals: dict, date_str: str) -> dict:
         "aff_measurable_click": aff_measurable_clk,
         "aff_slot_ctr_pct": round((aff_measurable_clk / aff_imp) * 100, 2) if aff_imp > 0 else None,
         "aff_pv_ctr_pct": round((aff_clk / pv) * 100, 2) if pv > 0 else 0.0,
-        "est_occurrence_yen": aff_clk * 90,
-        "est_confirmed_yen": aff_clk * 30,
+        "est_occurrence_yen": None,
+        "est_confirmed_yen": None,
         "official_click": official_clk,
         "sns_share_click": sns_clk,
         "vote": vote_cnt,
@@ -232,9 +253,9 @@ def build_daily_report(target_date_str: str | None = None) -> dict:
         target_date = now_jst.date() - datetime.timedelta(days=1)
 
     start_28d = (target_date - datetime.timedelta(days=27)).strftime("%Y-%m-%d")
-    totals = _load_analytics_totals(start_28d)
-
     t_str = target_date.strftime("%Y-%m-%d")
+    totals = _load_analytics_totals(start_28d, until_date_str=t_str)
+
     prev_str = (target_date - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
     wow_str = (target_date - datetime.timedelta(days=7)).strftime("%Y-%m-%d")
 
@@ -308,13 +329,15 @@ def build_daily_report(target_date_str: str | None = None) -> dict:
     all_sub_paths = {p for p in (set(subpages_7d_map.keys()) | set(subpages_7d_hpv_map.keys())) if p != "/"}
     for path in sorted(all_sub_paths, key=lambda p: (-subpages_7d_hpv_map.get(p, 0), -subpages_7d_map.get(p, 0), p))[:10]:
         cnt = subpages_7d_map.get(path, 0)
+        hpv7_val = subpages_7d_hpv_map.get(path, 0) if human_pv_7d > 0 else None
         desc = analytics.describe_label("page_view", path)
         p7_cnt = prev_subpages_7d_map.get(path, 0)
         top_subpages_7d.append({
             "path": path,
             "title": _clean_title(desc.get("title") or path),
             "pv_7d": cnt,
-            "human_pv_7d": subpages_7d_hpv_map.get(path, 0) if human_pv_7d > 0 else None,
+            "human_pv_7d": hpv7_val,
+            "browser_minus_server_7d": (hpv7_val - cnt) if hpv7_val is not None else None,
             "day_pv": cur["pv_by_path"].get(path, 0),
             "human_day_pv": cur["human_pv_by_path"].get(path, 0) if cur["has_human_pv"] else None,
             "wow_7d_diff": (cnt - p7_cnt) if prev_7d_has_data else None,
@@ -357,12 +380,11 @@ def build_daily_report(target_date_str: str | None = None) -> dict:
     clk_7d_pair = defaultdict(int)
     measurable_clk_7d_pair = defaultdict(int)
     for x in series_7d:
-        has_imp_day = x["aff_imp"] > 0
         for k, v in x["aff_imp_by_pair"].items():
             imp_7d_pair[k] += v
         for k, v in x["aff_clk_by_pair"].items():
             clk_7d_pair[k] += v
-            if has_imp_day:
+            if x["aff_imp_by_pair"].get(k, 0) > 0:
                 measurable_clk_7d_pair[k] += v
 
     aff_breakdown = []
@@ -445,8 +467,13 @@ def build_daily_report(target_date_str: str | None = None) -> dict:
 
     if top_subpages_7d:
         lead_sub = top_subpages_7d[0]
+        lead_hpv_note = (
+            f"実ブラウザ {lead_sub['human_pv_7d']:,} ／ サーバー計測 {lead_sub['pv_7d']:,} PV"
+            if lead_sub.get("human_pv_7d") is not None
+            else f"サーバー計測 {lead_sub['pv_7d']:,} PV"
+        )
         insights.append(
-            f"トップページ以外の下層回遊は対象日 **{cur['sub_pv']:,} PV（全体の {cur['sub_pv_share_pct']}%）**。直近7日では「{lead_sub['title']}」（`{lead_sub['path']}`: {lead_sub['pv_7d']:,} PV）が最上位の流入・回遊柱になっています。"
+            f"トップページ以外の下層回遊は対象日 **{cur['sub_pv']:,} PV（全体の {cur['sub_pv_share_pct']}%）**。直近7日では「{lead_sub['title']}」（`{lead_sub['path']}`: {lead_hpv_note}）が最上位の流入・回遊柱になっています。"
         )
 
     if aff_clk_7d > 0 or aff_imp_7d > 0:
@@ -462,7 +489,7 @@ def build_daily_report(target_date_str: str | None = None) -> dict:
         elif aff_imp_7d < _MIN_IMPRESSIONS_FOR_CTR_VERDICT:
             tail_note += f" （7日PR表示 {aff_imp_7d}回 < {_MIN_IMPRESSIONS_FOR_CTR_VERDICT}回のためCTR優劣は判定保留・human_pv母数拡大を優先）"
         insights.append(
-            f"収益導線は対象日 **{cur['aff_click']} click**（発生期待目安 {cur['est_occurrence_yen']:,}円 ／ 確定実勢目安 {cur['est_confirmed_yen']:,}円）、直近7日累計 **{aff_clk_7d} click**（枠CTR: **{ctr_txt}**、2ステップクッション遷移: **{cushion_7d}回**）。{tail_note}"
+            f"収益導線は対象日 **{cur['aff_click']} click**、直近7日累計 **{aff_clk_7d} click**（枠CTR: **{ctr_txt}**、2ステップクッション遷移: **{cushion_7d}回**）。{tail_note}"
         )
     else:
         insights.append("対象日・直近7日ともにアフィリエイトクリックは 0 件です。人気記事から `/grooming`・`/for-women` への2ステップ導線強化が優先課題です。")
@@ -505,8 +532,8 @@ def build_daily_report(target_date_str: str | None = None) -> dict:
             "aff_imp_total": aff_imp_7d,
             "aff_click_total": aff_clk_7d,
             "aff_slot_ctr_pct": ctr_7d,
-            "est_occurrence_yen": aff_clk_7d * 90,
-            "est_confirmed_yen": aff_clk_7d * 30,
+            "est_occurrence_yen": None,
+            "est_confirmed_yen": None,
             "daily_series": [
                 {
                     "date": x["date"],
@@ -587,13 +614,12 @@ def format_markdown(rep: dict) -> str:
     )
     hpv_dod = _fmt_signed_diff(cur["human_pv"], prev["human_pv"], prev.get("has_human_pv", prev["human_pv"] > 0))
     hpv_wow = _fmt_signed_diff(cur["human_pv"], wow["human_pv"], wow.get("has_human_pv", wow["human_pv"] > 0))
-    lines.append(f"| 総ページビュー (PV) | **{cur['pv']:,} PV** | {dod_pv} | {wow_pv} | **{w7['pv_total']:,} PV** ({w7['pv_avg_daily']:,}/日・前週7日比 {w7_diff}) |")
+    lines.append(f"| サーバー計測PV (`page_view`) | **{cur['pv']:,} PV** | {dod_pv} | {wow_pv} | **{w7['pv_total']:,} PV** ({w7['pv_avg_daily']:,}/日・前週7日比 {w7_diff}) |")
     lines.append(f"| 実ブラウザ閲覧 (`human_pv`) | **{cur['human_pv']:,} PV** | {hpv_dod} | {hpv_wow} | **{w7['human_pv_total']:,} PV** ({hpv_avg_str}) |")
     lines.append(f"| 下層・記事回遊PV (`/` 以外) | **{cur['sub_pv']:,} PV** ({cur['sub_pv_share_pct']}%) | {_fmt_signed_diff(cur['sub_pv'], prev['sub_pv'], prev['has_any_event'])} | {_fmt_signed_diff(cur['sub_pv'], wow['sub_pv'], wow['has_any_event'])} | コラム系当日 {cur['guide_pv']:,} PV ／ 店舗詳細当日 {cur['store_page_pv']:,} PV |")
     lines.append(f"| 店舗詳細モーダル展開 (`store_open`) | **{cur['store_open']:,} 回** | {_fmt_signed_diff(cur['store_open'], prev['store_open'], prev['has_any_event'])} | {_fmt_signed_diff(cur['store_open'], wow['store_open'], wow['has_any_event'])} | **{w7['store_open_total']:,} 回** |")
     lines.append(f"| 2ステップ内部クッション送客 | **{cur['cushion_click']:,} 回** | {_fmt_signed_diff(cur['cushion_click'], prev['cushion_click'], prev['has_any_event'])} | {_fmt_signed_diff(cur['cushion_click'], wow['cushion_click'], wow['has_any_event'])} | **{w7['cushion_click_total']:,} 回** |")
     lines.append(f"| アフィリエイトクリック ＆ CTR | **{cur['aff_click']:,} click** ({day_ctr_str}) | {_fmt_signed_diff(cur['aff_click'], prev['aff_click'], prev['has_any_event'])} | {_fmt_signed_diff(cur['aff_click'], wow['aff_click'], wow['has_any_event'])} | **{w7['aff_click_total']:,} click** / 表示 {w7['aff_imp_total']:,} (枠CTR {w7_ctr_str}) |")
-    lines.append(f"| 推計収益目安 (発生90円 / 確定30円) | 発生 **{cur['est_occurrence_yen']:,}円** / 確定 **{cur['est_confirmed_yen']:,}円** | - | - | 7日発生 **{w7['est_occurrence_yen']:,}円** / 7日確定 **{w7['est_confirmed_yen']:,}円** |")
     lines.append("")
 
     lines.append("### 2. 直近7日間の日別PV・CV推移")
@@ -624,13 +650,17 @@ def format_markdown(rep: dict) -> str:
     lines.append("### 4. 直近7日の下層ページ（コラム・診断・店舗）TOP10")
     lines.append("")
     if rep["top_subpages_7d"]:
-        lines.append("| 順位 | 下層ページ / パス | 7日実ブラウザ (`human_pv`) | 7日総PV | 当日PV (human) | 前週7日差 |")
-        lines.append("| --- | --- | --- | --- | --- | --- |")
+        lines.append("| 順位 | 下層ページ / パス | 7日実ブラウザ (`human_pv`) | 7日サーバー計測PV | ブラウザ-サーバー差 | 当日PV (human) | 前週7日差 |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- |")
         for idx, sp in enumerate(rep["top_subpages_7d"], 1):
             w7_s = f"{sp['wow_7d_diff']:+d}" if sp["wow_7d_diff"] is not None else "-"
             hpv7_s = f"{sp['human_pv_7d']:,}" if sp.get("human_pv_7d") is not None else "未計測"
+            delta_val = sp.get("browser_minus_server_7d")
+            delta_s = f"{delta_val:+d}" if delta_val is not None else "-"
             hpvd_s = f"{sp['human_day_pv']:,}" if sp.get("human_day_pv") is not None else "未計測"
-            lines.append(f"| {idx} | {sp['title']} (`{sp['path']}`) | **{hpv7_s}** | {sp['pv_7d']:,} | {sp['day_pv']:,} ({hpvd_s}) | {w7_s} |")
+            lines.append(f"| {idx} | {sp['title']} (`{sp['path']}`) | **{hpv7_s}** | {sp['pv_7d']:,} | {delta_s} | {sp['day_pv']:,} ({hpvd_s}) | {w7_s} |")
+        lines.append("")
+        lines.append("> ※ `human_pv`（JS実行ブラウザ計測）とサーバー計測PV（`page_view`）は独立した実測値です。Service Workerプリフェッチキャッシュからの即時表示時や共有IPレート制限時はブラウザ計測が先行（プラス差分）します。")
     else:
         lines.append("- 下層ページの記録はまだありません。")
     lines.append("")

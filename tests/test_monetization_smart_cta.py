@@ -168,6 +168,8 @@ class MonetizationSmartCtaTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn('id="store-smart-cta-card"', html)
+        self.assertIn('id="store-next-step-bar"', html)
+        self.assertIn('id="store-aud-women-btn"', html)
         self.assertIn('data-context-mode="men_glut"', html)
         self.assertIn('data-women-variant=', html)
         self.assertIn(f'/link/dating_instant?from=/store/{shibuya_slug}', html)
@@ -191,7 +193,37 @@ class MonetizationSmartCtaTests(unittest.TestCase):
         self.assertEqual(resp_staff.status_code, 200)
         staff_html = resp_staff.get_data(as_text=True)
         self.assertNotIn('id="store-smart-cta-card"', staff_html)
+        self.assertNotIn('id="store-next-step-bar"', staff_html)
         self.assertNotIn('/static/cta_tracker.js?v=9', staff_html)
+
+    def test_closed_store_never_triggers_men_glut_and_shared_url_interstitial_is_honest(self):
+        """営業時間外に直前の人数データが残っていても men_glut にならず、URL共有時はピクセル付与＆正直な中間画面になること"""
+        cta_closed_heavy = affiliate_manager.build_store_smart_cta(
+            {
+                "name": "OLG 大阪駅前",
+                "seo_name": "オリエンタルラウンジ 大阪駅前",
+                "slug": "oriental-lounge-osaka-ekimae",
+                "women": 8,
+                "men": 19,
+                "is_open_now": False,
+            },
+            nearby_stores=[],
+            area_slug="umeda",
+            now_jst=datetime.datetime(2026, 12, 17, 13, 0, tzinfo=JST),
+        )
+        self.assertEqual(cta_closed_heavy["mode"], "off_or_low")
+        self.assertEqual(cta_closed_heavy["phase"], "closed")
+        self.assertEqual(cta_closed_heavy["next_step"]["href"], "/grooming#backup-apps")
+        self.assertTrue(cta_closed_heavy["tracking_pixel"].startswith("https://www15.a8.net/0.gif"))
+
+        inter_html = affiliate_manager.render_click_interstitial_html(
+            "dating_bachelor",
+            "/link/dating_bachelor",
+            "1700000000.0123456789abcdef0123456789abcdef",
+            back_href="/store/oriental-lounge-osaka-ekimae",
+        )
+        self.assertIn("1対1恋活・デートアプリ", inter_html)
+        self.assertNotIn("審査制", inter_html)
 
     def test_women_variant_and_for_women_top_picks_auto_promotion(self):
         """未設定直URLの間は稼働中ASP枠が選ばれ、women_beauty_clinic にASPタグが登録された瞬間に自動昇格すること"""

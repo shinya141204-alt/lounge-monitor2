@@ -532,8 +532,10 @@ def _load_store_slot_aggregates(days: int) -> dict:
                             for r in chunk:
                                 try:
                                     d_jst = str(r[0] or '')[:10]
-                                    hr = int(str(r[1] or '').strip())
-                                except (TypeError, ValueError):
+                                    if r[1] is None or isinstance(r[1], bool):
+                                        continue
+                                    hr = int(float(str(r[1]).strip()))
+                                except (TypeError, ValueError, OverflowError):
                                     continue
                                 if hr not in _HOUR_SET or not d_jst:
                                     continue

@@ -346,11 +346,12 @@ def build_codex_command(
     workdir: Path = REPO_ROOT,
     output_file: Path | str,
     allow_edit: bool = False,
+    fast_no_tools: bool = False,
     effort_level: str = "medium",
     images: list[str] | None = None,
     extra_dirs: list[str] | None = None,
 ) -> list[str]:
-    """Construct safe `codex exec` CLI arguments (read-only sandbox by default)."""
+    """Construct safe `codex exec` CLI arguments (read-only sandbox by default; `--disable shell_tool` when fast_no_tools)."""
     cmd = [
         codex_bin,
         "exec",
@@ -366,11 +367,15 @@ def build_codex_command(
         "--ephemeral",
         "--color",
         "never",
+    ]
+    if fast_no_tools and not allow_edit:
+        cmd.extend(["--disable", "shell_tool"])
+    cmd.extend([
         "-C",
         str(workdir),
         "-o",
         str(output_file),
-    ]
+    ])
     for img in images or []:
         if img:
             cmd.extend(["-i", str(img)])
@@ -418,6 +423,7 @@ def _run_codex_once(
     *,
     workdir: Path,
     allow_edit: bool,
+    fast_no_tools: bool = False,
     effort_level: str,
     images: list[str],
     timeout_sec: int,
@@ -426,12 +432,16 @@ def _run_codex_once(
     with tempfile.NamedTemporaryFile(prefix="codex_last_", suffix=".md", delete=False) as tf:
         last_msg_path = Path(tf.name)
 
+    isolated_dir_ctx = tempfile.TemporaryDirectory(prefix="codex_fast_") if (fast_no_tools and not allow_edit) else None
+    exec_workdir = Path(isolated_dir_ctx.name) if isolated_dir_ctx is not None else workdir
+
     cmd = build_codex_command(
         codex_bin,
         selected_model,
-        workdir=workdir,
+        workdir=exec_workdir,
         output_file=last_msg_path,
         allow_edit=allow_edit,
+        fast_no_tools=fast_no_tools,
         effort_level=effort_level,
         images=images,
     )
@@ -440,7 +450,7 @@ def _run_codex_once(
         proc = subprocess.run(
             cmd,
             input=full_prompt,
-            cwd=str(workdir),
+            cwd=str(exec_workdir),
             env=env,
             capture_output=True,
             text=True,
@@ -448,7 +458,12 @@ def _run_codex_once(
         )
     except subprocess.TimeoutExpired:
         last_msg_path.unlink(missing_ok=True)
+        if isolated_dir_ctx is not None:
+            isolated_dir_ctx.cleanup()
         return 3, f"⚠️ Codex ({selected_model}) が {timeout_sec} 秒でタイムアウトしました。", round(time.monotonic() - t0, 1), None
+    finally:
+        if isolated_dir_ctx is not None:
+            isolated_dir_ctx.cleanup()
 
     elapsed = round(time.monotonic() - t0, 1)
     combined = f"{(proc.stdout or '').strip()}\n{(proc.stderr or '').strip()}".strip()
@@ -593,6 +608,7 @@ def main() -> int:
             full_prompt,
             workdir=workdir,
             allow_edit=args.allow_edit,
+            fast_no_tools=args.fast_no_tools,
             effort_level=effort_level,
             images=args.images,
             timeout_sec=timeout_sec,
@@ -630,6 +646,7 @@ def main() -> int:
             full_prompt,
             workdir=workdir,
             allow_edit=False,
+            fast_no_tools=args.fast_no_tools,
             effort_level=effort_level,
             images=args.images,
             timeout_sec=timeout_sec,

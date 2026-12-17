@@ -204,6 +204,97 @@
             text-decoration: underline;
             text-underline-offset: 3px;
         }
+        .store-next-step-bar {
+            margin: 12px 0;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: var(--calm-surface, #1a1a1e);
+            border: 1px solid var(--calm-border, rgba(255, 255, 255, 0.08));
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+        body.theme-light .store-next-step-bar {
+            background: #ffffff;
+            border-color: var(--calm-light-border, rgba(24, 24, 27, 0.09));
+        }
+        .store-next-step-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .store-next-step-reason {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-sub);
+        }
+        .store-audience-switch {
+            display: inline-flex;
+            border-radius: 999px;
+            padding: 2px;
+            background: var(--calm-surface-2, #232329);
+            border: 1px solid var(--calm-border, rgba(255, 255, 255, 0.08));
+        }
+        body.theme-light .store-audience-switch {
+            background: var(--calm-light-surface-2, #f2f2f5);
+            border-color: var(--calm-light-border, rgba(24, 24, 27, 0.09));
+        }
+        .store-audience-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            min-height: 38px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .store-audience-btn[aria-pressed="true"] {
+            background: #f4f4f5;
+            color: #111113;
+        }
+        body.theme-light .store-audience-btn[aria-pressed="true"] {
+            background: #18181b;
+            color: #ffffff;
+        }
+        .store-next-step-links {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 14px;
+        }
+        .store-next-step-primary {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 7px 13px;
+            border-radius: 10px;
+            background: var(--calm-surface-2, #232329);
+            color: var(--text-main);
+            font-size: 0.84rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid var(--calm-border, rgba(255, 255, 255, 0.1));
+        }
+        body.theme-light .store-next-step-primary {
+            background: var(--calm-light-surface-2, #f2f2f5);
+            color: #18181b;
+            border-color: var(--calm-light-border, rgba(24, 24, 27, 0.12));
+        }
+        .store-next-step-secondary {
+            display: inline-flex;
+            align-items: center;
+            min-height: 38px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent-text);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
         .store-faq-list {
             display: grid;
             gap: 10px;
@@ -888,6 +979,28 @@
             </div>
 
         {% if store_smart_cta and not is_staff and not session.get('is_staff') %}
+        {% if store_smart_cta.next_step %}
+        <nav id="store-next-step-bar"
+             class="store-next-step-bar"
+             data-phase="{{ store_smart_cta.phase or 'prime' }}"
+             data-men-href="{{ store_smart_cta.next_step.href }}"
+             data-men-label="{{ store_smart_cta.next_step.label }}"
+             data-women-href="{{ store_smart_cta.next_step.women_href }}"
+             data-women-label="{{ store_smart_cta.next_step.women_label }}"
+             aria-label="現在の混雑・時間帯に応じたおすすめガイド">
+            <div class="store-next-step-head">
+                <span class="store-next-step-reason">{{ store_smart_cta.next_step.reason }}{% if store_smart_cta.is_solo_restricted %} ・ 男性は2名以上入店が基本{% endif %}</span>
+                <div class="store-audience-switch" role="group" aria-label="表示モード切替">
+                    <button type="button" id="store-aud-men-btn" class="store-audience-btn" aria-pressed="true">男性向け案内</button>
+                    <button type="button" id="store-aud-women-btn" class="store-audience-btn" aria-pressed="false">女性向け案内</button>
+                </div>
+            </div>
+            <div class="store-next-step-links">
+                <a id="store-next-step-primary" class="store-next-step-primary" href="{{ store_smart_cta.next_step.href }}" data-cushion="1">{{ store_smart_cta.next_step.label }}</a>
+                <a id="store-next-step-secondary" class="store-next-step-secondary" href="/for-women" data-cushion="1">女性向けの入店・席替えガイド ›</a>
+            </div>
+        </nav>
+        {% endif %}
         <aside id="store-smart-cta-card"
                class="context-lead-row pr-card-item"
                data-context-slot="store_hero_context"
@@ -923,6 +1036,107 @@
             try {
                 var card = document.getElementById('store-smart-cta-card');
                 if (!card) return;
+                var raw = card.getAttribute('data-women-variant');
+                var wv = raw ? JSON.parse(raw) : null;
+                var lk = document.getElementById('store-smart-cta-link');
+                var kk = document.getElementById('store-smart-cta-kicker');
+                var tt = document.getElementById('store-smart-cta-title');
+                var sb = document.getElementById('store-smart-cta-sub');
+                var bt = document.getElementById('store-smart-cta-btn');
+                var sl = document.getElementById('store-smart-cta-sublink');
+                var wsl = document.getElementById('store-smart-cta-women-sublink');
+                var px = document.getElementById('store-smart-cta-pixel');
+                var origMen = {
+                    mode: card.getAttribute('data-context-mode') || '',
+                    slot: card.getAttribute('data-aff-slot') || '',
+                    href: lk ? lk.getAttribute('href') : '',
+                    kicker: kk ? kk.textContent : '',
+                    title: tt ? tt.textContent : '',
+                    sub: sb ? sb.textContent : '',
+                    cta: bt ? bt.textContent : '',
+                    subHref: sl ? sl.getAttribute('href') : '',
+                    subLabel: sl ? sl.textContent : '',
+                    wSubHref: wsl ? wsl.getAttribute('href') : '',
+                    wSubLabel: wsl ? wsl.textContent : '',
+                    pixel: px ? (px.getAttribute('src') || '') : ''
+                };
+                var nsBar = document.getElementById('store-next-step-bar');
+                var nsPri = document.getElementById('store-next-step-primary');
+                var nsSec = document.getElementById('store-next-step-secondary');
+                var btnMen = document.getElementById('store-aud-men-btn');
+                var btnWomen = document.getElementById('store-aud-women-btn');
+
+                function applyAudience(womenActive) {
+                    if (btnMen && btnWomen) {
+                        btnMen.setAttribute('aria-pressed', womenActive ? 'false' : 'true');
+                        btnWomen.setAttribute('aria-pressed', womenActive ? 'true' : 'false');
+                    }
+                    if (nsBar && nsPri && nsSec) {
+                        if (womenActive) {
+                            nsPri.setAttribute('href', nsBar.getAttribute('data-women-href') || '/for-women');
+                            nsPri.textContent = nsBar.getAttribute('data-women-label') || '女性向けガイドを見る ›';
+                            nsSec.setAttribute('href', '/grooming');
+                            nsSec.textContent = '男性向けの服装・身だしなみ規定 ›';
+                        } else {
+                            nsPri.setAttribute('href', nsBar.getAttribute('data-men-href') || '/grooming');
+                            nsPri.textContent = nsBar.getAttribute('data-men-label') || '入店前の身だしなみガイド ›';
+                            nsSec.setAttribute('href', '/for-women');
+                            nsSec.textContent = '女性向けの入店・席替えガイド ›';
+                        }
+                    }
+                    if (womenActive && wv && wv.href) {
+                        if (lk) lk.setAttribute('href', wv.href);
+                        if (kk && wv.kicker) kk.textContent = wv.kicker;
+                        if (tt && wv.title) tt.textContent = wv.title;
+                        if (sb && wv.sub) sb.textContent = wv.sub;
+                        if (bt && wv.cta_label) bt.textContent = wv.cta_label;
+                        if (sl && wv.sublink_href) {
+                            sl.setAttribute('href', wv.sublink_href);
+                            if (wv.sublink_label) sl.textContent = wv.sublink_label;
+                        }
+                        if (wsl && wv.secondary_href) {
+                            wsl.setAttribute('href', wv.secondary_href);
+                            if (wv.secondary_label) wsl.textContent = wv.secondary_label;
+                        }
+                        if (px) {
+                            if (wv.tracking_pixel) {
+                                px.setAttribute('src', wv.tracking_pixel);
+                                px.style.display = '';
+                            } else {
+                                px.removeAttribute('src');
+                                px.style.display = 'none';
+                            }
+                        }
+                        if (wv.slot_id) card.setAttribute('data-aff-slot', wv.slot_id);
+                        card.setAttribute('data-context-mode', 'women_mode');
+                    } else if (!womenActive) {
+                        if (lk && origMen.href) lk.setAttribute('href', origMen.href);
+                        if (kk) kk.textContent = origMen.kicker;
+                        if (tt) tt.textContent = origMen.title;
+                        if (sb) sb.textContent = origMen.sub;
+                        if (bt) bt.textContent = origMen.cta;
+                        if (sl && origMen.subHref) {
+                            sl.setAttribute('href', origMen.subHref);
+                            sl.textContent = origMen.subLabel;
+                        }
+                        if (wsl && origMen.wSubHref) {
+                            wsl.setAttribute('href', origMen.wSubHref);
+                            wsl.textContent = origMen.wSubLabel;
+                        }
+                        if (px) {
+                            if (origMen.pixel) {
+                                px.setAttribute('src', origMen.pixel);
+                                px.style.display = '';
+                            } else {
+                                px.removeAttribute('src');
+                                px.style.display = 'none';
+                            }
+                        }
+                        card.setAttribute('data-aff-slot', origMen.slot);
+                        card.setAttribute('data-context-mode', origMen.mode);
+                    }
+                }
+
                 var isWomenMode = false;
                 try {
                     if (localStorage.getItem('aiseki_audience_mode') === 'women') isWomenMode = true;
@@ -938,42 +1152,20 @@
                         }
                     }
                 } catch (e) {}
-                if (!isWomenMode) return;
-                var raw = card.getAttribute('data-women-variant');
-                if (!raw) return;
-                var wv = JSON.parse(raw);
-                if (!wv || !wv.href) return;
-                var lk = document.getElementById('store-smart-cta-link');
-                var kk = document.getElementById('store-smart-cta-kicker');
-                var tt = document.getElementById('store-smart-cta-title');
-                var sb = document.getElementById('store-smart-cta-sub');
-                var bt = document.getElementById('store-smart-cta-btn');
-                var sl = document.getElementById('store-smart-cta-sublink');
-                var wsl = document.getElementById('store-smart-cta-women-sublink');
-                var px = document.getElementById('store-smart-cta-pixel');
-                if (lk) lk.setAttribute('href', wv.href);
-                if (kk && wv.kicker) kk.textContent = wv.kicker;
-                if (tt && wv.title) tt.textContent = wv.title;
-                if (sb && wv.sub) sb.textContent = wv.sub;
-                if (bt && wv.cta_label) bt.textContent = wv.cta_label;
-                if (sl && wv.sublink_href) {
-                    sl.setAttribute('href', wv.sublink_href);
-                    if (wv.sublink_label) sl.textContent = wv.sublink_label;
+                if (isWomenMode) applyAudience(true);
+
+                if (btnMen) {
+                    btnMen.addEventListener('click', function () {
+                        try { localStorage.setItem('aiseki_audience_mode', 'men'); } catch (e) {}
+                        applyAudience(false);
+                    });
                 }
-                if (wsl && wv.secondary_href) {
-                    wsl.setAttribute('href', wv.secondary_href);
-                    if (wv.secondary_label) wsl.textContent = wv.secondary_label;
+                if (btnWomen) {
+                    btnWomen.addEventListener('click', function () {
+                        try { localStorage.setItem('aiseki_audience_mode', 'women'); } catch (e) {}
+                        applyAudience(true);
+                    });
                 }
-                if (px) {
-                    if (wv.tracking_pixel) {
-                        px.setAttribute('src', wv.tracking_pixel);
-                        px.style.display = '';
-                    } else {
-                        px.removeAttribute('src');
-                        px.style.display = 'none';
-                    }
-                }
-                card.setAttribute('data-context-mode', 'women_mode');
             } catch (e) {}
         })();
         </script>

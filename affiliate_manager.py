@@ -342,33 +342,46 @@ def build_store_smart_cta(
                 best_open_alt = ns
 
     from_param = f"/store/{slug}" if slug else "/areas"
-    is_late_night = (now_jst.hour > 22) or (now_jst.hour == 22 and now_jst.minute >= 30) or (now_jst.hour < 5)
+    is_late_night = (now_jst.hour >= 22) or (now_jst.hour < 5)
     bachelor_shares_instant = are_slots_sharing_url("dating_bachelor", "dating_instant", allow_blocking=False)
 
-    if tot >= 6 and (men > women or est_wait_groups > 0):
+    if is_open_now and tot >= 6 and (men > women or est_wait_groups > 0):
         slot_id = "dating_instant"
         mode = "men_glut"
+        phase = "late" if is_late_night else "prime"
         diff_m = max(1, men - women)
         kicker = (
             f"現在 男性+{diff_m}名の男性先行｜待機回避の選択肢"
             if men > women
             else "現在 受付待機リスクあり｜時間ロス回避の選択肢"
         )
-        title = "待機課金の列に並ぶ前に｜近くで今日これから飲める恋活アプリを併用"
-        sub = "男性先行の時間帯は受付待ちや単独待機料金が発生しやすくなります。近隣で今日これから合流できる恋活アプリを入れておくと、混んでいる夜も予定を無駄にせず動けます。"
-        cta_label = "近くで今日飲めるアプリを見る ›"
+        title = "待機課金の列に並ぶ前に｜近くで今日・別日に会える恋活アプリを併用"
+        sub = "男性先行の時間帯は受付待ちや単独待機料金が発生しやすくなります。徒歩圏の他店舗と比較しつつ、1対1で合流できる恋活アプリも選択肢に入れておくと予定を無駄にせず動けます。"
+        cta_label = "恋活・デートアプリの公式詳細 ›"
         if best_female_alt:
             sublink_href = f"/store/{best_female_alt['slug']}"
             sublink_label = f"近隣の女性優位店：{best_female_alt['seo_name']}（女{best_female_alt['women']} : 男{best_female_alt['men']}） ›"
+            next_step_href = sublink_href
+            next_step_label = f"いま女性優位の近隣店を見る：{best_female_alt['seo_name']}（女{best_female_alt['women']} : 男{best_female_alt['men']}） ›"
         elif area_slug:
             sublink_href = f"/concierge?area={area_slug}"
             sublink_label = "近隣の穴場・徒歩ハシゴ診断を見る ›"
+            next_step_href = sublink_href
+            next_step_label = "徒歩圏で入りやすい他店舗・穴場診断を見る ›"
         else:
             sublink_href = "/concierge"
             sublink_label = "近隣の穴場・徒歩ハシゴ診断を見る ›"
+            next_step_href = "/grooming#backup-apps"
+            next_step_label = "満席・男性先行時の立ち回り＆代替ガイドを見る ›"
+        next_step_reason = (
+            f"現在 女性{women}名・男性{men}名（男性+{diff_m}名）"
+            if men > women
+            else f"現在 女性{women}名・男性{men}名（受付待機リスクあり）"
+        )
     elif (not is_open_now) or tot < 6 or women < 6:
         slot_id = "dating_bachelor"
         mode = "off_or_low"
+        phase = "closed" if not is_open_now else "pre"
         if bachelor_shares_instant:
             if is_solo_restricted:
                 kicker = "男性1名利用・営業時間外の選択肢"
@@ -396,33 +409,52 @@ def build_store_smart_cta(
         if best_open_alt:
             sublink_href = f"/store/{best_open_alt['slug']}"
             sublink_label = f"周辺で稼働中の店舗：{best_open_alt['seo_name']}（女{best_open_alt['women']} : 男{best_open_alt['men']}） ›"
+            next_step_href = sublink_href
+            next_step_label = sublink_label
         else:
             sublink_href = "/guide/lounge-vs-screened-date"
-            sublink_label = "相席ラウンジ vs 1対1デート徹底比較 ›"
+            sublink_label = "相席ラウンジ vs 1対1デート比較 ›"
+            next_step_href = "/grooming#backup-apps"
+            next_step_label = "入店前の身だしなみ＆別日の選択肢ガイドを見る ›"
+        next_step_reason = (
+            "現在 営業時間外（来店前の条件・近隣稼働店を確認できます）"
+            if not is_open_now
+            else f"現在 女性{women}名・男性{men}名（立ち上がり前・少人数帯）"
+        )
     elif is_late_night:
         slot_id = "second_venue_reservation"
         mode = "late_second_venue"
+        phase = "late"
         kicker = f"現在 女性{women}名で稼働中｜2軒目バー・後日デートの席確保に"
-        title = "着席45分後の2軒目・次回ディナーで迷わない「一休.comレストラン」"
-        sub = "夜間・週末の繁華街は飛び込みだと2軒目が満席になりがちです。駅近くの隠れ家バーや連絡先交換後の次回ディナーをスマホで空席予約できます。"
-        cta_label = "空席・プランを見る ›"
+        title = "退店後の2軒目・次回ディナー探しに「一休.comレストラン」"
+        sub = "夜間の繁華街は飛び込みだと2軒目が満席になりがちです。駅近くの隠れ家バーや連絡先交換後の次回ディナーをスマホで予約確認できます。"
+        cta_label = "プラン・予約条件を見る ›"
         sublink_href = "#store-second-venue-section"
         sublink_label = f"{seo_name}から歩ける2軒目マップ・誘い方を見る ›"
+        next_step_href = "#store-second-venue-section"
+        next_step_label = f"退店前にチェック：{seo_name}から歩ける2軒目スポットを見る ›"
+        next_step_reason = f"現在 女性{women}名・男性{men}名で稼働中（22時以降の2軒目・移動帯）"
     else:
         slot_id = "mens_skincare_clinic"
         mode = "prime_grooming"
-        kicker = f"現在 女性{women}名で好条件｜入店前の最終チェック＆清潔感ケア"
-        title = "ソファ席70cmで好印象をキープする「夕方の皮脂テカリ・乾燥ケア」"
-        sub = "女性が先行しておりスムーズに相席しやすい時間帯です。入店前に口元・夕方の皮脂・靴先を整えておくと最初の10分の会話が弾みやすくなります。日頃のベースケアには定番のORBIS Mr.も有効です。"
+        phase = "prime"
+        kicker = f"現在 女性{women}名で稼働中｜入店前の最終チェック＆清潔感ケア"
+        title = "間接照明の席で清潔感をキープする「夕方の皮脂テカリ・乾燥ケア」"
+        sub = "仕事帰りにそのまま入店する夜は、口元・夕方の皮脂・服装規定を先に確認しておくと安心です。日頃のベースケアには定番のORBIS Mr.も選ばれています。"
         cta_label = "トライアルセット・公式詳細 ›"
         sublink_href = "/grooming"
-        sublink_label = "入店3分前の服装・身だしなみチェックリスト ›"
+        sublink_label = "入店前の服装規定・身だしなみチェックリスト ›"
+        next_step_href = "/grooming#sebum-care"
+        next_step_label = "入店前に30秒で確認：NG服装規定・仕事帰りの身だしなみガイド ›"
+        next_step_reason = f"現在 女性{women}名・男性{men}名で稼働中（入店前の準備・比較帯）"
 
     href = f"/link/{slot_id}?from={from_param}"
     active_pixels = {}
     for _sid, _px in SLOT_TRACKING_PIXELS.items():
         if resolve_affiliate_url(_sid, allow_blocking=False) == ((_SLOT_BY_ID.get(_sid) or {}).get("default_url") or ""):
             active_pixels[_sid] = _px
+    if bachelor_shares_instant and "dating_instant" in active_pixels and "dating_bachelor" not in active_pixels:
+        active_pixels["dating_bachelor"] = active_pixels["dating_instant"]
     tracking_pixel = active_pixels.get(slot_id, "")
 
     # Build female-visitor variant (`women_variant`) so `/for-women` referrals and `aiseki_audience_mode === 'women'`
@@ -435,15 +467,15 @@ def build_store_smart_cta(
         w_link_id = "women_second_venue"
         w_canon = "second_venue_reservation"
         w_kicker = f"現在 女性{women}名で女子組集中｜受付待ち回避＆0次会カフェ"
-        w_title = "受付で待つ前に｜駅チカ夜カフェ・女子会ディナー空席確認（一休.comレストラン）"
-        w_sub = "女性比率が高すぎる時間帯は受付で20〜30分待つことがあります。近隣の男性先行店へ回るか、駅近くのカフェ・ダイニングでゆっくり乾杯してから動くのが快適です。"
-        w_cta_label = "周辺のカフェ・ディナー空席を見る ›"
+        w_title = "受付で待つ前に｜駅チカ夜カフェ・女子会ディナー予約（一休.comレストラン）"
+        w_sub = "女性比率が大きく上回る時間帯は受付で待ち時間が発生することがあります。近隣の男性先行店へ回るか、駅近くのカフェ・ダイニングで乾杯してから動くのが快適です。"
+        w_cta_label = "周辺のカフェ・ディナープランを見る ›"
         if best_women_zero_wait_alt:
             w_sublink_href = f"/store/{best_women_zero_wait_alt['slug']}"
-            w_sublink_label = f"近隣の女子待ちゼロ候補：{best_women_zero_wait_alt['seo_name']}（男{best_women_zero_wait_alt['men']} : 女{best_women_zero_wait_alt['women']}） ›"
+            w_sublink_label = f"近隣の男性先行店：{best_women_zero_wait_alt['seo_name']}（男{best_women_zero_wait_alt['men']} : 女{best_women_zero_wait_alt['women']}） ›"
         else:
             w_sublink_href = "/for-women#live-board"
-            w_sublink_label = "いま女子待ちゼロで入れる店舗ボードを見る ›"
+            w_sublink_label = "いま女性側が入りやすい店舗ボードを見る ›"
     elif (not is_open_now) or tot < 6:
         if wdating_monetized:
             w_link_id = "women_dating_bachelor"
@@ -487,6 +519,17 @@ def build_store_smart_cta(
         w_sublink_href = "#store-second-venue-section"
         w_sublink_label = f"{seo_name}周辺の夜カフェ・2軒目スポットを見る ›"
 
+    women_next_href = (
+        "/for-women#change-seat-manual"
+        if (is_open_now and is_late_night)
+        else w_sublink_href
+    )
+    women_next_label = (
+        "席替え・スマートな退店の伝え方ガイドを見る ›"
+        if (is_open_now and is_late_night)
+        else w_sublink_label
+    )
+
     women_variant = {
         "slot_id": w_canon,
         "kicker": w_kicker,
@@ -497,8 +540,10 @@ def build_store_smart_cta(
         "tracking_pixel": active_pixels.get(w_canon, ""),
         "sublink_href": w_sublink_href,
         "sublink_label": w_sublink_label,
+        "next_step_href": women_next_href,
+        "next_step_label": women_next_label,
         "secondary_href": "/for-women",
-        "secondary_label": "女性向け待ちゼロ店＆席替えガイド ›",
+        "secondary_label": "女性向け入店・席替えガイド ›",
     }
 
     if mode == "men_glut":
@@ -514,6 +559,7 @@ def build_store_smart_cta(
 
     return {
         "mode": mode,
+        "phase": phase,
         "slot_id": slot_id,
         "is_solo_restricted": is_solo_restricted,
         "bachelor_shares_instant": bachelor_shares_instant,
@@ -528,8 +574,15 @@ def build_store_smart_cta(
         "sublink_label": sublink_label,
         "primary_internal_href": primary_internal_href,
         "primary_internal_label": primary_internal_label,
+        "next_step": {
+            "reason": next_step_reason,
+            "href": next_step_href,
+            "label": next_step_label,
+            "women_href": women_next_href,
+            "women_label": women_next_label,
+        },
         "women_sublink_href": "/for-women",
-        "women_sublink_label": "女性ペア向け・待ちゼロ店＆無料デート特設 ›",
+        "women_sublink_label": "女性ペア向け・入店＆席替えガイド特設 ›",
         "women_variant": women_variant,
     }
 
@@ -602,8 +655,8 @@ def build_surface_smart_cta(
             sub = "複数店舗で男性が先行している時間帯は、場内が混雑しやすく声をかける相手も限られがちです。同エリアで今から合流できる恋活アプリを予備に持っておくと無駄がありません。"
         else:
             kicker = f"現在 {surface_label}は男性先行傾向｜待機チャージ回避の選択肢"
-            title = "単独待機10分330円を重ねる前に｜近くで今日飲める恋活アプリを併用"
-            sub = "複数店舗で男性が先行している時間帯は、受付待ちや単独待機コストがかさみやすくなります。徒歩圏の穴場店へ回るか、同エリアで今から合流できる恋活アプリを予備に持っておくと無駄がありません。"
+            title = "単独待機チャージを重ねる前に｜近くで合流できる恋活アプリを併用"
+            sub = "複数店舗で男性が先行している時間帯は、受付待ちや単独待機コストがかさみやすくなります。徒歩圏の穴場店へ回るか、同エリアで1対1で会える恋活アプリを予備に持っておくと無駄がありません。"
         cta_label = "近くで今日飲めるアプリを見る ›"
         sublink_href = concierge_href
         sublink_label = "いま待ちなしで入れる徒歩圏の穴場診断を見る ›"
@@ -929,8 +982,12 @@ def render_click_interstitial_html(
     """
     cid = canonical_slot_id(item_id)
     slot_meta = _SLOT_BY_ID.get(cid) or {}
-    raw_cat = re.sub(r"^[^\w\u3040-\u30FF\u4E00-\u9FFF]+", "", str(slot_meta.get("category_label") or "公式サービス詳細")).strip()
-    raw_title = str(slot_meta.get("title") or "提携サービスの公式サイトへ移動します").strip()
+    if cid == "dating_bachelor" and are_slots_sharing_url("dating_bachelor", "dating_instant", allow_blocking=False):
+        raw_cat = "1対1恋活・デートアプリ公式詳細"
+        raw_title = "相席より1対1で落ち着いて会いたい日の定番恋活・デートアプリ"
+    else:
+        raw_cat = re.sub(r"^[^\w\u3040-\u30FF\u4E00-\u9FFF]+", "", str(slot_meta.get("category_label") or "公式サービス詳細")).strip()
+        raw_title = str(slot_meta.get("title") or "提携サービスの公式サイトへ移動します").strip()
     safe_cat = html.escape(raw_cat or "公式サービス詳細")
     safe_title = html.escape(raw_title)
     safe_action = html.escape(action_url or "/", quote=True)

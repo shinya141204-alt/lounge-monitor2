@@ -22,6 +22,7 @@ google_credentials.json
 data/*
 !data/area_crosswalk.v1.json
 tests/
+docs/
 scripts/legacy/
 benchmark_*_result.json
 BENCHMARK_REPORT.md
