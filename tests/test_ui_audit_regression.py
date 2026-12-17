@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=70"
+        expected_calm = "/static/calm.css?v=71"
         expected_portal = "/static/portal.css?v=24"
         expected_guide_css = "/static/guide.css?v=3"
-        expected_store_detail_css = "/static/store_detail.css?v=5"
+        expected_store_detail_css = "/static/store_detail.css?v=6"
         expected_app_js = "/static/app.js?v=20261217_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=141"
-        expected_cache_name = "aiseki-navi-v141"
+        expected_sw_url = "/sw.js?v=142"
+        expected_cache_name = "aiseki-navi-v142"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0

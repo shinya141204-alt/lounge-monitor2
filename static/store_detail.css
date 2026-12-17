@@ -1112,9 +1112,9 @@ body.theme-light .store-dossier-byline { border-top-color: rgba(24, 24, 27, 0.10
 /* Apple HIG Symmetrical Baseline Alignment: align-items: start guarantees 0px vertical offset between Women & Men digits */
 .live-hero-card .big-counts-grid.slim-hero-counts {
     display: grid !important;
-    grid-template-columns: auto auto 1fr !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.05fr) minmax(0, 1fr) !important;
     align-items: start !important;
-    gap: 18px !important;
+    gap: 12px !important;
     margin: 10px 0 10px !important;
     padding: 0 !important;
 }
@@ -1125,6 +1125,7 @@ body.theme-light .store-dossier-byline { border-top-color: rgba(24, 24, 27, 0.10
     align-items: flex-start !important;
     justify-content: flex-start !important;
     grid-column: auto !important;
+    min-width: 0 !important;
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
@@ -1201,6 +1202,13 @@ body.theme-light .store-dossier-byline { border-top-color: rgba(24, 24, 27, 0.10
     color: var(--text-sub);
     margin-top: 3px;
     line-height: 1.35;
+}
+
+.live-hero-card .slim-count-usual.slim-count-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
 }
 
 /* Vivid Rose Pink × Sky/Apple Blue 2-Color Ratio Bar */

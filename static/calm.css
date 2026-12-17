@@ -17268,13 +17268,29 @@ body.theme-light:not(.staff-mode) #plan2-omnibar .audience-pill-btn.active {
         border-bottom-color: var(--calm-light-border) !important;
     }
 
-    /* 5 Visual Elements per Row: Hide duplicate derived %, gap text, rank digits, sub-row, and footer on default mobile list */
+    /* 5 Visual Elements per Row: Hide duplicate derived %, gap text, rank digits, sub-row, delta pill, and footer on default mobile list */
     body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .rank-badge,
     body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) .plan2-card-sub,
+    body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .bento-kicker-row .bento-delta-pill,
     body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .stats-group > .bento-ratio-hero,
     body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .stats-group > .slim-gap-chip,
     body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .plan2-card-footer {
         display: none !important;
+    }
+
+    body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list, #preopen-ranking-list) .ranking-item:not(.pr-card-item).is-inspector-selected {
+        border: none !important;
+        border-bottom: 1px solid var(--calm-border) !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list, #preopen-ranking-list) .ranking-item:not(.pr-card-item).is-inspector-selected {
+        border-bottom-color: var(--calm-light-border) !important;
+    }
+
+    body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list, #preopen-ranking-list) .ranking-item:not(.pr-card-item):focus:not(:focus-visible) {
+        outline: none !important;
     }
 
     body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .store-info {
@@ -17692,4 +17708,12 @@ body:not(.staff-mode) .live-hero-card #hero-quick-utility-row .hero-util-btn {
 body.theme-light:not(.staff-mode) .live-hero-card #hero-quick-utility-row .hero-util-btn {
     background: #f2f2f5 !important;
     color: #18181b !important;
+}
+
+body:not(.staff-mode) .live-hero-card[data-slim-hero="1"] .area-badge {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
