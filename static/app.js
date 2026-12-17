@@ -840,7 +840,9 @@
         try {
             const rawPinned = localStorage.getItem('olg_pinned_stores');
             const parsedPinned = rawPinned ? JSON.parse(rawPinned) : [];
-            if (Array.isArray(parsedPinned)) pinnedStores = parsedPinned;
+            if (Array.isArray(parsedPinned)) {
+                pinnedStores = Array.from(new Set(parsedPinned.map(v => String(v || '').trim()).filter(Boolean)));
+            }
         } catch (e) {
             pinnedStores = [];
         }
@@ -853,6 +855,11 @@
             document.body.classList.toggle('theme-light', isLight);
             document.body.classList.toggle('compact-mode', isList);
             document.body.classList.toggle('theme-list', isList);
+            if (isList) {
+                document.querySelectorAll('#ranking-list .ranking-item.is-inspector-selected, #pinned-list .ranking-item.is-inspector-selected, #preopen-ranking-list .ranking-item.is-inspector-selected').forEach(el => {
+                    el.classList.remove('is-inspector-selected');
+                });
+            }
             document.documentElement.classList.toggle('theme-light', isLight);
             document.documentElement.setAttribute('data-scheme', isLight ? 'light' : 'dark');
             document.documentElement.setAttribute('data-density', isList ? 'list' : 'card');
@@ -1356,18 +1363,23 @@
         }
 
         function togglePin(storeName) {
-            const wasPinned = pinnedStores.includes(storeName);
+            const normName = String(storeName || '').trim();
+            if (!normName) return;
+            const wasPinned = pinnedStores.includes(normName);
             if (wasPinned) {
-                pinnedStores = pinnedStores.filter(name => name !== storeName);
-                if (lastPinnedStoreName === storeName) {
+                pinnedStores = pinnedStores.filter(name => name !== normName);
+                if (lastPinnedStoreName === normName) {
                     lastPinnedStoreName = pinnedStores[pinnedStores.length - 1] || '';
                 }
             } else {
-                pinnedStores.push(storeName);
-                lastPinnedStoreName = storeName;
-                _dismissedPinWatchStores.delete(storeName);
+                pinnedStores.push(normName);
+                lastPinnedStoreName = normName;
+                _dismissedPinWatchStores.delete(normName);
                 if (!IS_STAFF) {
                     try { localStorage.setItem('aiseki_high_intent', '1'); } catch (e) {}
+                }
+                if (typeof isPcSplitActive === 'function' && isPcSplitActive()) {
+                    selectedInspectorStore = normName;
                 }
             }
             try {
@@ -1382,7 +1394,7 @@
             }
             if (!IS_STAFF) {
                 if (!wasPinned) {
-                    syncPinWatchPromptUI(storeName);
+                    syncPinWatchPromptUI(normName);
                     checkPwaBannerVisibility();
                 } else {
                     syncPinWatchPromptUI(lastPinnedStoreName);
@@ -1888,7 +1900,7 @@
             return map.size > 0 ? map : null;
         }
 
-        function _playListFlipAnimation(prevTopMap) {
+        function _playListFlipAnimation(prevTopMap, flipReason = '') {
             if (!prevTopMap || prevTopMap.size === 0 || _prefersReducedMotion()) return;
             const isDesktopMultiColPinned = (window.innerWidth || 900) > 768;
             prevTopMap.forEach((prevInfo, el) => {
@@ -1899,15 +1911,17 @@
                 if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
                     try { el._anFlipAnim.cancel(); } catch (e) {}
                 }
-                if (crossedContainer && isDesktopMultiColPinned) {
-                    // PC #pinned-list is a 2-column grid with a different card width than #ranking-list:
-                    // keep geometric top alignment stable from frame 0 while giving a subtle opacity settle.
-                    try {
-                        el._anFlipAnim = el.animate(
-                            [{ opacity: 0.72 }, { opacity: 1 }],
-                            { duration: 160, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-                        );
-                    } catch (e) {}
+                if (isDesktopMultiColPinned && (crossedContainer || flipReason === 'pin')) {
+                    // PC #ranking-list is a 2-column grid below 1-column #pinned-list:
+                    // keep geometric hit-boxes 100% stationary from frame 0 on pin/unpin so rapid clicks never miss.
+                    if (crossedContainer) {
+                        try {
+                            el._anFlipAnim = el.animate(
+                                [{ opacity: 0.76 }, { opacity: 1 }],
+                                { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                            );
+                        } catch (e) {}
+                    }
                     return;
                 }
                 const newRect = el.getBoundingClientRect();
@@ -2296,6 +2310,95 @@
             gridEl.replaceChildren(frag);
         }
 
+        function _reconcileLegacyPinnedStores(stores) {
+            if (!Array.isArray(stores) || stores.length === 0 || !Array.isArray(pinnedStores) || pinnedStores.length === 0) {
+                return false;
+            }
+            const exactSet = new Set();
+            const byDisplayTitle = Object.create(null);
+            stores.forEach(s => {
+                if (!s || !s.name) return;
+                const nm = String(s.name).trim();
+                if (!nm) return;
+                exactSet.add(nm);
+                const disp = detectBrandInfo(s).fullDisplayTitle;
+                if (disp) {
+                    byDisplayTitle[disp] = byDisplayTitle[disp] ? '__AMBIGUOUS__' : nm;
+                }
+            });
+            let changed = false;
+            const healed = [];
+            const seen = new Set();
+            pinnedStores.forEach(raw => {
+                const nm = String(raw || '').trim();
+                if (!nm) {
+                    changed = true;
+                    return;
+                }
+                let resolved = nm;
+                if (!exactSet.has(nm)) {
+                    const disp = detectBrandInfo(nm).fullDisplayTitle;
+                    const mapped = disp ? byDisplayTitle[disp] : '';
+                    if (mapped && mapped !== '__AMBIGUOUS__') {
+                        resolved = mapped;
+                        changed = true;
+                    }
+                }
+                if (!seen.has(resolved)) {
+                    seen.add(resolved);
+                    healed.push(resolved);
+                } else {
+                    changed = true;
+                }
+            });
+            if (changed) {
+                pinnedStores = healed;
+                try {
+                    localStorage.setItem('olg_pinned_stores', JSON.stringify(pinnedStores));
+                } catch (e) {}
+                window.__SSR_PINNED_HYDRATED = false;
+            }
+            return changed;
+        }
+
+        function _orderStoresForInitialInspector(data) {
+            const ranking = (data && Array.isArray(data.ranking)) ? data.ranking : [];
+            if (ranking.length === 0) return [];
+            const pinSet = new Set(pinnedStores);
+            const pinnedNonKr = [];
+            const pinnedKr = [];
+            const openRest = [];
+            const preopenRest = [];
+            const domStores = ranking.filter(s => s && !_isKoreaStore(s));
+            const allClosed = !IS_STAFF && !data.is_seed && domStores.length > 0 && domStores.every(s => _isPreopenZeroStore(s));
+            ranking.forEach(s => {
+                if (!s || !s.name) return;
+                if (pinSet.has(s.name)) {
+                    if (_isKoreaStore(s)) pinnedKr.push(s);
+                    else pinnedNonKr.push(s);
+                } else if (!IS_STAFF && !allClosed && _isPreopenZeroStore(s) && !_isKoreaStore(s)) {
+                    preopenRest.push(s);
+                } else {
+                    openRest.push(s);
+                }
+            });
+            return [...pinnedNonKr, ...pinnedKr, ...openRest, ...preopenRest];
+        }
+
+        function _drainEarlyStoreUiQueue() {
+            try {
+                const q = window.__earlyStoreUiQueue;
+                if (!Array.isArray(q) || q.length === 0) return;
+                window.__earlyStoreUiQueue = [];
+                q.forEach(act => {
+                    if (!act || !act.store) return;
+                    if (act.kind === 'pin') togglePin(act.store);
+                    else if (act.kind === 'modal') openModal(act.store);
+                    else if (act.kind === 'card') handleStoreCardClick(act.store);
+                });
+            } catch (e) {}
+        }
+
         // Instant Load: Render server-embedded INITIAL_STATUS_DATA (0ms, zero network roundtrip) or localStorage cache
         function restoreCachedStatus() {
             try {
@@ -2306,6 +2409,7 @@
                 }
                 // 1. If SSR data is live (not a cold-start 0-count seed), hydrate or render it immediately in 0ms
                 if (window.INITIAL_STATUS_DATA && Array.isArray(window.INITIAL_STATUS_DATA.ranking) && window.INITIAL_STATUS_DATA.ranking.length > 0 && !window.INITIAL_STATUS_DATA.is_seed) {
+                    _reconcileLegacyPinnedStores(window.INITIAL_STATUS_DATA.ranking);
                     window.lastData = window.INITIAL_STATUS_DATA;
                     isInitialLoad = false;
                     const initStaleState = syncStaleHeaderAndBanner(window.INITIAL_STATUS_DATA);
@@ -2331,11 +2435,13 @@
                         appendDeferredSsrStores(window.INITIAL_STATUS_DATA);
                         Promise.resolve().then(() => {
                             if (typeof syncPcInspector === 'function') {
-                                syncPcInspector(window.INITIAL_STATUS_DATA.ranking);
+                                syncPcInspector(_orderStoresForInitialInspector(window.INITIAL_STATUS_DATA));
                             }
+                            _drainEarlyStoreUiQueue();
                         });
                     } else {
                         updateUI(window.INITIAL_STATUS_DATA);
+                        Promise.resolve().then(_drainEarlyStoreUiQueue);
                     }
                     _renderedFromSSR = getStatusAgeSec(window.INITIAL_STATUS_DATA) < 20;
                     const loadingEl = document.getElementById('loading');
@@ -2364,6 +2470,7 @@
                 }
                 // 3. Fallback: even if SSR is a cold-start seed and localStorage is empty, keep SSR store cards visible immediately while polling /api/status
                 if (window.INITIAL_STATUS_DATA && Array.isArray(window.INITIAL_STATUS_DATA.ranking) && window.INITIAL_STATUS_DATA.ranking.length > 0) {
+                    _reconcileLegacyPinnedStores(window.INITIAL_STATUS_DATA.ranking);
                     window.lastData = window.INITIAL_STATUS_DATA;
                     isInitialLoad = false;
                     const initStaleState = syncStaleHeaderAndBanner(window.INITIAL_STATUS_DATA);
@@ -2383,6 +2490,7 @@
                     );
                     if (!canHydrateSsrSeedDom) {
                         updateUI(window.INITIAL_STATUS_DATA);
+                        Promise.resolve().then(_drainEarlyStoreUiQueue);
                     } else {
                         _lastRenderedSignature = _computeUiSignature(window.INITIAL_STATUS_DATA) + `#stale:${initStaleState}`;
                         _lastAnimatedTimestamp = window.INITIAL_STATUS_DATA.timestamp || '';
@@ -2391,8 +2499,9 @@
                         appendDeferredSsrStores(window.INITIAL_STATUS_DATA);
                         Promise.resolve().then(() => {
                             if (typeof syncPcInspector === 'function') {
-                                syncPcInspector(window.INITIAL_STATUS_DATA.ranking);
+                                syncPcInspector(_orderStoresForInitialInspector(window.INITIAL_STATUS_DATA));
                             }
+                            _drainEarlyStoreUiQueue();
                         });
                     }
                     const loadingEl = document.getElementById('loading');
@@ -3699,8 +3808,13 @@
         function updateUI(data) {
             if (!data || !data.ranking) return;
             const rankingList = document.getElementById('ranking-list');
-            // Render synchronously on the very first paint (or when hydrating SSR cards) so there is zero visual delay
-            if (!_lastRenderedSignature || (rankingList && rankingList.children.length === 0)) {
+            // Render synchronously on first paint or direct user actions (_pendingListFlipReason) for instant 0ms INP
+            if (!_lastRenderedSignature || _pendingListFlipReason || (rankingList && rankingList.children.length === 0)) {
+                if (_updateUiRafId !== null) {
+                    cancelAnimationFrame(_updateUiRafId);
+                    _updateUiRafId = null;
+                }
+                _pendingUiData = null;
                 _performUpdateUI(data);
                 return;
             }
@@ -3727,6 +3841,7 @@
 
             const stores = data.ranking;
             if (!stores || stores.length === 0) return;
+            _reconcileLegacyPinnedStores(stores);
 
             const staleState = syncStaleHeaderAndBanner(data);
             if (!IS_STAFF && currentModalStoreName) {
@@ -4067,21 +4182,37 @@
             }
 
             if (flipPrevTops && (_pendingListFlipReason || !canPatchRankingInPlace)) {
-                _playListFlipAnimation(flipPrevTops);
+                _playListFlipAnimation(flipPrevTops, _pendingListFlipReason);
             }
             _pendingListFlipReason = '';
 
             if (preopenDetails && preopenList) {
                 if (preopenItems.length > 0) {
-                    const preFrag = document.createDocumentFragment();
-                    preopenItems.forEach(item => {
-                        renderStore(item.store, -1, preFrag, false, null, item.isDup, false);
-                    });
-                    preopenList.replaceChildren(preFrag);
+                    const preDom = preopenList.children;
+                    const canPatchPreopenInPlace = (
+                        preDom.length === preopenItems.length &&
+                        preopenItems.every((it, idx) => {
+                            const key = String(it.store.name || '').trim();
+                            return key && preDom[idx] && preDom[idx].getAttribute('data-store') === key && _cardDomPool.get(key) === preDom[idx];
+                        })
+                    );
+                    if (canPatchPreopenInPlace) {
+                        preopenItems.forEach(item => {
+                            renderStore(item.store, -1, null, false, null, item.isDup, false);
+                        });
+                    } else {
+                        const preFrag = document.createDocumentFragment();
+                        preopenItems.forEach(item => {
+                            renderStore(item.store, -1, preFrag, false, null, item.isDup, false);
+                        });
+                        preopenList.replaceChildren(preFrag);
+                    }
                     if (preopenCountEl) preopenCountEl.textContent = String(preopenItems.length);
                     preopenDetails.classList.remove('hidden');
                 } else {
-                    preopenList.replaceChildren();
+                    if (preopenList.children.length > 0) {
+                        preopenList.replaceChildren();
+                    }
                     preopenDetails.classList.add('hidden');
                 }
             }
@@ -4091,7 +4222,12 @@
             _syncPrevStoreCounts(stores);
             if (data.timestamp) _lastAnimatedTimestamp = data.timestamp;
             _allowDeltaTickerThisPass = false;
-            syncPcInspector(mainRankingItems.length > 0 ? mainRankingItems.map(x => x.store) : filteredStores);
+            const inspectorOrderedStores = [
+                ...pinnedItems.map(x => x.store),
+                ...mainRankingItems.map(x => x.store),
+                ...preopenItems.map(x => x.store)
+            ];
+            syncPcInspector(inspectorOrderedStores.length > 0 ? inspectorOrderedStores : filteredStores);
             if (typeof currentModalStoreName !== 'undefined' && currentModalStoreName) {
                 const openMdl = document.getElementById('analysis-modal');
                 if (openMdl && !openMdl.classList.contains('hidden')) {
@@ -5473,13 +5609,12 @@
         }
 
         function isPcSplitActive() {
-            return (
-                !IS_STAFF &&
-                !document.body.classList.contains('theme-list') &&
-                !document.body.classList.contains('compact-mode') &&
-                window.innerWidth >= 1024 &&
-                Boolean(document.getElementById('pc-store-inspector'))
-            );
+            if (IS_STAFF) return false;
+            if (document.body.classList.contains('theme-list') || document.body.classList.contains('compact-mode')) return false;
+            if (window.innerWidth < 1024) return false;
+            const insp = document.getElementById('pc-store-inspector');
+            if (!insp) return false;
+            return getComputedStyle(insp).display !== 'none';
         }
 
         function _buildInspectorSparklineSvg(points, isLight, opts) {
@@ -5556,7 +5691,7 @@
             const list = Array.isArray(lastInspectorVisibleStores) ? lastInspectorVisibleStores : [];
 
             if (list.length === 0) {
-                document.querySelectorAll('#ranking-list .ranking-item.is-inspector-selected, #pinned-list .ranking-item.is-inspector-selected').forEach(el => {
+                document.querySelectorAll('#ranking-list .ranking-item.is-inspector-selected, #pinned-list .ranking-item.is-inspector-selected, #preopen-ranking-list .ranking-item.is-inspector-selected').forEach(el => {
                     el.classList.remove('is-inspector-selected');
                 });
                 inspector.innerHTML = `
@@ -5572,14 +5707,23 @@
             }
 
             let target = list.find(s => s && s.name === selectedInspectorStore);
+            if (!target && selectedInspectorStore && window.lastData && Array.isArray(window.lastData.ranking)) {
+                const hasRenderedCard = Array.from(
+                    document.querySelectorAll('#pinned-list .ranking-item[data-store], #ranking-list .ranking-item[data-store], #preopen-ranking-list .ranking-item[data-store]')
+                ).some(el => el.getAttribute('data-store') === selectedInspectorStore);
+                if (hasRenderedCard) {
+                    target = window.lastData.ranking.find(s => s && s.name === selectedInspectorStore) || null;
+                }
+            }
             if (!target) {
                 target = list[0];
                 selectedInspectorStore = (target && target.name) ? target.name : '';
             }
             if (!target) return;
 
-            document.querySelectorAll('#ranking-list .ranking-item[data-store], #pinned-list .ranking-item[data-store]').forEach(el => {
-                el.classList.toggle('is-inspector-selected', el.getAttribute('data-store') === selectedInspectorStore);
+            const splitActive = isPcSplitActive();
+            document.querySelectorAll('#ranking-list .ranking-item[data-store], #pinned-list .ranking-item[data-store], #preopen-ranking-list .ranking-item[data-store]').forEach(el => {
+                el.classList.toggle('is-inspector-selected', splitActive && el.getAttribute('data-store') === selectedInspectorStore);
             });
 
             if (_prevRenderedInspectorStore && _prevRenderedInspectorStore !== selectedInspectorStore && !_prefersReducedMotion()) {
@@ -5950,9 +6094,19 @@
             }
         }
 
+        let _lastHandledCardClickKey = '';
+        let _lastHandledCardClickAt = 0;
+
         function handleStoreCardClick(storeName) {
             const key = String(storeName || '').trim();
             if (!key) return;
+            const nowPerf = (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : Date.now();
+            if (_lastHandledCardClickKey === key && (nowPerf - _lastHandledCardClickAt) < 40) {
+                return;
+            }
+            _lastHandledCardClickKey = key;
+            _lastHandledCardClickAt = nowPerf;
+
             if (!IS_STAFF) {
                 _openedDistinctStores.add(key);
                 if (_openedDistinctStores.size >= 2) {
@@ -5960,11 +6114,16 @@
                 }
             }
             if (isPcSplitActive()) {
+                const wasAlreadySelected = (selectedInspectorStore === key && _prevRenderedInspectorStore === key);
+                if (wasAlreadySelected) {
+                    openModal(key);
+                    return;
+                }
                 selectedInspectorStore = key;
                 trackEvent('store_open', key);
                 const list = (Array.isArray(lastInspectorVisibleStores) && lastInspectorVisibleStores.length > 0)
                     ? lastInspectorVisibleStores
-                    : ((window.lastData && window.lastData.ranking) || []);
+                    : _orderStoresForInitialInspector(window.lastData || { ranking: [] });
                 syncPcInspector(list);
 
                 const cached = clientAnalysisCache[key];

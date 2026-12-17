@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=73"
+        expected_calm = "/static/calm.css?v=74"
         expected_portal = "/static/portal.css?v=24"
         expected_guide_css = "/static/guide.css?v=3"
         expected_store_detail_css = "/static/store_detail.css?v=8"
-        expected_app_js = "/static/app.js?v=20261217_3"
+        expected_app_js = "/static/app.js?v=20261218_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=144"
-        expected_cache_name = "aiseki-navi-v144"
+        expected_sw_url = "/sw.js?v=145"
+        expected_cache_name = "aiseki-navi-v145"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4242,6 +4242,211 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertEqual(pc_state["ctaWhiteSpace"], "nowrap")
                     self.assertFalse(pc_state["hasEmptyBarChart"])
                     ctx_pc.close()
+                finally:
+                    browser.close()
+
+    def test_pc_and_mobile_favorite_and_interactive_flows_regression(self):
+        """PC/スマホのお気に入り登録・クリック切替・再クリック詳細モーダル・60秒更新維持・営業前クリック・単発発火（2重送信ゼロ）を保証"""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("playwright is not installed in this Python environment")
+
+        import datetime as _dt
+        import json as _json
+        from urllib.parse import urlsplit
+
+        now_str = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M:%S")
+        next_str = (_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))) + _dt.timedelta(minutes=1)).strftime("%Y-%m-%d %H:%M:%S")
+
+        # Build 24 stores so deferred pool (>20 SSR limit) + pre-open 0:0 store are both exercised
+        all_pairs = list(store_master.STORE_SLUGS.items())[:24]
+        stores = []
+        for idx, (raw_nm, sl) in enumerate(all_pairs):
+            is_preopen = (idx == 23)
+            w = 0 if is_preopen else max(4, 48 - idx)
+            m = 0 if is_preopen else max(3, 35 - idx)
+            stores.append({
+                "name": raw_nm,
+                "source": "jis" if "jis-" in sl else ("asobibar" if "asobibar-" in sl else "oriental"),
+                "region": "Kanto",
+                "women": w,
+                "men": m,
+                "total": w + m,
+                "women_diff": 2 if idx < 3 else 0,
+                "men_diff": 0,
+                "is_open_now": not is_preopen,
+                "timestamp": now_str,
+            })
+
+        with app_module.data_lock:
+            app_module.latest_data["full_data"] = copy.deepcopy(stores)
+            app_module.latest_data["top5"] = copy.deepcopy(stores[:5])
+            app_module.latest_data["last_updated"] = now_str
+            app_module.latest_data["status"] = "ok"
+        app_module.clear_fast_http_caches()
+
+        track_events = []
+        base = "http://aiseki.local"
+
+        def attach_router(context):
+            def handle_route(route):
+                u = urlsplit(route.request.url)
+                if u.netloc != "aiseki.local":
+                    route.abort()
+                    return
+                if u.path == "/api/track":
+                    try:
+                        body = _json.loads(route.request.post_data or "{}")
+                    except Exception:
+                        body = {}
+                    track_events.append(body)
+                    route.fulfill(status=204, body=b"")
+                    return
+                if u.path.startswith("/api/analysis/"):
+                    empty_analysis = {
+                        "hourly": {str(h): 12 for h in range(24)},
+                        "hourly_men": {str(h): 10 for h in range(24)},
+                        "hourly_by_weekday": {d: {str(h): 12 for h in range(24)} for d in ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")},
+                        "hourly_men_by_weekday": {d: {str(h): 10 for h in range(24)} for d in ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")},
+                        "weekday": {},
+                        "weekday_men": {},
+                        "recent_trend": [],
+                    }
+                    route.fulfill(status=200, headers={"Content-Type": "application/json"}, body=_json.dumps(empty_analysis))
+                    return
+                path_qs = u.path + (("?" + u.query) if u.query else "")
+                resp = self.client.open(path_qs, method=route.request.method)
+                try:
+                    headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")}
+                    route.fulfill(status=resp.status_code, headers=headers, body=resp.get_data())
+                finally:
+                    resp.close()
+            context.route("**/*", handle_route)
+
+        with patch.object(app_module, "trigger_background_fetch_if_needed", lambda *a, **kw: None), \
+             patch("logger.get_client", return_value=None):
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                try:
+                    # --- A. PC 1440x900 interactive favorite & inspector flows ---
+                    ctx_pc = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                    attach_router(ctx_pc)
+                    page = ctx_pc.new_page()
+                    page_errors = []
+                    page.on("pageerror", lambda err: page_errors.append(str(err)))
+                    page.goto(base + "/", wait_until="domcontentloaded")
+                    page.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important; }")
+                    page.wait_for_timeout(180)
+
+                    cards = page.locator("#ranking-list .ranking-item[data-store]")
+                    s0 = cards.nth(0).get_attribute("data-store")
+                    s1 = cards.nth(1).get_attribute("data-store")
+                    s2 = cards.nth(2).get_attribute("data-store")
+                    s_deferred = page.evaluate("window.lastData.ranking[21].name")
+                    s_preopen = page.evaluate("window.lastData.ranking[window.lastData.ranking.length - 1].name")
+
+                    # 1. Pin s1 and s2 on PC -> pinned-list has 2 cards & inspector immediately shows newly pinned store
+                    page.locator(f'#ranking-list .ranking-item[data-store="{s1}"] .pin-btn').click()
+                    page.locator(f'#ranking-list .ranking-item[data-store="{s2}"] .pin-btn').click()
+                    self.assertEqual(page.locator("#pinned-list .ranking-item[data-store]").count(), 2)
+                    self.assertTrue(
+                        page.locator(f'#pinned-list .ranking-item[data-store="{s2}"]').evaluate("el => el.classList.contains('is-inspector-selected')"),
+                        "Newly pinned store on PC should become selected in right inspector"
+                    )
+
+                    # 2. Click pinned store s1 -> inspector switches to s1 & store_open fires EXACTLY ONCE (no double-fire)
+                    track_events.clear()
+                    page.wait_for_timeout(60)
+                    page.locator(f'#pinned-list .ranking-item[data-store="{s1}"]').click()
+                    page.wait_for_timeout(80)
+                    sel_s1 = page.locator(f'#pinned-list .ranking-item[data-store="{s1}"]').evaluate("el => el.classList.contains('is-inspector-selected')")
+                    sel_s2 = page.locator(f'#pinned-list .ranking-item[data-store="{s2}"]').evaluate("el => el.classList.contains('is-inspector-selected')")
+                    self.assertTrue(sel_s1, "Clicking pinned store s1 on PC must select s1 in right inspector")
+                    self.assertFalse(sel_s2)
+                    store_open_hits = [ev for ev in track_events if ev.get("event") == "store_open"]
+                    self.assertEqual(len(store_open_hits), 1, f"Expected single store_open per click, got {store_open_hits}")
+
+                    # 3. Simulate 60s poll with updated timestamp -> pinned store s1 MUST stay selected (never revert to s0)
+                    page.evaluate(f"""() => {{
+                        const nextData = JSON.parse(JSON.stringify(window.lastData));
+                        nextData.timestamp = {json.dumps(next_str)};
+                        window.lastData = nextData;
+                        updateUI(nextData);
+                    }}""")
+                    self.assertTrue(
+                        page.locator(f'#pinned-list .ranking-item[data-store="{s1}"]').evaluate("el => el.classList.contains('is-inspector-selected')"),
+                        "Pinned store selection must survive 60s polling updateUI()"
+                    )
+
+                    # 4. Click ALREADY-SELECTED pinned store s1 again -> opens #analysis-modal (never a dead click!)
+                    page.wait_for_timeout(60)
+                    page.locator(f'#pinned-list .ranking-item[data-store="{s1}"]').click()
+                    page.wait_for_timeout(80)
+                    modal_hidden = page.locator("#analysis-modal").evaluate("el => el.classList.contains('hidden')")
+                    self.assertFalse(modal_hidden, "Clicking an already-selected card on PC must open #analysis-modal")
+                    page.locator("#analysis-modal .close-btn-pill").click()
+                    page.wait_for_timeout(80)
+                    self.assertTrue(page.locator("#analysis-modal").evaluate("el => el.classList.contains('hidden')"))
+
+                    # 5. Click pre-open store inside <details id="preopen-stores-details"> on PC -> inspector selects it
+                    preopen_details = page.locator("#preopen-stores-details")
+                    if preopen_details.count() > 0 and not preopen_details.evaluate("el => el.classList.contains('hidden')"):
+                        preopen_details.locator("summary").click()
+                        page.wait_for_timeout(60)
+                        pre_card = page.locator(f'#preopen-ranking-list .ranking-item[data-store="{s_preopen}"]')
+                        if pre_card.count() > 0:
+                            pre_card.click()
+                            page.wait_for_timeout(60)
+                            self.assertTrue(
+                                pre_card.evaluate("el => el.classList.contains('is-inspector-selected')"),
+                                "Clicking a pre-open store on PC must select it in right inspector"
+                            )
+
+                    # 6. Audience segmented toggle (CSP-clean data-ui-click="setAudienceMode")
+                    page.locator('.audience-pill-btn[data-audience="women"]').click()
+                    self.assertTrue(page.evaluate("document.body.classList.contains('audience-women')"))
+                    page.locator('.audience-pill-btn[data-audience="men"]').click()
+                    self.assertFalse(page.evaluate("document.body.classList.contains('audience-women')"))
+
+                    # 7. Reload with deferred pinned store (>rank 20) in localStorage -> SSR hydration + click works once
+                    page.evaluate(f"localStorage.setItem('olg_pinned_stores', JSON.stringify([{json.dumps(s1)}, {json.dumps(s_deferred)}]))")
+                    page.reload(wait_until="domcontentloaded")
+                    page.wait_for_timeout(180)
+                    self.assertEqual(page.locator("#pinned-list .ranking-item[data-store]").count(), 2)
+                    track_events.clear()
+                    page.locator(f'#pinned-list .ranking-item[data-store="{s_deferred}"]').click()
+                    page.wait_for_timeout(80)
+                    self.assertTrue(
+                        page.locator(f'#pinned-list .ranking-item[data-store="{s_deferred}"]').evaluate("el => el.classList.contains('is-inspector-selected')"),
+                        "Deferred SSR-hydrated pinned store must select cleanly on PC"
+                    )
+                    self.assertEqual(len([ev for ev in track_events if ev.get("event") == "store_open"]), 1)
+
+                    # 8. PC List mode (#compact-btn) -> inspector hides, stale selection border cleared, pinned click opens modal
+                    page.locator("#compact-btn").click()
+                    page.wait_for_timeout(80)
+                    self.assertEqual(page.locator(".ranking-item.is-inspector-selected").count(), 0)
+                    page.locator(f'#pinned-list .ranking-item[data-store="{s1}"]').click()
+                    page.wait_for_timeout(80)
+                    self.assertFalse(page.locator("#analysis-modal").evaluate("el => el.classList.contains('hidden')"))
+                    self.assertEqual(page_errors, [], f"Unexpected JS page errors on PC: {page_errors}")
+                    ctx_pc.close()
+
+                    # --- B. Mobile 390x844 favorite tap flow ---
+                    ctx_mob = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+                    attach_router(ctx_mob)
+                    mp = ctx_mob.new_page()
+                    mp.goto(base + "/", wait_until="domcontentloaded")
+                    mp.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important; }")
+                    mp.wait_for_timeout(150)
+                    ms1 = mp.locator("#ranking-list .ranking-item[data-store]").nth(1).get_attribute("data-store")
+                    mp.locator(f'#ranking-list .ranking-item[data-store="{ms1}"] .pin-btn').click()
+                    mp.wait_for_timeout(60)
+                    mp.locator(f'#pinned-list .ranking-item[data-store="{ms1}"]').click()
+                    mp.wait_for_timeout(100)
+                    self.assertFalse(mp.locator("#analysis-modal").evaluate("el => el.classList.contains('hidden')"))
+                    ctx_mob.close()
                 finally:
                     browser.close()
 

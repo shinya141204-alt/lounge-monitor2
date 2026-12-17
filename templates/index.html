@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=73" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261217_3" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=74" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261218_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -501,8 +501,8 @@
                 <div id="audience-mode-bar" class="audience-mode-bar" role="region" aria-label="並び順の目線切替">
                     <div class="audience-mode-row">
                         <div class="audience-mode-toggle" role="group" aria-label="並び順の切り替え">
-                            <button type="button" class="audience-pill-btn active" data-audience="men" onclick="setAudienceMode('men', true)">女性が多い順</button>
-                            <button type="button" class="audience-pill-btn" data-audience="women" onclick="setAudienceMode('women', true)"><span class="aud-lbl-pc">女性向け（すぐ座れる順）</span><span class="aud-lbl-sp">女子すぐ入れる順</span></button>
+                            <button type="button" class="audience-pill-btn active" data-audience="men" data-ui-click="setAudienceMode" data-ui-arg="men" data-ui-arg2="true">女性が多い順</button>
+                            <button type="button" class="audience-pill-btn" data-audience="women" data-ui-click="setAudienceMode" data-ui-arg="women" data-ui-arg2="true"><span class="aud-lbl-pc">女性向け（すぐ座れる順）</span><span class="aud-lbl-sp">女子すぐ入れる順</span></button>
                         </div>
                         <div class="audience-aux-actions">
                             <button type="button" class="legend-help-trigger mobile-sort-trigger" id="mobile-sort-btn" popovertarget="mobile-sort-popover" aria-label="並び順を変更">並び順 ▾</button>
@@ -944,7 +944,7 @@
                                 <div class="store-info">
                                     <div class="store-title-row">
                                         <h3 class="store-name">{% if s.ssr_is_dup %}<span class="store-brand-prefix">{{ s.ssr_brand }} </span><span class="store-branch-name">{{ s.ssr_disp }}</span>{% elif s.plan2_needs_brand_pfx %}<span class="store-brand-prefix is-plan2-brand">{{ s.ssr_brand }} </span><span class="store-branch-name">{{ s.ssr_title }}</span>{% else %}<span class="store-branch-name">{{ s.ssr_title }}</span>{% endif %}{% if not is_staff and s.ssr_event_badge %}<span class="event-tag-badge" title="店舗公式発表イベント：{{ s.ssr_event_title }}">{{ s.ssr_event_badge }}</span>{% endif %}</h3>
-                                        <button type="button" class="pin-btn" data-pin-store="{{ s.name }}" aria-label="お気に入り（{{ s.ssr_title }}）" aria-pressed="false" title="お気に入り固定">
+                                        <button type="button" class="pin-btn" data-pin-store="{{ s.seo_name or (s.name | seo_store_name) }}" aria-label="お気に入り（{{ s.ssr_title }}）" aria-pressed="false" title="お気に入り固定">
                                             <svg class="star-icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                                             </svg>
@@ -1061,12 +1061,19 @@
                         if (!window.__rankingKeyNavBound) {
                             window.__rankingKeyNavBound = true;
                             document.addEventListener('keydown', function (ev) {
-                                if (ev.key !== 'Enter' && ev.key !== ' ') return;
+                                if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
                                 var el = ev.target;
-                                if (!el || !el.classList || !el.classList.contains('ranking-item')) return;
-                                if (el.hasAttribute('onkeydown')) return;
+                                if (!el || !el.classList || !el.classList.contains('ranking-item') || el.classList.contains('pr-card-item')) return;
+                                if (el.hasAttribute('onkeydown') || typeof el.onkeydown === 'function') return;
                                 ev.preventDefault();
-                                el.click();
+                                var sName = el.getAttribute('data-store') || '';
+                                if (!sName) return;
+                                if (window.handleStoreCardClick) window.handleStoreCardClick(sName);
+                                else if (window.openModal) window.openModal(sName);
+                                else {
+                                    window.__earlyStoreUiQueue = window.__earlyStoreUiQueue || [];
+                                    window.__earlyStoreUiQueue.push({ kind: 'card', store: sName });
+                                }
                             });
                             document.addEventListener('click', function (ev) {
                                 var t = ev.target;
@@ -1104,34 +1111,45 @@
                                     return;
                                 }
 
+                                var enqueueEarlyUi = function (kind, store) {
+                                    if (!store) return;
+                                    window.__earlyStoreUiQueue = window.__earlyStoreUiQueue || [];
+                                    window.__earlyStoreUiQueue.push({ kind: kind, store: store });
+                                };
+
                                 var pinBtn = t.closest('.pin-btn');
                                 if (pinBtn) {
-                                    ev.stopPropagation();
                                     var pCard = pinBtn.closest('.ranking-item[data-store]');
-                                    var pName = pinBtn.getAttribute('data-pin-store') || (pCard ? pCard.getAttribute('data-store') : '');
-                                    if (pName && window.togglePin) window.togglePin(pName);
+                                    var pName = (pCard ? pCard.getAttribute('data-store') : '') || pinBtn.getAttribute('data-pin-store') || '';
+                                    if (pName) {
+                                        if (window.togglePin) window.togglePin(pName);
+                                        else enqueueEarlyUi('pin', pName);
+                                    }
                                     return;
                                 }
 
                                 var anaBtn = t.closest('.analysis-btn');
                                 if (anaBtn) {
-                                    ev.stopPropagation();
                                     var aCard = anaBtn.closest('.ranking-item[data-store]');
-                                    var aName = anaBtn.getAttribute('data-modal-store') || (aCard ? aCard.getAttribute('data-store') : '');
-                                    if (aName && window.openModal) window.openModal(aName);
+                                    var aName = (aCard ? aCard.getAttribute('data-store') : '') || anaBtn.getAttribute('data-modal-store') || '';
+                                    if (aName) {
+                                        if (window.openModal) window.openModal(aName);
+                                        else enqueueEarlyUi('modal', aName);
+                                    }
                                     return;
                                 }
 
-                                if (t.closest('.card-map-link, .card-price-link, a, button')) {
+                                if (t.closest('.card-map-link, .card-price-link, .plan2-footer-price-link, a, button, input, select, label, summary, [role="button"]')) {
                                     return;
                                 }
 
                                 var cardEl = t.closest('.ranking-item[data-store]:not(.pr-card-item)');
-                                if (cardEl && !cardEl.hasAttribute('onclick')) {
+                                if (cardEl && !cardEl.hasAttribute('onclick') && typeof cardEl.onclick !== 'function') {
                                     var sName = cardEl.getAttribute('data-store') || '';
                                     if (sName) {
                                         if (window.handleStoreCardClick) window.handleStoreCardClick(sName);
                                         else if (window.openModal) window.openModal(sName);
+                                        else enqueueEarlyUi('card', sName);
                                     }
                                 }
                             });
@@ -1152,11 +1170,8 @@
                             if (!item) return null;
                             item.className = 'ranking-item pinned-item';
                             item.setAttribute('data-store', d.n);
+                            item.setAttribute('tabindex', '0');
                             item.style.cursor = 'pointer';
-                            item.onclick = function () {
-                                if (window.handleStoreCardClick) window.handleStoreCardClick(d.n);
-                                else if (window.openModal) window.openModal(d.n);
-                            };
                             var rb = item.querySelector('.rank-badge');
                             if (rb) rb.textContent = d.rk || '-';
                             var vp = item.querySelector('.bento-verdict-pill');
@@ -1322,19 +1337,13 @@
                             if (pb) {
                                 pb.classList.add('active');
                                 pb.setAttribute('aria-pressed', 'true');
+                                pb.setAttribute('data-pin-store', d.n);
                                 if (d.ti || d.n) pb.setAttribute('aria-label', 'お気に入り（' + (d.ti || d.n) + '）');
-                                pb.onclick = function (ev) {
-                                    ev.stopPropagation();
-                                    if (window.togglePin) window.togglePin(d.n);
-                                };
                             }
                             var ab = item.querySelector('.analysis-btn');
                             if (ab) {
+                                ab.setAttribute('data-modal-store', d.n);
                                 if (d.ti || d.n) ab.setAttribute('aria-label', '分析（' + (d.ti || d.n) + 'の曜日・時間帯別データ）');
-                                ab.onclick = function (ev) {
-                                    ev.stopPropagation();
-                                    if (window.openModal) window.openModal(d.n);
-                                };
                             }
                             var wNum = Number(d.w || 0);
                             var mNum = Number(d.m || 0);
@@ -1407,7 +1416,7 @@
                         {% set ns_head = namespace(items=[]) %}
                         {% if ns_ssr is defined and ns_ssr.skipped_head %}
                         {% for s in ns_ssr.skipped_head %}
-                        {% set _name = s.seo_name or s.name or '' %}
+                        {% set _name = s.seo_name or (s.name | seo_store_name) or s.name or '' %}
                         {% if _name %}
                         {% set _w = (s.women or 0) | int %}
                         {% set _m = (s.men or 0) | int %}
@@ -3226,7 +3235,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261217_3" defer></script>
+    <script src="/static/app.js?v=20261218_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

@@ -69,3 +69,9 @@ python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agent
   --files <対象テンプレート・CSS> \
   --prompt "1画面1主役の視線階層・スマホ390px片手操作・ダーク/ライト視認性の改善点があれば指摘して"
 ```
+
+### （操作系改修時）Playwright自動操作トレース ＆ 3社並列クリック無反応監査
+クリックイベント・お気に入り状態遷移・PC右パネル/モーダル分岐を触った際は、静止画だけでなく実ブラウザ操作トレース＋3社クロス点検を実行できる：
+```bash
+python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/editorial-ui-ux/scripts/audit_interactions_3ai.py [--cross]
+```

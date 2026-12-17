@@ -17961,6 +17961,21 @@ body.theme-light:not(.staff-mode) .header-controls :is(.header-btn, #quick-dayli
     box-shadow: none !important;
 }
 
+/* PC Pinned Card Selection Ring: keep amber favorite accent while showing unmistakable active selection ring */
+@media (min-width: 1024px) {
+    body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item.is-inspector-selected {
+        border-color: rgba(244, 244, 245, 0.55) !important;
+        border-left: 3px solid #fbbf24 !important;
+        box-shadow: 0 0 0 1px rgba(244, 244, 245, 0.48), 0 8px 22px rgba(0, 0, 0, 0.28) !important;
+    }
+
+    body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item.is-inspector-selected {
+        border-color: #18181b !important;
+        border-left: 3px solid #d97706 !important;
+        box-shadow: 0 0 0 1px #18181b, 0 8px 22px rgba(15, 15, 20, 0.09) !important;
+    }
+}
+
 /* High-Contrast OS Accessibility (@media (prefers-contrast: more)) */
 @media (prefers-contrast: more) {
     body:not(.staff-mode) .container > header,
