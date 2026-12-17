@@ -4512,8 +4512,8 @@
                 }
                 const wpNum = Number(fc.pred_60m_wpct);
                 const primaryRatioHtml = isWomenView
-                    ? `男性比 <strong>${100 - wpNum}%</strong> <span class="moat-card-counts">（男${Number(fc.pred_60m_men || 0)} : 女${Number(fc.pred_60m_women || 0)}）</span>`
-                    : `女性比 <strong>${wpNum}%</strong> <span class="moat-card-counts">（女${Number(fc.pred_60m_women || 0)} : 男${Number(fc.pred_60m_men || 0)}）</span>`;
+                    ? `男性比 <strong>${100 - wpNum}%</strong><div class="moat-card-counts-sub">男${Number(fc.pred_60m_men || 0)}名 : 女${Number(fc.pred_60m_women || 0)}名</div>`
+                    : `女性比 <strong>${wpNum}%</strong><div class="moat-card-counts-sub">女${Number(fc.pred_60m_women || 0)}名 : 男${Number(fc.pred_60m_men || 0)}名</div>`;
                 fcCardHtml = `
                     <div class="moat-modal-card tone-${fTone}">
                         <div class="moat-card-eyebrow">
@@ -4550,14 +4550,18 @@
                     srcLabel = 'POS実測';
                     srcCls = 'is-measured';
                 }
-                const mainBadge = stripBadgeEmojiPrefix(isWomenView ? (we.wait_badge_women || '待ち時間情報なし') : (we.wait_badge_men || '待ち時間情報なし'));
+                const mainBadgeRaw = stripBadgeEmojiPrefix(isWomenView ? (we.wait_badge_women || '待ち時間情報なし') : (we.wait_badge_men || '待ち時間情報なし'));
+                const parenMatch = mainBadgeRaw.match(/^(.+?)[（(]([^）)]+)[）)]$/);
+                const waitPrimaryHtml = parenMatch
+                    ? `${escapeHtml(parenMatch[1].trim())}<div class="moat-card-counts-sub">${escapeHtml(parenMatch[2].trim())}</div>`
+                    : escapeHtml(mainBadgeRaw);
                 waitCardHtml = `
                     <div class="moat-modal-card tone-${wTone}">
                         <div class="moat-card-eyebrow">
                             <span>待ち時間目安</span>
                             <span class="moat-source-chip ${srcCls}">${srcLabel}</span>
                         </div>
-                        <div class="moat-card-primary">${escapeHtml(mainBadge)}</div>
+                        <div class="moat-card-primary">${waitPrimaryHtml}</div>
                     </div>
                 `;
             }
@@ -7456,21 +7460,23 @@
                 } else {
                     const liveWInt = Math.round(Math.max(0, Number(liveStore.women) || 0));
                     const liveMInt = Math.round(Math.max(0, Number(liveStore.men) || 0));
+                    const usualParts = [];
                     if (avgW > 0) {
                         const diffW = (liveUsualW !== null && typeof liveStore.usual_w_diff === 'number' && Number.isFinite(liveStore.usual_w_diff))
                             ? Math.round(liveStore.usual_w_diff)
                             : (liveWInt - avgW);
-                        const clsW = diffW >= 5 ? 'hot' : (diffW > 0 ? 'up' : (diffW < 0 ? 'down' : 'neutral'));
                         const signW = diffW > 0 ? `+${diffW}名` : (diffW < 0 ? `${diffW}名` : '並み');
-                        diffBadgeW = `<span class="diff-badge ${clsW}">女性: ${slotLabelPrefixed}(${avgW}名)比 ${signW}</span>`;
+                        usualParts.push(`女性 <strong>${signW}</strong>（平均${avgW}名）`);
                     }
                     if (avgM > 0) {
                         const diffM = (liveUsualM !== null && typeof liveStore.usual_m_diff === 'number' && Number.isFinite(liveStore.usual_m_diff))
                             ? Math.round(liveStore.usual_m_diff)
                             : (liveMInt - avgM);
-                        const clsM = diffM > 0 ? 'neutral' : (diffM < 0 ? 'down' : 'neutral');
                         const signM = diffM > 0 ? `+${diffM}名` : (diffM < 0 ? `${diffM}名` : '並み');
-                        diffBadgeM = `<span class="diff-badge ${clsM}">男性: ${slotLabelPrefixed}(${avgM}名)比 ${signM}</span>`;
+                        usualParts.push(`男性 <strong>${signM}</strong>（平均${avgM}名）`);
+                    }
+                    if (usualParts.length > 0) {
+                        diffBadgeW = `<div class="apple-usual-flat-line">${slotLabelPrefixed}比：${usualParts.join(' ・ ')}</div>`;
                     }
                 }
             }

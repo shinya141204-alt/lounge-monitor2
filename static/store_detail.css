@@ -1201,6 +1201,11 @@ body.theme-light .store-dossier-byline { border-top-color: rgba(24, 24, 27, 0.10
     font-weight: 500;
 }
 
+.live-hero-card .slim-count-delta.is-spacer {
+    visibility: hidden;
+    user-select: none;
+}
+
 .live-hero-card .slim-count-usual {
     font-size: 0.7rem;
     font-weight: 500;

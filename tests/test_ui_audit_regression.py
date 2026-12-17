@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=72"
+        expected_calm = "/static/calm.css?v=73"
         expected_portal = "/static/portal.css?v=24"
         expected_guide_css = "/static/guide.css?v=3"
-        expected_store_detail_css = "/static/store_detail.css?v=7"
-        expected_app_js = "/static/app.js?v=20261217_2"
+        expected_store_detail_css = "/static/store_detail.css?v=8"
+        expected_app_js = "/static/app.js?v=20261217_3"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=143"
-        expected_cache_name = "aiseki-navi-v143"
+        expected_sw_url = "/sw.js?v=144"
+        expected_cache_name = "aiseki-navi-v144"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4081,6 +4081,13 @@ class UiAuditRegressionTests(unittest.TestCase):
         self.assertNotIn("[0, 0, 0, 0]", app_js_src)
         self.assertNotIn('preserveAspectRatio="none"', app_js_src)
 
+        import store_hours
+        for raw_nm, expected_spec in store_hours.STORE_BUSINESS_HOURS.items():
+            seo_nm = store_master.seo_name(raw_nm)
+            seo_kana_nm = store_master.seo_name_with_kana(raw_nm)
+            self.assertEqual(store_hours.get_store_schedule_spec(seo_nm), expected_spec, f"SEO name hours mismatch for {raw_nm} -> {seo_nm}")
+            self.assertEqual(store_hours.get_store_schedule_spec(seo_kana_nm), expected_spec, f"SEO kana name hours mismatch for {raw_nm} -> {seo_kana_nm}")
+
         try:
             from playwright.sync_api import sync_playwright
             from urllib.parse import urlsplit
@@ -4122,7 +4129,7 @@ class UiAuditRegressionTests(unittest.TestCase):
         jis_raw = store_master.store_by_slug("jis-shinjuku") or "JIS SHINJUKU"
         aso_raw = store_master.store_by_slug("asobibar-shinjuku") or "ASOBIBAR 新宿"
         stores = [
-            {"name": jis_raw, "source": "jis", "region": "Kanto", "women": 50, "men": 4, "total": 54, "women_diff": 8, "men_diff": 0, "is_open_now": True, "timestamp": now_str},
+            {"name": jis_raw, "source": "jis", "region": "Kanto", "women": 50, "men": 4, "total": 54, "women_diff": 8, "men_diff": -3, "is_open_now": True, "timestamp": now_str},
             {"name": aso_raw, "source": "asobibar", "region": "Kanto", "women": 18, "men": 12, "total": 30, "women_diff": 0, "men_diff": 0, "is_open_now": True, "timestamp": now_str},
             {"name": "OLG 新宿", "source": "oriental", "region": "Kanto", "women": 24, "men": 10, "total": 34, "women_diff": 2, "men_diff": 0, "is_open_now": True, "timestamp": now_str},
         ]
@@ -4210,6 +4217,8 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertEqual(detail_state["wColor"], detail_state["mColor"])
                     self.assertEqual(detail_state["hniWhiteSpace"], "normal")
                     self.assertLessEqual(detail_state["overflowX"], 0)
+                    hero_text = mp.evaluate("document.querySelector('.live-hero-card')?.innerText || ''")
+                    self.assertNotIn("±0名", hero_text, "Negative or non-positive 15m delta must never be mislabeled as ±0名")
                     ctx_m.close()
 
                     # 3) PC 1280x900: Right Inspector 1-line full-width primary CTA & zero empty `- - - -` bar chart
