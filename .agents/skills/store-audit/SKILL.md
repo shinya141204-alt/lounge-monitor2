@@ -65,3 +65,5 @@ cd /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター && \
 DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 python3 .agents/skills/store-audit/scripts/run_full_store_audit.py && \
 DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 PYTHONPATH=. python3 -m unittest discover -s tests
 ```
+
+（※営業時間判定ロジック `store_hours.py` や別業態料金計算 `price_comparison.py` のアルゴリズム自体を変更した場合は、デプロイ前に `python3 .agents/skills/gpt-review/scripts/run_gpt_review.py --mode code --git-diff` で深夜日跨ぎ・境界条件バグを検閲すること）

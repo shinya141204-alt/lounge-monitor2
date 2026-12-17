@@ -216,6 +216,11 @@ def boot_legacy_scheduler(core) -> None:
                     if not (isinstance(rollup_res, dict) and rollup_res.get("ok")):
                         logging.warning(f"Daily SQLite rollup returned non-ok (proceeding with prune_old_logs for 14d anonymization): {rollup_res}")
                     local_db.prune_old_logs(monitor_days=90, vote_days=14)
+                    try:
+                        import turbo_store
+                        turbo_store.prune_old_analytics_hourly(keep_days=90)
+                    except Exception:
+                        pass
                 except Exception as err:
                     logging.warning(f"Daily SQLite rollup/prune warning: {err}")
             scheduler.add_job(func=_daily_token_and_db_maintenance_job, trigger="cron", hour=21, minute=35, jitter=120, executor="sns_ai")
@@ -262,8 +267,7 @@ def boot_legacy_scheduler(core) -> None:
                 _crawl_events_job()
                 import pdca_engine as _pdca_boot
                 if not _pdca_boot.get_active_directives(allow_blocking=True):
-                    with core.data_lock:
-                        boot_stores = list(core.latest_data.get('full_data') or [])
+                    boot_stores, _ = _visible_live_stores()
                     _pdca_boot.run_pdca_cycle(live_stores=boot_stores, days=14, apply_actions=True, use_ai=False, record_log=True)
             except Exception as err:
                 logging.error(f"Staggered background warmup error: {err}")

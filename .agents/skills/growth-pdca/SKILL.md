@@ -43,13 +43,19 @@ DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 python3 /Users/kuwanoshinya/.gemini/相席�
 DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/growth-pdca/scripts/rank_opportunities.py
 ```
 
-さらに全体戦略のセカンドオピニオンを取る場合は、**Claude Fable 5.2（`--mode strategy --fast-no-tools`）** に渡して検証する：
+さらに全体戦略を深掘りする場合は、**GPT-6.3 Astra（GSC数値・流入ファネルの定量ボトルネック算出 `quant`）× Claude Fable 5.2（検索意図・読者心理・企画ストーリー設計 `strategy`）の3社並列ハイブリッド参謀** で検証する：
 
 ```bash
-python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/claude-review/scripts/run_claude_review.py \
-  --mode strategy --fast-no-tools \
+# 定量×定性の並列クロス参謀（推奨）
+python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py \
+  --mode quant --cross --fast \
   --files .agents/reports/signals_latest.json \
-  --prompt "Phase 1（100〜300 PV/日突破・検索SEOと縦型ショート動画最優先）の基準で、今週もっとも純新規流入を伸ばす3手を検証して"
+  --prompt "Phase 1（100〜300 PV/日突破・検索SEOと縦型ショート動画最優先）の基準で、定量データ上の最大伸び代（GPT-6.3担当）と読者心理・企画切り口（Claude担当）の両面から今週の必勝3手を検証して"
+
+# 定量数値分析のみ高速で回す場合（Claude枠温存）
+python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py \
+  --mode quant --fast \
+  --files .agents/reports/signals_latest.json
 ```
 
 ---

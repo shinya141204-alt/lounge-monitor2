@@ -1,6 +1,6 @@
 # 相席ナビ (AISEKI NAVI) 共通開発・編集ルール (`AGENTS.md` / `CLAUDE.md`)
 
-本ドキュメントは **Antigravity** および **Claude Code** の双方が常時読み込む共通ルールブック（上限 `24,000 bytes`）です。どちらのエージェントで作業する場合も、以下の規約を最優先で遵守してください。
+本ドキュメントは **Antigravity**・**Claude Code**・**OpenAI Codex (`gpt-6.3-astra`)** の3エージェント共通ルールブック（上限 `24,000 bytes`）です。どのエージェントで作業する場合も、以下の規約を最優先で遵守してください。
 
 ## 1. 基本コミュニケーション・ファクト厳守規約
 - ユーザーへの返答・レポート・コミット説明・アーティファクトは **すべて日本語** で行うこと。
@@ -76,16 +76,22 @@ git push origin main
 python3 .agents/skills/ops-sentinel/scripts/run_ops_sentinel.py --live
 ```
 
-## 7. 専用スキル一覧（全8スキル）＆ Claude Fable 5.2 運用基準
+## 7. 専用スキル一覧（全9スキル）＆ 3社AI適材適所運用基準
+- **3社分業の鉄則（コード編集・デプロイは原則 Antigravity 1社に集約し競合を防ぐ）**:
+  - **Antigravity（Gemini 4 Carbon / Neon）**: 全体統括・高速マルチファイル実装・Playwright実ブラウザ/MCP操作・単体テスト・本番デプロイ
+  - **Claude Code（`/claude-review`: Fable 5.2 / Opus 5.5）**: 生身の日本語ライティング（脱AI推敲）・読者心理＆導線ストーリー設計にレート枠を集中投下
+  - **OpenAI Codex（`/gpt-review`: `gpt-6.3-astra`）**: 数理/深夜境界バグ・Fly PG 512MB OOM・セキュリティ監査、GSC/KPI定量要因分解、数値ファクト検算、UI/ES5検閲（重要局面は `--cross` で GPT-6.3 ∥ Claude 同時並列クロス監査）
+
 詳細なワークフローは各 `.agents/skills/<name>/SKILL.md` を参照すること：
-1. **`article` (`/article`)**: 90日モート＆本番 `llms-facts` 実測抽出 → 16:9図解アイキャッチ → 4層因果コラムHTML → Fable/Opus推敲 → note独立エッセイ生成
-2. **`editorial-ui-ux` (`/ui`)**: Mobbin実在UI参照 × クリーン・ミニマルUX改修 × 未定義CSS変数・キャッシュ完全同期・Playwright回帰監査
+1. **`article` (`/article`)**: 90日モート＆本番 `llms-facts` 実測抽出 → 16:9図解アイキャッチ → 4層因果コラムHTML → Claude脱AI推敲×GPT-6.3ファクト並列検算 → note独立エッセイ生成
+2. **`editorial-ui-ux` (`/ui`)**: Mobbin実在UI参照 × クリーン・ミニマルUX改修 × 未定義CSS変数・キャッシュ完全同期・Playwright回帰監査（必要時GPT-6.3視覚UI検閲）
 3. **`affiliate` (`/affiliate`)**: ASPタグ解析・薬機法＆直 `/link/` 検閲・コード4箇所＋ガイド同期更新・非汚染リダイレクト確認
 4. **`store-audit` (`/store-audit`)**: 店舗マスタ・営業時間（14日ロールアップドリフト含む）・料金表・別業態比較定義の一括点検
-5. **`claude-review` (`/claude-review`)**: Antigravity × Claude Code 連携（ファイル自動インライン添付＆`stdin` 高速渡し対応。日常レビューは `claude-opus-5-5`、切り札4領域 ①`--mode strategy`［全体戦略］・②`--mode audit`［数理・最終セキュリティ監査］・③`--mode flagship`［看板コラム・note徹底推敲］・④`--mode architect`［汎用設計・ルール策定］は最上位 **`claude-fable-5-2`** を自動使用）
-6. **`data-release` (`/data-release`)**: 月次・年末白書の一次統計リリース原稿＋CC BY 4.0 引用キット生成＋本番CSV/JSON整合性検証（被リンク獲得エンジン）
-7. **`growth-pdca` (`/growth-pdca`)**: フェーズ連動型（Phase 1：流入拡大最優先［目標100〜300 PV/日］→ Phase 2：回遊定着 → Phase 3：収益最大化）。外部純新規流入・前週比（WoW）・GSCお宝クエリ・ショート動画誘導・店舗需要ギャップから次週の必勝3手を算出
-8. **`ops-sentinel` (`/ops-sentinel`)**: 本番エンドポイント非汚染プローブ・データモート欠損/14日匿名化検査・デプロイ前ワンコマンド品質ゲート
+5. **`claude-review` (`/claude-review`)**: Antigravity × Claude Code 連携（日本語の体温・脱AI推敲 `--mode flagship`/`article`、読者心理＆導線ストーリー設計 `--mode strategy`/`architect` の主役）
+6. **`gpt-review` (`/gpt-review`)**: Antigravity × OpenAI Codex（`gpt-6.3-astra`）連携（数理・境界バグ・OOM監査 `--mode audit`/`code`、定量分析 `--mode quant`、数値/規約検算 `--mode factcheck`、視覚UI/ES5検閲 `--mode ui`/`es5`、および **`--cross` による GPT-6.3 ∥ Claude 同時並列クロス監査**）
+7. **`data-release` (`/data-release`)**: 月次・年末白書の一次統計リリース原稿＋CC BY 4.0 引用キット生成（Claude報道文体推敲×GPT-6.3統計検算）＋本番CSV/JSON整合性検証
+8. **`growth-pdca` (`/growth-pdca`)**: フェーズ連動型（Phase 1：流入拡大最優先［目標100〜300 PV/日］→ Phase 2：回遊定着 → Phase 3：収益最大化）。GPT-6.3定量ボトルネック算出×Claude読者ストーリー設計で必勝3手を策定
+9. **`ops-sentinel` (`/ops-sentinel`)**: 本番エンドポイント非汚染プローブ・データモート欠損/14日匿名化検査・デプロイ前品質ゲート＆GPT-6.3（大型改修時は `--cross`）技術監査
 
 ## 8. データモート運用 ＆ Fly Postgres OOM防止規約（厳守）
 - **保持期間とロールアップ順序**: `monitor_logs` 生ログは90日保持とし、期限切れ削除（`prune_old_logs`）は必ず `rollup_store_hourly_stats` による1時間粒度ロールアップ（`store_hourly_rollups` 永久保持）完了後にのみ実行すること。

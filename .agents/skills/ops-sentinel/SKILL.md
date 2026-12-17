@@ -57,7 +57,15 @@ python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agent
 
 ---
 
-## Step 4: 異常検出時の復旧 ＆ Claude Fable 5.2 最終監査連携
+## Step 4: 異常検出時の復旧 ＆ GPT-6.3 Astra（大型改修時は3社並列 `--cross`）技術監査連携
 
 1. Step 1〜3 で `error` または `warn` が検出された場合は、原因モジュール（`local_db.py`, `routes/portal_bp.py` 等）や Fly Postgres VM 状態（`/Users/kuwanoshinya/.fly/bin/flyctl status -a aiseki-navi-tokyo-db`）を確認して修正する。
-2. 重要なロジック修正を行った場合は `run_claude_review.py --mode audit --git-diff` で最終検閲を通し、再度 `--pre-deploy` → デプロイ → `--live` で `error: 0` を確認して `.agents/reports/` のレポートとともにユーザーへ報告する。
+2. ロジック・DB・キャッシュ修正を行った場合は、境界バグ・OOM検出に最も強い **GPT-6.3 Astra** で技術監査を通す（認証・DBスキーマ・予測エンジン等の大型改修時は `--cross` を追加して Claude Fable 5.2 との並列ダブル監査を実行する）：
+   ```bash
+   # 通常〜中規模のロジック・OOM・境界バグ監査（GPT-6.3 Astra 単体・Claude枠温存）
+   python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py --mode audit --git-diff
+
+   # 大型改修・高リスク変更の最終ゲート（GPT-6.3 Astra ∥ Claude Fable 5.2 並列クロス監査）
+   python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py --mode audit --cross --git-diff
+   ```
+3. 再度 `--pre-deploy` → デプロイ → `--live` で `error: 0` を確認して `.agents/reports/` のレポートとともにユーザーへ報告する。

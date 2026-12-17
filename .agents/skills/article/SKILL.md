@@ -77,16 +77,16 @@ description: >-
 
 ---
 
-## Step 3.5: Claude Fable 5.2 / Opus 5.5 辛口デスク自動推敲ゲート
-デプロイ前に読み取り専用デスク校閲を通し（ファイルは自動インライン添付される）、指摘された構成の甘さ・AI優等生構文・会話の硬さを Antigravity の `edit_file` で磨き上げる：
-* **看板コラム・ピラー比較記事・note 勝負記事（デフォルト推奨）** → **`claude-fable-5-2`（`--mode flagship`）**：
+## Step 3.5: 3社分業デスク校閲ゲート（Claude 脱AI推敲 × GPT-6.3 ファクト並列検算）
+デプロイ前に読み取り専用デスク校閲を通し（ファイルは自動インライン添付される）、**Claude の「生身の日本語・会話の体温」** と **GPT-6.3 Astra の「実測数値整合・ブランド規約・直 `/link/` ゼロ検算」** を Antigravity の `edit_file` で統合反映する：
+* **看板コラム・ピラー比較記事・note 勝負記事（デフォルト推奨：並列クロス実行）** → **`GPT-6.3 factcheck` ∥ `claude-fable-5-2 flagship`**：
   ```bash
-  python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/claude-review/scripts/run_claude_review.py \
-    --mode flagship \
+  python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py \
+    --mode factcheck --cross --fast \
     --files templates/guide_<slug_underscored>.html \
-    --prompt "編集長くわもんの語り口として自然か、冒頭15秒の引き・3軸因果構成・AI優等生構文の排除・男女会話の体温を徹底推敲し、コピペ置換できる改稿案を出して"
+    --prompt "編集長くわもんの語り口として自然か、冒頭15秒の引き・3軸因果構成・AI優等生構文の排除・男女会話の体温（Claude担当）と、実測数値矛盾ゼロ・ブランド正式名称（GPT-6.3担当）を同時検閲し、コピペ置換できる改稿案を出して"
   ```
-* **軽量・速報系の通常記事（スピード優先時）** → **`claude-opus-5-5`（`--mode article`）** を使用する。
+* **文体推敲のみ単独で回す場合** → `run_claude_review.py --mode flagship --fast-no-tools`（軽量・速報記事は `--mode article` / `claude-opus-5-5`）を使用する。
 
 ---
 

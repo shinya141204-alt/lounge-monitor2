@@ -8,7 +8,12 @@ description: >-
 
 # `/claude-review` Antigravity × Claude Code（Opus 5.5 × Fable 5.2）連携ワークフロー
 
-メインの実装・データ集計・テスト・デプロイは **Antigravity** が担い、別モデル視点でのコード監査・文章推敲・グロース全体戦略・設計壁打ちを **Claude Code**（既定：読み取り専用 `--permission-mode plan` ／ 明示指定時：ファイル編集限定 `--allow-edit`）に担当させるハイブリッド連携スキルです。
+メインの実装・データ集計・テスト・デプロイは **Antigravity** が担い、**生身の日本語ライティング（看板コラム・報道白書・note の脱AI推敲）** と **読者心理・導線ストーリー設計** を **Claude Code**（既定：読み取り専用 `--permission-mode plan` ／ 明示指定時：ファイル編集限定 `--allow-edit`）に担当させるスキルです。
+
+> **3社適材適所ルール（レート枠の最適配分）**:
+> - **日本語の体温・脱AI推敲・読者ストーリー設計** → 本スキル **`/claude-review`（Fable 5.2 / Opus 5.5）** が主役。Claude の貴重なレート枠はここに集中投下します。
+> - **日常のコードバグ・深夜日跨ぎ境界・Fly PG 512MB OOM・数値ファクト検算・ES5互換監査** → **`/gpt-review`（`gpt-6.3-astra`）** を優先使用します。
+> - **大型改修の最終監査・週次グロース戦略・勝負記事の同時検閲** → `run_gpt_review.py --cross` で **GPT-6.3 Astra と Claude Fable 5.2 を同時並列実行** します。
 
 ## モデル使い分け原則（Opus 5.5 vs 最上位 Fable 5.2）
 | 区分 | 使用モデル | モード指定 | 対象タスク（自動適用基準） |

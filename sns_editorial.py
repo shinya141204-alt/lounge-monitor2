@@ -34,26 +34,25 @@ GEMINI_KEY_STORAGE_PREFIX = "token:gemini_api_key"
 CLAUDE_KEY_STORAGE_PREFIX = "token:claude_api_key"
 AI_ENGINE_PREF_KEY = "editorial:ai_engine_pref"
 
-# Upgraded to Gemini 4 Carbon -> Argon -> Pro -> Standard Flash -> Lite emergency fallback
+# Upgraded to Gemini 4 family (Carbon -> Argon -> Neon -> Hydrogen) with stable Pro/Flash/Lite fallbacks
 DEFAULT_GEMINI_MODELS = (
     "gemini-4-carbon",
     "gemini-4-argon",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
     "gemini-3.1-pro-preview",
-    "gemini-2.5-pro",
     "gemini-2.5-flash",
-    "gemini-flash-latest",
     "gemini-3.5-flash-lite",
 )
 
-# Anthropic Claude Opus & Sonnet models for daily SNS (dynamically supplemented via /v1/models when key is set)
+# Anthropic Claude 5.5 / 5 generation models for daily SNS (dynamically supplemented via /v1/models when key is set)
 DEFAULT_CLAUDE_MODELS = (
     "claude-opus-5-5",
     "claude-sonnet-5-5",
+    "claude-haiku-5-5",
     "claude-opus-5",
     "claude-sonnet-5",
-    "claude-opus-4-8",
-    "claude-sonnet-4-6",
-    "claude-haiku-5-5",
 )
 
 # Flagship 1M-context Claude Fable models reserved for deep strategy, long-form columns, and flagship note essays
@@ -4197,6 +4196,8 @@ def _discover_ai_studio_models(api_key: str, timeout: float = 4.5) -> list:
         models = (r.json() or {}).get("models") or []
         carbon_cands = []
         argon_cands = []
+        neon_cands = []
+        hydrogen_cands = []
         pro_cands = []
         flash_cands = []
         lite_cands = []
@@ -4205,7 +4206,7 @@ def _discover_ai_studio_models(api_key: str, timeout: float = 4.5) -> list:
             "1.0", "1.5", "robotics", "computer-use", "omni", "live", "image",
             "dialog", "learnlm", "gemma", "bison", "thinking",
         )
-        ver_re = re.compile(r"^gemini-(\d+(?:\.\d+)?)-(carbon|argon|pro|flash)(?:-[a-z0-9.-]+)?$")
+        ver_re = re.compile(r"^gemini-(\d+(?:\.\d+)?)-(carbon|argon|neon|hydrogen|pro|flash)(?:-[a-z0-9.-]+)?$")
         for m in models:
             methods = m.get("supportedGenerationMethods") or []
             if "generateContent" not in methods:
@@ -4220,6 +4221,10 @@ def _discover_ai_studio_models(api_key: str, timeout: float = 4.5) -> list:
                     carbon_cands.append((4.0, name))
                 elif "argon" in low:
                     argon_cands.append((4.0, name))
+                elif "neon" in low:
+                    neon_cands.append((4.0, name))
+                elif "hydrogen" in low:
+                    hydrogen_cands.append((4.0, name))
                 continue
             try:
                 ver_num = float(vm.group(1))
@@ -4232,6 +4237,10 @@ def _discover_ai_studio_models(api_key: str, timeout: float = 4.5) -> list:
                 carbon_cands.append((ver_num, name))
             elif kind == "argon" or "argon" in low:
                 argon_cands.append((ver_num, name))
+            elif kind == "neon" or "neon" in low:
+                neon_cands.append((ver_num, name))
+            elif kind == "hydrogen" or "hydrogen" in low:
+                hydrogen_cands.append((ver_num, name))
             elif "pro" in low and "customtools" not in low:
                 pro_cands.append((ver_num, name))
             elif "flash" in low and "lite" not in low and "8b" not in low:
@@ -4239,13 +4248,13 @@ def _discover_ai_studio_models(api_key: str, timeout: float = 4.5) -> list:
             elif "flash" in low and "lite" in low:
                 lite_cands.append((ver_num, name))
 
-        # Carbon / Pro / Argon: newest numeric version first (e.g. gemini-4-carbon, gemini-4-argon, gemini-3.1-pro-preview > gemini-2.5-pro); non-exp first.
+        # Carbon / Argon / Neon / Pro: newest numeric version first; non-exp first.
         def _pro_key(item):
             ver_num, nm = item
             low_nm = nm.lower()
             return (not ("exp" in low_nm), ver_num, "preview" not in low_nm, low_nm)
 
-        # Flash: prefer stable GA (`not preview`) first so fast fallback never hits preview-only API incompatibilities.
+        # Hydrogen / Flash: prefer stable GA (`not preview`) first so fast fallback never hits preview-only API incompatibilities.
         def _flash_key(item):
             ver_num, nm = item
             low_nm = nm.lower()
@@ -4253,12 +4262,22 @@ def _discover_ai_studio_models(api_key: str, timeout: float = 4.5) -> list:
 
         carbon_sorted = [nm for _, nm in sorted(carbon_cands, key=_pro_key, reverse=True)]
         argon_sorted = [nm for _, nm in sorted(argon_cands, key=_pro_key, reverse=True)]
+        neon_sorted = [nm for _, nm in sorted(neon_cands, key=_pro_key, reverse=True)]
+        hydrogen_sorted = [nm for _, nm in sorted(hydrogen_cands, key=_flash_key, reverse=True)]
         pro_sorted = [nm for _, nm in sorted(pro_cands, key=_pro_key, reverse=True)]
         flash_sorted = [nm for _, nm in sorted(flash_cands, key=_flash_key, reverse=True)]
         lite_sorted = [nm for _, nm in sorted(lite_cands, key=_flash_key, reverse=True)]
 
         ranked = []
-        for lst, cap in ((carbon_sorted, 1), (argon_sorted, 1), (pro_sorted, 2), (flash_sorted, 2), (lite_sorted, 1)):
+        for lst, cap in (
+            (carbon_sorted, 1),
+            (argon_sorted, 1),
+            (neon_sorted, 1),
+            (pro_sorted, 2),
+            (hydrogen_sorted, 1),
+            (flash_sorted, 2),
+            (lite_sorted, 1),
+        ):
             for item in lst[:cap]:
                 if item not in ranked:
                     ranked.append(item)
@@ -4780,18 +4799,18 @@ def call_editorial_ai_json(
             saved_r = None if is_mocked_post else _last_gemini_meta.get("working_route")
 
             if prefer_fast:
-                # Short-form / latency-sensitive mode: place standard Flash models (`gemini-2.5-flash`, etc.) first
+                # Short-form / latency-sensitive mode: place Gemini 4 Hydrogen & standard Flash models first
                 if (
                     saved_r
                     and saved_r[0] == "ai_studio"
-                    and "flash" in saved_r[1].lower()
+                    and ("hydrogen" in saved_r[1].lower() or "flash" in saved_r[1].lower())
                     and "lite" not in saved_r[1].lower()
                     and saved_r[1] not in g_models
                 ):
                     g_models.append(saved_r[1])
                 for m in base_pool:
                     low_m = m.lower()
-                    if "flash" in low_m and "lite" not in low_m and m not in g_models:
+                    if ("hydrogen" in low_m or "flash" in low_m) and "lite" not in low_m and m not in g_models:
                         g_models.append(m)
                 for m in base_pool:
                     if m not in g_models:
@@ -4858,6 +4877,9 @@ def call_editorial_ai_json(
                 top_argon = next((m for m in g_models if "argon" in m.lower() and m not in trial_models), None)
                 if _is_healthy_for_trial(top_argon):
                     trial_models.append(top_argon)
+                top_neon = next((m for m in g_models if "neon" in m.lower() and m not in trial_models), None)
+                if _is_healthy_for_trial(top_neon):
+                    trial_models.append(top_neon)
                 top_pro = next(
                     (m for m in g_models if "pro" in m.lower() and m not in trial_models and _is_healthy_for_trial(m)),
                     None,
@@ -4867,9 +4889,11 @@ def call_editorial_ai_json(
                 ga_flash = next(
                     (
                         m for m in g_models
-                        if "flash" in m.lower() and "lite" not in m.lower() and "preview" not in m.lower()
+                        if ("hydrogen" in m.lower() or "flash" in m.lower())
+                        and "lite" not in m.lower()
+                        and "preview" not in m.lower()
                     ),
-                    "gemini-2.5-flash",
+                    "gemini-4-hydrogen",
                 )
                 if ga_flash not in trial_models:
                     trial_models.append(ga_flash)
@@ -4896,8 +4920,9 @@ def call_editorial_ai_json(
                     break
                 has_fallback = (g_idx < len(trial_models) - 1) or has_later_provider
                 gm_low = gm.lower()
-                eff_reserve = 2.5 if "flash" in gm_low else reserve_sec
-                if has_fallback and rem <= eff_reserve + 1.0 and "flash" not in gm_low:
+                is_fast_tier = ("flash" in gm_low) or ("hydrogen" in gm_low)
+                eff_reserve = 2.5 if is_fast_tier else reserve_sec
+                if has_fallback and rem <= eff_reserve + 1.0 and not is_fast_tier:
                     continue
                 g_timeout = (
                     min(float(per_call_timeout_sec), max(1.8, rem - eff_reserve))

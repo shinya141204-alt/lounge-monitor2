@@ -58,10 +58,14 @@ GCP_RESET_EPOCH_KEY = "gcp_bridge_reset_epoch"
 GCP_DAILY_USAGE_PREFIX = "gcp_daily_usage:"
 
 DEFAULT_VERTEX_PRO_MODELS: Tuple[str, ...] = (
+    "gemini-4-carbon",
+    "gemini-4-neon",
     "gemini-3.1-pro-preview",
     "gemini-3-flash-preview",
 )
 DEFAULT_VERTEX_FAST_MODELS: Tuple[str, ...] = (
+    "gemini-4-hydrogen",
+    "gemini-4-neon",
     "gemini-3-flash-preview",
     "gemini-3.1-pro-preview",
 )
@@ -586,7 +590,9 @@ def call_vertex_gemini_parts(
             "responseMimeType": "application/json",
         }
         low_m = m_name.lower()
-        if low_m.startswith("gemini-3") or "carbon" in low_m or "argon" in low_m:
+        if low_m.startswith(("gemini-4", "gemini-3")) or any(
+            k in low_m for k in ("carbon", "argon", "neon", "hydrogen")
+        ):
             gen_cfg["thinkingConfig"] = {
                 "thinkingLevel": "MEDIUM" if (tb_req >= 1024 and not prefer_fast) else "LOW"
             }

@@ -68,6 +68,8 @@ DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 python3 .agents/skills/editorial-ui-ux/scri
 DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 PYTHONPATH=. python3 -m unittest discover -s tests
 ```
 
+（※ガイドページの紹介コピーを大幅改稿した場合は、必要に応じて `python3 .agents/skills/gpt-review/scripts/run_gpt_review.py --mode factcheck --git-diff --fast` で薬機法・景表法断定表現とキャッシュ `?v=` 同期漏れを高速ダブルチェックできる）
+
 ---
 
 ## Step 6: 本番デプロイ ＆ 自己クリック汚染なしの疎通確認

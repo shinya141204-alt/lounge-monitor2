@@ -60,3 +60,12 @@ DISABLE_SHEETS=1 DISABLE_SCHEDULER=1 python3 /Users/kuwanoshinya/.gemini/相席�
 ```
 
 これにより、未定義CSS変数ゼロ・キャッシュ番号完全一致・ダーク/ライトWCAGコントラスト・PCマウスホイール縦スクロール・スマホ390px表示崩れ防止がPlaywright実ブラウザ込みで自動保証されます。
+
+### （オプション）大幅レイアウト変更時の GPT-6.3 Astra マルチモーダル視覚UI検閲
+トップ画面・店舗詳細・比較表などの情報階層を大きく刷新した際は、ダーク/ライト両モードのスクリーンショットとテンプレートを **GPT-6.3 Astra（`--mode ui`）** に渡して視覚ノイズ・1画面1主役のセカンドオピニオンを取ることができる：
+```bash
+python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py \
+  --mode ui --fast \
+  --files <対象テンプレート・CSS> \
+  --prompt "1画面1主役の視線階層・スマホ390px片手操作・ダーク/ライト視認性の改善点があれば指摘して"
+```

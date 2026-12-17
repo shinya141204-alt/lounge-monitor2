@@ -134,7 +134,7 @@ class TestGemini4ArgonPipeline(unittest.TestCase):
         resp_404.status_code = 404
         resp_404.text = "gemini-4-argon not found"
 
-        # 3rd call (gemini-3.1-pro-preview) succeeds
+        # 3rd call (gemini-4-neon) succeeds
         resp_ok = mock.MagicMock()
         resp_ok.status_code = 200
         resp_ok.json.return_value = {
@@ -163,8 +163,8 @@ class TestGemini4ArgonPipeline(unittest.TestCase):
         self.assertIn("gemini-4-carbon", mock_post.call_args_list[0][0][0])
         # Second call was gemini-4-argon fallback
         self.assertIn("gemini-4-argon", mock_post.call_args_list[1][0][0])
-        # Third call was Pro fallback
-        self.assertIn("gemini-3.1-pro-preview", mock_post.call_args_list[2][0][0])
+        # Third call was Gemini 4 Neon fallback (upgraded from legacy gemini-3.1-pro-preview)
+        self.assertIn("gemini-4-neon", mock_post.call_args_list[2][0][0])
 
 
 class TestVisualQAGate(unittest.TestCase):

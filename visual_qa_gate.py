@@ -72,8 +72,9 @@ def _render_qa_frames(stores: list, rt: str, now_jst) -> Tuple[bytes, bytes]:
 QA_MODELS_FALLBACK_CHAIN = (
     "gemini-4-carbon",
     "gemini-4-argon",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
     "gemini-2.5-flash",
-    "gemini-2.5-pro",
 )
 
 

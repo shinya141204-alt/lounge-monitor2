@@ -40,14 +40,14 @@ description: >-
 
 ---
 
-## Step 3: Claude Fable 5.2 による報道リリースクオリティ推敲
+## Step 3: Claude Fable 5.2 報道文体推敲 × GPT-6.3 Astra 統計ファクト並列検算
 
-公開前に `release.md`（または作成したテンプレート）を Fable 5.2（`--mode flagship --fast-no-tools`）で推敲し、AI臭さや誇張を削ぎ落とした信頼性の高い調査レポート文体に仕上げる：
+公開前に `release.md`（および `release.json`）を並列クロスゲート（`GPT-6.3 factcheck` ∥ `Claude Fable 5.2 flagship`）に通し、**数値・サンプル数・ブランド表記の厳密検算（GPT-6.3）** と **AI臭さを削ぎ落とした端正な調査レポート文体への推敲（Claude）** を同時に仕上げる：
 ```bash
-python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/claude-review/scripts/run_claude_review.py \
-  --mode flagship --fast-no-tools \
-  --files .agents/reports/release_<YYYY-MM>/release.md \
-  --prompt "報道機関や外部ブロガーがそのまま引用したくなる客観的・端正な一次調査レポート文体に磨き上げて"
+python3 /Users/kuwanoshinya/.gemini/相席業務改善/相席モニター/.agents/skills/gpt-review/scripts/run_gpt_review.py \
+  --mode factcheck --cross --fast \
+  --files .agents/reports/release_<YYYY-MM>/release.md .agents/reports/release_<YYYY-MM>/release.json \
+  --prompt "JSON実測値との数値一致・CC BY 4.0/直/link/ゼロ検算と、報道機関や外部ブロガーがそのまま引用したくなる端正な一次調査レポート文体への推敲を同時に行って"
 ```
 
 ---

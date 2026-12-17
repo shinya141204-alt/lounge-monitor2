@@ -21,6 +21,7 @@ EXPECTED_SKILLS = (
     "editorial-ui-ux",
     "store-audit",
     "claude-review",
+    "gpt-review",
     "data-release",
     "growth-pdca",
     "ops-sentinel",
@@ -138,6 +139,61 @@ class SkillsAndHarnessTests(unittest.TestCase):
         self.assertEqual(windows["five_hour"]["utilization"], 0)
         self.assertEqual(windows["seven_day"]["utilization"], 0.22)
         self.assertEqual(windows["seven_day"]["resetsAt"], 1794204000)
+
+    def test_gpt_review_sandbox_domain_isolation_and_cross_mapping(self):
+        gr = _load_script_module(".agents/skills/gpt-review/scripts/run_gpt_review.py", "gr_mod")
+        self.assertEqual(gr.resolve_model(None), "gpt-6.3-astra")
+        self.assertEqual(gr.resolve_model("astra"), "gpt-6.3-astra")
+        self.assertEqual(gr.resolve_effort(None, "audit"), "high")
+        self.assertEqual(gr.resolve_effort(None, "quant"), "high")
+        self.assertEqual(gr.resolve_effort(None, "code"), "medium")
+
+        # Default read-only OS sandbox (`-s read-only` + `approval_policy="never"`)
+        cmd_ro = gr.build_codex_command(
+            "/usr/local/bin/codex",
+            "gpt-6.3-astra",
+            output_file="/tmp/out.md",
+            allow_edit=False,
+            effort_level="high",
+            images=["/tmp/ui.png"],
+        )
+        self.assertEqual(cmd_ro[cmd_ro.index("-s") + 1], "read-only")
+        self.assertIn('approval_policy="never"', cmd_ro)
+        self.assertIn('model_reasoning_effort="high"', cmd_ro)
+        self.assertEqual(cmd_ro[cmd_ro.index("-i") + 1], "/tmp/ui.png")
+        self.assertEqual(cmd_ro[-1], "-")
+
+        # Explicit `--allow-edit` switches to `workspace-write`
+        cmd_ed = gr.build_codex_command(
+            "/usr/local/bin/codex",
+            "gpt-6.3-astra",
+            output_file="/tmp/out.md",
+            allow_edit=True,
+            effort_level="medium",
+            extra_dirs=["/tmp"],
+        )
+        self.assertEqual(cmd_ed[cmd_ed.index("-s") + 1], "workspace-write")
+        self.assertIn("/tmp", cmd_ed)
+
+        # Domain context isolation (`aiseki` vs `lounge` vs `kds`)
+        self.assertEqual(gr.detect_domain_context(REPO_ROOT, ["local_db.py"]), "aiseki")
+        self.assertEqual(gr.detect_domain_context(Path("/tmp/lounge-scraper"), ["/tmp/lounge_pdca_metrics.json"]), "lounge")
+        self.assertEqual(gr.detect_domain_context(Path("/tmp/table-transfer-kds-nagasaki"), ["app.js"]), "kds")
+
+        p_aiseki = gr.build_prompt("audit", "OOM確認", ["AGENTS.md"], workdir=REPO_ROOT, fast_no_tools=True)
+        self.assertIn("相席ナビ厳守規約", p_aiseki)
+        self.assertIn("ファイルを一切編集せず", p_aiseki)
+
+        p_lounge = gr.build_prompt("quant", "KPI分解", [], workdir=Path("/tmp/lounge-scraper"))
+        self.assertIn("社内店舗運営専用", p_lounge)
+
+        p_kds = gr.build_prompt("es5", "ES5確認", [], workdir=Path("/tmp/table-transfer-kds"))
+        self.assertIn("完全 ES5", p_kds)
+
+        # Parallel `--cross` mode pairing
+        self.assertEqual(gr.CROSS_CLAUDE_MODE_MAP["audit"], "audit")
+        self.assertEqual(gr.CROSS_CLAUDE_MODE_MAP["quant"], "strategy")
+        self.assertEqual(gr.CROSS_CLAUDE_MODE_MAP["factcheck"], "flagship")
 
     def test_store_audit_enforces_staff_test_and_audit_ua(self):
         sa = _load_script_module(".agents/skills/store-audit/scripts/run_full_store_audit.py", "sa_mod")
