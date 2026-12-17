@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=71" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261217_1" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=72" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261217_2" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -2034,7 +2034,7 @@
             <!-- 3. Primary Full-Width Store Detail CTA & Secondary Tonal Actions -->
             <a id="modal-store-detail-link" href="/areas" class="modal-store-page-cta hidden" data-cushion="1">
                 <span class="modal-store-cta-main">
-                    <span class="modal-store-cta-title">料金・店舗詳細を見る</span>
+                    <span class="modal-store-cta-title">料金・店舗詳細を見る ›</span>
                     <span class="modal-store-cta-sub">料金システム・近隣比較・2軒目マップ</span>
                 </span>
                 <span class="modal-store-cta-pill">詳細 ›</span>
@@ -2084,6 +2084,7 @@
                     <span class="sheet-more-chevron" aria-hidden="true">▾</span>
                 </summary>
                 <div class="sheet-more-body">
+                    <div id="modal-deep-time-traits" class="hidden" style="margin-bottom: 10px;"></div>
                     <!-- Store Events & Campaign Section -->
                     <div id="modal-event-section" class="modal-event-box hidden">
                         <div class="modal-event-header">
@@ -3225,7 +3226,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261217_1" defer></script>
+    <script src="/static/app.js?v=20261217_2" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

@@ -81,8 +81,8 @@
     <meta name="color-scheme" content="dark light">
     <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <link rel="stylesheet" href="/static/style.css?v=20261119_1">
-    <link rel="stylesheet" href="/static/store_detail.css?v=6">
-    <link rel="stylesheet" href="/static/calm.css?v=71">
+    <link rel="stylesheet" href="/static/store_detail.css?v=7">
+    <link rel="stylesheet" href="/static/calm.css?v=72">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -442,14 +442,15 @@
 
             <h1 class="store-slim-h1"><span class="store-h1-name">{{ store.seo_name }}{% if _eng_alias %}<span class="sr-only">（{{ _eng_alias }}）</span>{% endif %}</span><span class="sr-only">のリアルタイム人数・男女比・混雑状況</span></h1>
 
+            {% set has_any_15m = ((store.women_diff or 0) > 0) or ((store.men_diff or 0) > 0) %}
             <div class="big-counts-grid slim-hero-counts">
                 <div class="count-box is-slim-w">
                     <div class="count-label">女性</div>
-                    <div class="count-num w-color" id="hero-women-num">{% if store.total > 0 %}<span class="count-num-primary">{{ store.women }}<span class="count-num-unit">名</span></span>{% if (store.women_diff or 0) > 0 %}<div class="slim-count-delta">15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.women_diff }}名</span></div>{% endif %}{% if store.usual_w_diff is not none and (store.usual_women or 0) > 0 %}{% set _uwd = (store.usual_w_diff | round(0) | int) %}<div class="slim-count-usual">普段比 <span class="nowrap-token">{% if _uwd > 0 %}+{{ _uwd }}名{% elif _uwd < 0 %}{{ _uwd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.is_suspended %}<span class="count-num-primary">--</span><span class="count-closed-sub">（休業・休止中）</span>{% elif store.live_data_missing and store.is_open_now %}<span class="count-num-primary">--</span><span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}<span class="count-num-primary">0<span class="count-num-unit">名</span></span><div class="slim-count-usual">営業中（0 : 0）</div>{% else %}<span class="count-num-primary">--</span><span class="count-closed-sub">（時間外）</span>{% endif %}</div>
+                    <div class="count-num w-color" id="hero-women-num">{% if store.total > 0 %}<span class="count-num-primary">{{ store.women }}<span class="count-num-unit">名</span></span>{% if (store.women_diff or 0) > 0 %}<div class="slim-count-delta">15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.women_diff }}名</span></div>{% elif has_any_15m %}<div class="slim-count-delta is-quiet">15分 <span class="nowrap-token">±0名</span></div>{% endif %}{% if store.usual_w_diff is not none and (store.usual_women or 0) > 0 %}{% set _uwd = (store.usual_w_diff | round(0) | int) %}<div class="slim-count-usual">普段比 <span class="nowrap-token">{% if _uwd > 0 %}+{{ _uwd }}名{% elif _uwd < 0 %}{{ _uwd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.is_suspended %}<span class="count-num-primary">--</span><span class="count-closed-sub">（休業・休止中）</span>{% elif store.live_data_missing and store.is_open_now %}<span class="count-num-primary">--</span><span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}<span class="count-num-primary">0<span class="count-num-unit">名</span></span><div class="slim-count-usual">営業中（0 : 0）</div>{% else %}<span class="count-num-primary">--</span><span class="count-closed-sub">（時間外）</span>{% endif %}</div>
                 </div>
                 <div class="count-box is-slim-m">
                     <div class="count-label">男性</div>
-                    <div class="count-num m-color" id="hero-men-num">{% if store.total > 0 %}<span class="count-num-primary">{{ store.men }}<span class="count-num-unit">名</span></span>{% if (store.men_diff or 0) > 0 %}<div class="slim-count-delta">15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.men_diff }}名</span></div>{% endif %}{% if store.usual_m_diff is not none and (store.usual_men or 0) > 0 %}{% set _umd = (store.usual_m_diff | round(0) | int) %}<div class="slim-count-usual">普段比 <span class="nowrap-token">{% if _umd > 0 %}+{{ _umd }}名{% elif _umd < 0 %}{{ _umd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.is_suspended %}<span class="count-num-primary">--</span><span class="count-closed-sub">（休業・休止中）</span>{% elif store.live_data_missing and store.is_open_now %}<span class="count-num-primary">--</span><span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}<span class="count-num-primary">0<span class="count-num-unit">名</span></span><div class="slim-count-usual">本日 <span class="nowrap-token">{{ store.today_hours_label }}</span></div>{% else %}<span class="count-num-primary">--</span><span class="count-closed-sub">（時間外）</span>{% endif %}</div>
+                    <div class="count-num m-color" id="hero-men-num">{% if store.total > 0 %}<span class="count-num-primary">{{ store.men }}<span class="count-num-unit">名</span></span>{% if (store.men_diff or 0) > 0 %}<div class="slim-count-delta">15分 <svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg> <span class="nowrap-token">+{{ store.men_diff }}名</span></div>{% elif has_any_15m %}<div class="slim-count-delta is-quiet">15分 <span class="nowrap-token">±0名</span></div>{% endif %}{% if store.usual_m_diff is not none and (store.usual_men or 0) > 0 %}{% set _umd = (store.usual_m_diff | round(0) | int) %}<div class="slim-count-usual">普段比 <span class="nowrap-token">{% if _umd > 0 %}+{{ _umd }}名{% elif _umd < 0 %}{{ _umd }}名{% else %}並み{% endif %}</span></div>{% endif %}{% elif store.is_suspended %}<span class="count-num-primary">--</span><span class="count-closed-sub">（休業・休止中）</span>{% elif store.live_data_missing and store.is_open_now %}<span class="count-num-primary">--</span><span class="count-closed-sub">（取得待機中）</span>{% elif store.is_open_now %}<span class="count-num-primary">0<span class="count-num-unit">名</span></span><div class="slim-count-usual">本日 <span class="nowrap-token">{{ store.today_hours_label }}</span></div>{% else %}<span class="count-num-primary">--</span><span class="count-closed-sub">（時間外）</span>{% endif %}</div>
                 </div>
                 <div class="count-box is-slim-r">
                     <div class="count-label">女性比率</div>
@@ -534,10 +535,8 @@
                     {% for ns in hero_nearby_stores %}
                     {% set ns_tot = (ns.women or 0) + (ns.men or 0) %}
                     <a href="/store/{{ ns.slug }}" class="hero-nearby-item" data-hero-nearby-pill="{{ ns.seo_name }}" data-compact-name="{{ ns.compact_name or ns.seo_name }}" data-hours-spec='{{ ns.hours_spec | tojson }}'>
-                        <span class="hni-left">
-                            <span class="hni-name">{{ ns.compact_name or ns.seo_name }}</span>
-                            {% if ns.walk_min and ns.walk_min <= 15 %}<span class="hni-walk">徒歩{{ ns.walk_min }}分</span>{% endif %}
-                        </span>
+                        <span class="hni-name">{{ ns.compact_name or ns.seo_name }}</span>
+                        {% if ns.walk_min and ns.walk_min <= 15 %}<span class="hni-walk">徒歩{{ ns.walk_min }}分</span>{% else %}<span class="hni-walk is-empty" aria-hidden="true"></span>{% endif %}
                         <span class="hni-counts" data-hni-counts>
                             {% if ns_tot > 0 %}
                             <span class="hni-w">女{{ ns.women }}</span><span class="hni-sep">:</span><span class="hni-m">男{{ ns.men }}</span>
@@ -2318,10 +2317,13 @@
                         const usualMNum = numOrNull(live.usual_men);
                         const todayHoursSafe = esc(heroHours.todayHoursLabel);
                         const detailSvgNe = '<svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg>';
+                        const hasAny15m = (wDiff > 0) || (mDiff > 0);
                         const wEl = document.getElementById('hero-women-num');
                         if (wEl) {
                             if (tot > 0) {
-                                const diff15Html = wDiff > 0 ? '<div class="slim-count-delta">15分 ' + detailSvgNe + ' +' + wDiff + '名</div>' : '';
+                                const diff15Html = wDiff > 0
+                                    ? '<div class="slim-count-delta">15分 ' + detailSvgNe + ' +' + wDiff + '名</div>'
+                                    : (hasAny15m ? '<div class="slim-count-delta is-quiet">15分 <span class="nowrap-token">±0名</span></div>' : '');
                                 const uSignW = uWDiff > 0 ? ('+' + uWDiff + '名') : (uWDiff < 0 ? (uWDiff + '名') : '並み');
                                 const usualWHtml = (uWDiff !== null && usualWNum !== null && usualWNum > 0) ? ('<div class="slim-count-usual">普段比 <span class="nowrap-token">' + uSignW + '</span></div>') : '';
                                 wEl.innerHTML = '<span class="count-num-primary"><span class="hero-odo-w" style="display:inline-block; line-height:1;">' + w + '</span><span class="count-num-unit">名</span></span>' + diff15Html + usualWHtml;
@@ -2339,7 +2341,9 @@
                         const mEl = document.getElementById('hero-men-num');
                         if (mEl) {
                             if (tot > 0) {
-                                const diff15MHtml = mDiff > 0 ? '<div class="slim-count-delta">15分 ' + detailSvgNe + ' +' + mDiff + '名</div>' : '';
+                                const diff15MHtml = mDiff > 0
+                                    ? '<div class="slim-count-delta">15分 ' + detailSvgNe + ' +' + mDiff + '名</div>'
+                                    : (hasAny15m ? '<div class="slim-count-delta is-quiet">15分 <span class="nowrap-token">±0名</span></div>' : '');
                                 const uSignM = uMDiff > 0 ? ('+' + uMDiff + '名') : (uMDiff < 0 ? (uMDiff + '名') : '並み');
                                 const usualMHtml = (uMDiff !== null && usualMNum !== null && usualMNum > 0) ? ('<div class="slim-count-usual">普段比 <span class="nowrap-token">' + uSignM + '</span></div>') : '';
                                 mEl.innerHTML = '<span class="count-num-primary"><span class="hero-odo-m" style="display:inline-block; line-height:1;">' + m + '</span><span class="count-num-unit">名</span></span>' + diff15MHtml + usualMHtml;
@@ -3493,7 +3497,7 @@
 
             async function syncBackgroundPushSubscription(condToUse) {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-                const reg = await navigator.serviceWorker.register('/sw.js?v=142', { updateViaCache: 'none' });
+                const reg = await navigator.serviceWorker.register('/sw.js?v=143', { updateViaCache: 'none' });
                 await navigator.serviceWorker.ready;
                 let sub = await reg.pushManager.getSubscription();
                 if (!sub) {

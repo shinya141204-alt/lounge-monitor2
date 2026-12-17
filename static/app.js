@@ -4496,13 +4496,15 @@
                 const dPt = Number(fc.pred_delta_pt || 0);
                 const dLabel = dPt > 0 ? `+${dPt}pt` : `${dPt}pt`;
                 const cleanFcWomen = stripBadgeEmojiPrefix(fc.badge_women || '1時間後もスムーズ案内圏');
-                const cleanFcMen = stripBadgeEmojiPrefix(fc.badge_men || '');
+                const cleanFcMenRaw = stripBadgeEmojiPrefix(fc.badge_men || '');
+                // Avoid repeating "60分後 XX%予測" when primaryRatioHtml right above already displays "女性比 XX%"
+                const cleanFcMen = /60分後\s*\d+%\s*予測/.test(cleanFcMenRaw) ? '' : cleanFcMenRaw;
                 const flipRiskTxt = (fc.flip_risk_pct != null && Number.isFinite(Number(fc.flip_risk_pct)))
-                    ? `<strong>${Number(fc.flip_risk_pct)}%</strong>`
-                    : '<strong>集計中</strong>';
+                    ? `男女逆転リスク <strong>${Number(fc.flip_risk_pct)}%</strong>`
+                    : '男女逆転リスク <strong>集計中</strong>';
                 const subHeadline = isWomenView
                     ? escapeHtml(cleanFcWomen)
-                    : `逆転目安 ${flipRiskTxt}${cleanFcMen ? ' ・ ' + escapeHtml(cleanFcMen) : ''}`;
+                    : `${flipRiskTxt}${cleanFcMen ? ' ・ ' + escapeHtml(cleanFcMen) : ''}`;
                 const acc = fc.accuracy || null;
                 let accHtml = '';
                 if (acc && Number(acc.resolved_count || 0) >= 3 && acc.mae_wpct != null && acc.within_10pt_pct != null && Number.isFinite(Number(acc.mae_wpct)) && Number.isFinite(Number(acc.within_10pt_pct))) {
@@ -6196,8 +6198,8 @@
                         modalStoreDetailEl.appendChild(mainEl);
                         modalStoreDetailEl.appendChild(pillEl);
                     }
-                    ctaTitleEl.textContent = `${bInfo.fullDisplayTitle}`;
-                    if (ctaSubEl) ctaSubEl.textContent = '店舗専用ページ（料金・近隣比較・2軒目）';
+                    ctaTitleEl.textContent = '料金・店舗詳細を見る ›';
+                    if (ctaSubEl) ctaSubEl.textContent = '料金システム・近隣比較・2軒目マップ';
                     modalStoreDetailEl.classList.remove('hidden');
                 } else {
                     modalStoreDetailEl.classList.add('hidden');
@@ -7452,14 +7454,20 @@
                     if (avgM > 0) preParts.push(`男性${avgM}名`);
                     diffBadgeW = `<span class="diff-badge neutral">営業時間外（${slotLabelPrefixed}: ${preParts.join(' / ')}）</span>`;
                 } else {
+                    const liveWInt = Math.round(Math.max(0, Number(liveStore.women) || 0));
+                    const liveMInt = Math.round(Math.max(0, Number(liveStore.men) || 0));
                     if (avgW > 0) {
-                        const diffW = Math.round((Number(liveStore.women) || 0) - avgW);
+                        const diffW = (liveUsualW !== null && typeof liveStore.usual_w_diff === 'number' && Number.isFinite(liveStore.usual_w_diff))
+                            ? Math.round(liveStore.usual_w_diff)
+                            : (liveWInt - avgW);
                         const clsW = diffW >= 5 ? 'hot' : (diffW > 0 ? 'up' : (diffW < 0 ? 'down' : 'neutral'));
-                        const signW = diffW > 0 ? `+${diffW}名 ${UI_SVG_ARROW_NE}` : (diffW < 0 ? `${diffW}名` : '並み');
+                        const signW = diffW > 0 ? `+${diffW}名` : (diffW < 0 ? `${diffW}名` : '並み');
                         diffBadgeW = `<span class="diff-badge ${clsW}">女性: ${slotLabelPrefixed}(${avgW}名)比 ${signW}</span>`;
                     }
                     if (avgM > 0) {
-                        const diffM = Math.round((Number(liveStore.men) || 0) - avgM);
+                        const diffM = (liveUsualM !== null && typeof liveStore.usual_m_diff === 'number' && Number.isFinite(liveStore.usual_m_diff))
+                            ? Math.round(liveStore.usual_m_diff)
+                            : (liveMInt - avgM);
                         const clsM = diffM > 0 ? 'neutral' : (diffM < 0 ? 'down' : 'neutral');
                         const signM = diffM > 0 ? `+${diffM}名` : (diffM < 0 ? `${diffM}名` : '並み');
                         diffBadgeM = `<span class="diff-badge ${clsM}">男性: ${slotLabelPrefixed}(${avgM}名)比 ${signM}</span>`;
@@ -7467,7 +7475,7 @@
                 }
             }
 
-            // Measured values only — no '深夜安定' / fixed-percent fallbacks (null = not yet measured)
+            // Measured values only — moved to deep analysis disclosure so 1st screen stays focused on "Now & +60m"
             const pickNum = (a, b) => {
                 const v = (a != null && a !== '') ? a : b;
                 const n = Number(v);
@@ -7477,21 +7485,21 @@
             const coreWpct = pickNum(data && data.core_time_wpct, liveStore.core_time_wpct);
             const midPct = pickNum(data && data.midnight_retention_pct, liveStore.midnight_retention_pct);
             const midLabel = (data && data.midnight_label_short) || liveStore.midnight_label_short || '';
-            let metricsRow = '';
-            if (coreShort || midPct !== null) {
+            const deepTraitsEl = document.getElementById('modal-deep-time-traits');
+            if (deepTraitsEl) {
                 const parts = [];
                 if (coreShort) {
-                    const wpctPart = coreWpct !== null ? `（平均${Math.round(coreWpct)}%）` : '';
-                    parts.push(`<span class="lbm-chip">狙い目 <strong>${escapeHtml(coreShort)}</strong>${wpctPart}</span>`);
+                    const wpctPart = coreWpct !== null ? `（平均女性比${Math.round(coreWpct)}%）` : '';
+                    parts.push(`<span class="lbm-chip">入りやすい時間帯 <strong>${escapeHtml(coreShort)}</strong>${wpctPart}</span>`);
                 }
                 if (midPct !== null) {
                     const midLabelPart = midLabel ? `（${escapeHtml(midLabel)}）` : '';
-                    parts.push(`<span class="lbm-chip">終電後 <strong>${Math.round(midPct)}%${midLabelPart}</strong></span>`);
+                    parts.push(`<span class="lbm-chip">終電後の人数維持率 <strong>${Math.round(midPct)}%${midLabelPart}</strong></span>`);
                 }
-                if (parts.length > 0) {
-                    metricsRow = `<div class="live-banner-metrics">${parts.join('')}</div>`;
-                }
+                deepTraitsEl.innerHTML = parts.length > 0 ? `<div class="live-banner-metrics">${parts.join('')}</div>` : '';
+                deepTraitsEl.classList.toggle('hidden', parts.length === 0);
             }
+            const metricsRow = '';
 
             const liveW = Math.max(0, Number(liveStore.women) || 0);
             const liveM = Math.max(0, Number(liveStore.men) || 0);

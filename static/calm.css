@@ -17041,16 +17041,16 @@ body.theme-light:not(.staff-mode) .container > header {
     }
 
     body:not(.staff-mode) .mobile-bottom-tabbar {
-        background: rgba(24, 24, 28, 0.82) !important;
-        backdrop-filter: saturate(180%) blur(20px) !important;
-        -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+        background: rgba(22, 22, 26, 0.88) !important;
+        backdrop-filter: saturate(180%) blur(22px) !important;
+        -webkit-backdrop-filter: saturate(180%) blur(22px) !important;
         border-top: 0.5px solid rgba(255, 255, 255, 0.12) !important;
     }
 
     body.theme-light:not(.staff-mode) .mobile-bottom-tabbar {
-        background: rgba(255, 255, 255, 0.86) !important;
-        backdrop-filter: saturate(180%) blur(20px) !important;
-        -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+        background: rgba(255, 255, 255, 0.90) !important;
+        backdrop-filter: saturate(180%) blur(22px) !important;
+        -webkit-backdrop-filter: saturate(180%) blur(22px) !important;
         border-top: 0.5px solid rgba(24, 24, 27, 0.10) !important;
     }
 }
@@ -17716,4 +17716,211 @@ body:not(.staff-mode) .live-hero-card[data-slim-hero="1"] .area-badge {
     padding: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+}
+
+/* ==========================================================================
+   33-H. 3-Company 90+ Polish Layer (v72.2)
+       - Mobile flat row: >=14px store-name right gap, monochrome/hidden momentum pill, flat-row focus indicator, transparent Light kicker
+       - PC Light: Fix #2+ card .rank-badge 17px status-dot shift & unify #header-x-btn 36px height
+       - Bottom Sheet (#analysis-modal): Fix drag-handle dark band, 2-col compact moat cards, 100% monochrome forecast/wait values,
+         single full-width verb CTA, and >=44px touch targets on close & weekday pills
+       - Store Detail (/store/<slug>): 3-column aligned walkable nearby list & @media (prefers-contrast: more) accessibility
+   ========================================================================== */
+
+/* PC Light #2+ card status-dot alignment & header button height parity */
+body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list) .ranking-item > .rank-badge {
+    width: auto !important;
+    min-width: 18px !important;
+    margin: 0 0 4px 0 !important;
+    padding: 0 !important;
+}
+
+body:not(.staff-mode) .header-controls .header-btn,
+body:not(.staff-mode) #header-x-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    box-sizing: border-box !important;
+}
+
+/* Monochrome borderless .momentum-tag across public views (zero pink pill boxes) */
+body:not(.staff-mode) .ranking-item .momentum-tag {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin-left: 6px !important;
+    color: var(--calm-sub) !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    flex-shrink: 0 !important;
+}
+
+body.theme-light:not(.staff-mode) .ranking-item .momentum-tag {
+    color: var(--calm-light-sub) !important;
+}
+
+@media (max-width: 768px) {
+    /* Mobile Light header kicker & uniform control fills (remove white box behind "63店・1分更新") */
+    body:not(.staff-mode) #live-kicker-bar,
+    body.theme-light:not(.staff-mode) #live-kicker-bar {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    body.theme-light:not(.staff-mode) .header-top-row > .header-controls .header-btn {
+        background: rgba(24, 24, 27, 0.06) !important;
+        box-shadow: none !important;
+    }
+
+    /* Generous >=14px gap between long store names and Women label + hide row momentum pill so status text never clips */
+    body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card), #pinned-list > .ranking-item.pinned-item):not(.pr-card-item),
+    body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(.ranking-item.bento-hero-card, .ranking-item:not(.bento-hero-card), #pinned-list > .ranking-item.pinned-item):not(.pr-card-item) {
+        column-gap: 14px !important;
+    }
+
+    body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) > .store-info {
+        padding-right: 4px !important;
+    }
+
+    body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item:not(.pr-card-item) .momentum-tag {
+        display: none !important;
+    }
+
+    /* Flat-row keyboard focus indicator (replaces floating 18px rounded black card box after modal Escape) */
+    body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list, #preopen-ranking-list) .ranking-item:not(.pr-card-item):focus-visible {
+        outline: none !important;
+        border-radius: 0 !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        box-shadow: inset 3px 0 0 0 var(--calm-text) !important;
+    }
+
+    body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list, #preopen-ranking-list) .ranking-item:not(.pr-card-item):focus-visible {
+        outline: none !important;
+        border-radius: 0 !important;
+        background: rgba(24, 24, 27, 0.035) !important;
+        box-shadow: inset 3px 0 0 0 #18181b !important;
+    }
+
+    /* Fix dark band behind bottom-sheet drag handle (match modal-content #1a1a1e / #ffffff instead of body #111113) */
+    body:not(.theme-light):not(.staff-mode) #analysis-modal .modal-header {
+        box-shadow: 0 -18px 0 0 #1a1a1e !important;
+    }
+
+    body.theme-light:not(.staff-mode) #analysis-modal .modal-header {
+        box-shadow: 0 -18px 0 0 #ffffff !important;
+    }
+}
+
+/* Bottom Sheet (#analysis-modal): 40px circular close (44px hit), 44px weekday hit targets, 2-col monochrome moat cards, & 1-line full-width verb CTA */
+body:not(.staff-mode) #analysis-modal .modal-header .close-btn-pill {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+}
+
+body:not(.staff-mode) #analysis-modal #weekday-filter-buttons .chart-filter-btn {
+    position: relative;
+    min-width: 34px !important;
+    min-height: 34px !important;
+}
+
+body:not(.staff-mode) #analysis-modal #weekday-filter-buttons .chart-filter-btn::after {
+    content: "";
+    position: absolute;
+    inset: -5px -3px;
+}
+
+@media (min-width: 360px) {
+    body:not(.staff-mode) #analysis-modal #modal-moat-forecast-box .moat-modal-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+}
+
+body:not(.theme-light):not(.staff-mode) #analysis-modal #modal-moat-forecast-box :is(.moat-card-primary, .moat-card-primary strong) {
+    color: var(--calm-text) !important;
+}
+
+body.theme-light:not(.staff-mode) #analysis-modal #modal-moat-forecast-box :is(.moat-card-primary, .moat-card-primary strong) {
+    color: var(--calm-light-text) !important;
+}
+
+body:not(.theme-light):not(.staff-mode) #analysis-modal #modal-moat-forecast-box :is(.moat-source-chip, .moat-delta-chip, .moat-weather-chip) {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: none !important;
+    color: var(--calm-sub) !important;
+}
+
+body.theme-light:not(.staff-mode) #analysis-modal #modal-moat-forecast-box :is(.moat-source-chip, .moat-delta-chip, .moat-weather-chip) {
+    background: rgba(24, 24, 27, 0.06) !important;
+    border: none !important;
+    color: var(--calm-light-sub) !important;
+}
+
+body:not(.staff-mode) #analysis-modal #modal-store-detail-link.modal-store-page-cta:not(.hidden) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 46px !important;
+    padding: 11px 16px !important;
+    border-radius: 13px !important;
+    text-align: center !important;
+}
+
+body:not(.staff-mode) #analysis-modal #modal-store-detail-link .modal-store-cta-main {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+body:not(.staff-mode) #analysis-modal #modal-store-detail-link .modal-store-cta-title {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+}
+
+body:not(.staff-mode) #analysis-modal #modal-store-detail-link :is(.modal-store-cta-sub, .modal-store-cta-pill) {
+    display: none !important;
+}
+
+/* Store Detail Nearby Walkable Strip: 3-column razor-aligned Name | Walk | Monochrome Counts */
+body:not(.staff-mode) .hero-nearby-item {
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    gap: 8px 10px !important;
+}
+
+body:not(.staff-mode) .hero-nearby-item .hni-walk.is-empty {
+    display: block;
+    width: 0;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+/* High-Contrast OS Accessibility (@media (prefers-contrast: more)) */
+@media (prefers-contrast: more) {
+    body:not(.staff-mode) .container > header,
+    body:not(.staff-mode) .mobile-bottom-tabbar {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    body:not(.theme-light):not(.staff-mode) .container > header {
+        background: #111113 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.32) !important;
+    }
+    body.theme-light:not(.staff-mode) .container > header {
+        background: #f6f6f7 !important;
+        border-bottom: 1px solid rgba(24, 24, 27, 0.32) !important;
+    }
+    body:not(.theme-light):not(.staff-mode) .mobile-bottom-tabbar {
+        background: #1a1a1e !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.32) !important;
+    }
+    body.theme-light:not(.staff-mode) .mobile-bottom-tabbar {
+        background: #ffffff !important;
+        border-top: 1px solid rgba(24, 24, 27, 0.32) !important;
+    }
 }

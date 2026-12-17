@@ -1167,11 +1167,13 @@ def attach_store_benchmarks(item: dict, sname: str, w: int, m: int, benchmarks: 
 
     tot = w + m
     if tot > 0 and usual_w is not None:
-        w_diff_usual = int(round(w - usual_w))
+        avg_w_int = int(math.floor(max(0.0, float(usual_w)) + 0.5))
+        w_diff_usual = int(w - avg_w_int)
     else:
         w_diff_usual = None
     if tot > 0 and usual_m is not None:
-        m_diff_usual = int(round(m - usual_m))
+        avg_m_int = int(math.floor(max(0.0, float(usual_m)) + 0.5))
+        m_diff_usual = int(m - avg_m_int)
     else:
         m_diff_usual = None
 

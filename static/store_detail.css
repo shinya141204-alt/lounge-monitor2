@@ -1196,6 +1196,11 @@ body.theme-light .store-dossier-byline { border-top-color: rgba(24, 24, 27, 0.10
     white-space: nowrap;
 }
 
+.live-hero-card .slim-count-delta.is-quiet {
+    color: var(--text-sub);
+    font-weight: 500;
+}
+
 .live-hero-card .slim-count-usual {
     font-size: 0.7rem;
     font-weight: 500;
@@ -1334,9 +1339,60 @@ body.theme-light .store-subtab-bar.is-sticky-jump {
 }
 
 @media (max-width: 768px) {
+    .portal-wrap {
+        padding-top: 8px !important;
+    }
+    .portal-top-header {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        padding: 2px 0 4px !important;
+        margin-bottom: 2px !important;
+        border-bottom: none !important;
+    }
+    .portal-top-header .portal-brand-sub {
+        display: none !important;
+    }
+    .portal-top-header .portal-brand-title {
+        font-size: 1.02rem !important;
+    }
+    .portal-top-header > span {
+        font-size: 0.69rem !important;
+        white-space: nowrap;
+    }
+    .portal-top-header #store-live-updated {
+        color: var(--text-sub) !important;
+        font-weight: 500 !important;
+    }
+    .portal-global-nav-row {
+        margin: 0 0 6px !important;
+        padding: 2px 0 !important;
+        border: none !important;
+    }
+    .portal-global-nav-row .portal-theme-toggle-btn {
+        min-height: 36px !important;
+        padding: 5px 12px !important;
+        border-radius: 999px !important;
+        border: none !important;
+        background: rgba(255, 255, 255, 0.07) !important;
+    }
+    body.theme-light .portal-global-nav-row .portal-theme-toggle-btn {
+        background: rgba(24, 24, 27, 0.06) !important;
+    }
     .breadcrumb {
-        margin-bottom: 8px !important;
-        font-size: 0.74rem !important;
+        display: block !important;
+        white-space: nowrap !important;
+        overflow-x: auto !important;
+        scrollbar-width: none !important;
+        margin: 0 0 8px !important;
+        padding: 0 !important;
+        font-size: 0.71rem !important;
+        line-height: 1.3 !important;
+    }
+    .breadcrumb::-webkit-scrollbar {
+        display: none;
     }
 }
 

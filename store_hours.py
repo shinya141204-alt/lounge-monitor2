@@ -153,7 +153,24 @@ def _fmt_hour_span(open_h: int, close_h: int) -> str:
 
 
 def get_store_schedule_spec(store_name: str) -> dict:
-    return STORE_BUSINESS_HOURS.get(store_name, DEFAULT_SPEC)
+    if not store_name:
+        return DEFAULT_SPEC
+    direct = STORE_BUSINESS_HOURS.get(store_name)
+    if direct is not None:
+        return direct
+    try:
+        import store_master
+        internal = store_master.to_internal_store_name(store_name)
+        if internal and internal in STORE_BUSINESS_HOURS:
+            return STORE_BUSINESS_HOURS[internal]
+        slug = store_master.slug_of(store_name)
+        if slug:
+            by_slug = store_master.store_by_slug(slug)
+            if by_slug and by_slug in STORE_BUSINESS_HOURS:
+                return STORE_BUSINESS_HOURS[by_slug]
+    except Exception:
+        pass
+    return DEFAULT_SPEC
 
 
 def get_business_hours_status(store_name: str, now_jst: datetime.datetime = None, total_guests: int = 0) -> dict:
