@@ -144,13 +144,18 @@
             background: var(--calm-light-surface-2, #f2f2f5) !important;
             border: none !important;
         }
-        body.theme-light .w-color,
+        body.theme-light .w-color:not(#hero-women-num),
         body.theme-light .store-dossier-subhead.is-women {
             color: var(--calm-light-women-strong, #9f1239) !important;
         }
-        body.theme-light .m-color,
+        body.theme-light .m-color:not(#hero-men-num),
         body.theme-light .store-dossier-subhead.is-men {
             color: var(--calm-light-men-strong, #1e40af) !important;
+        }
+        body.theme-light #hero-women-num,
+        body.theme-light #hero-men-num,
+        body.theme-light #hero-wpct-num {
+            color: #18181b !important;
         }
         body:not(.staff-mode) .btn-primary,
         body:not(.staff-mode) .btn-secondary {
