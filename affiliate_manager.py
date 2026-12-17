@@ -419,7 +419,11 @@ def build_store_smart_cta(
         next_step_reason = (
             "現在 営業時間外（来店前の条件・近隣稼働店を確認できます）"
             if not is_open_now
-            else f"現在 女性{women}名・男性{men}名（立ち上がり前・少人数帯）"
+            else (
+                "現在 営業中（0 : 0・立ち上がり前）"
+                if tot == 0
+                else f"現在 女性{women}名・男性{men}名（立ち上がり前・少人数帯）"
+            )
         )
     elif is_late_night:
         slot_id = "second_venue_reservation"

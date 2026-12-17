@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=69"
+        expected_calm = "/static/calm.css?v=70"
         expected_portal = "/static/portal.css?v=24"
         expected_guide_css = "/static/guide.css?v=3"
-        expected_store_detail_css = "/static/store_detail.css?v=4"
-        expected_app_js = "/static/app.js?v=20261216_1"
+        expected_store_detail_css = "/static/store_detail.css?v=5"
+        expected_app_js = "/static/app.js?v=20261217_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=140"
-        expected_cache_name = "aiseki-navi-v140"
+        expected_sw_url = "/sw.js?v=141"
+        expected_cache_name = "aiseki-navi-v141"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4070,6 +4070,169 @@ class UiAuditRegressionTests(unittest.TestCase):
                         self.assertLessEqual(dlg_check["overflowX"], 0)
 
                     ctx.close()
+                finally:
+                    browser.close()
+
+    def test_v72_apple_hig_redesign_and_p0_guards(self):
+        """v72: Apple HIG UI/UX redesign (monochrome numbers + 2-color bars, mobile flat rows, 2-layer glass, P0 data/baseline/CTA fixes)."""
+        app_js_path = os.path.join(PROJECT_ROOT, "static", "app.js")
+        with open(app_js_path, "r", encoding="utf-8") as f:
+            app_js_src = f.read()
+        self.assertNotIn("[0, 0, 0, 0]", app_js_src)
+        self.assertNotIn('preserveAspectRatio="none"', app_js_src)
+
+        try:
+            from playwright.sync_api import sync_playwright
+            from urllib.parse import urlsplit
+        except ImportError:
+            return
+
+        base = "http://aiseki.local"
+
+        def attach_router(context):
+            def handle_route(route):
+                u = urlsplit(route.request.url)
+                if u.netloc != "aiseki.local":
+                    route.abort()
+                    return
+                path_qs = u.path + (("?" + u.query) if u.query else "")
+                if u.path.startswith("/api/analysis/"):
+                    import json as _json
+                    empty_analysis = {
+                        "hourly": {str(h): 0 for h in range(24)},
+                        "hourly_men": {str(h): 0 for h in range(24)},
+                        "hourly_by_weekday": {d: {str(h): 0 for h in range(24)} for d in ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")},
+                        "hourly_men_by_weekday": {d: {str(h): 0 for h in range(24)} for d in ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")},
+                        "weekday": {},
+                        "weekday_men": {},
+                        "recent_trend": [],
+                    }
+                    route.fulfill(status=200, headers={"Content-Type": "application/json"}, body=_json.dumps(empty_analysis))
+                    return
+                resp = self.client.open(path_qs, method=route.request.method)
+                try:
+                    headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")}
+                    route.fulfill(status=resp.status_code, headers=headers, body=resp.get_data())
+                finally:
+                    resp.close()
+            context.route("**/*", handle_route)
+
+        import datetime as _dt
+        now_str = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M:%S")
+        jis_raw = store_master.store_by_slug("jis-shinjuku") or "JIS SHINJUKU"
+        aso_raw = store_master.store_by_slug("asobibar-shinjuku") or "ASOBIBAR 新宿"
+        stores = [
+            {"name": jis_raw, "source": "jis", "region": "Kanto", "women": 50, "men": 4, "total": 54, "women_diff": 8, "men_diff": 0, "is_open_now": True, "timestamp": now_str},
+            {"name": aso_raw, "source": "asobibar", "region": "Kanto", "women": 18, "men": 12, "total": 30, "women_diff": 0, "men_diff": 0, "is_open_now": True, "timestamp": now_str},
+            {"name": "OLG 新宿", "source": "oriental", "region": "Kanto", "women": 24, "men": 10, "total": 34, "women_diff": 2, "men_diff": 0, "is_open_now": True, "timestamp": now_str},
+        ]
+        with app_module.data_lock:
+            app_module.latest_data["full_data"] = copy.deepcopy(stores)
+            app_module.latest_data["top5"] = copy.deepcopy(stores)
+            app_module.latest_data["last_updated"] = now_str
+            app_module.latest_data["status"] = "ok"
+        app_module.clear_fast_http_caches()
+
+        with patch.object(app_module, "trigger_background_fetch_if_needed", lambda *a, **kw: None), \
+             patch("logger.get_client", return_value=None):
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                try:
+                    # 1) Mobile 375x812: Apple Stocks flat row + monochrome counts + 2-layer glass + modal hierarchy & zero (0名)比
+                    ctx_m = browser.new_context(viewport={"width": 375, "height": 812}, service_workers="block")
+                    attach_router(ctx_m)
+                    mp = ctx_m.new_page()
+                    cdp = ctx_m.new_cdp_session(mp)
+                    cdp.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-transparency", "value": "no-preference"}]})
+                    mp.goto(base + "/", wait_until="domcontentloaded")
+                    mp.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important; }")
+                    mp.wait_for_timeout(150)
+
+                    mob_state = mp.evaluate("""() => {
+                        const row = document.querySelector('#ranking-list .ranking-item:not(.pr-card-item)');
+                        const wCount = row ? row.querySelector('.stat.ladies .count') : null;
+                        const mCount = row ? row.querySelector('.stat.men .count') : null;
+                        const hdr = document.querySelector('.container > header');
+                        const bnav = document.getElementById('mobile-bottom-tabbar');
+                        const hdrBf = hdr ? (getComputedStyle(hdr).backdropFilter || getComputedStyle(hdr).webkitBackdropFilter || '') : '';
+                        const bnavBf = bnav ? (getComputedStyle(bnav).backdropFilter || getComputedStyle(bnav).webkitBackdropFilter || '') : '';
+                        return {
+                            rowRadius: row ? getComputedStyle(row).borderTopLeftRadius : '',
+                            rowBg: row ? getComputedStyle(row).backgroundColor : '',
+                            wColor: wCount ? getComputedStyle(wCount).color : '',
+                            mColor: mCount ? getComputedStyle(mCount).color : '',
+                            hdrBf,
+                            bnavBf,
+                        };
+                    }""")
+                    self.assertEqual(mob_state["rowRadius"], "0px")
+                    self.assertEqual(mob_state["rowBg"], "rgba(0, 0, 0, 0)")
+                    self.assertEqual(mob_state["wColor"], mob_state["mColor"])
+                    self.assertIn("blur", mob_state["hdrBf"])
+                    self.assertIn("blur", mob_state["bnavBf"])
+
+                    mp.locator("#ranking-list .ranking-item:not(.pr-card-item)").first.click()
+                    mp.wait_for_timeout(180)
+                    sheet_state = mp.evaluate("""() => {
+                        const mc = document.querySelector('#analysis-modal .modal-content');
+                        const banner = document.getElementById('live-comparison-banner');
+                        const qspec = document.getElementById('modal-quick-spec-bar');
+                        const mcBf = mc ? (getComputedStyle(mc).backdropFilter || getComputedStyle(mc).webkitBackdropFilter || 'none') : '';
+                        return {
+                            mcBf,
+                            bannerTop: banner ? banner.getBoundingClientRect().top : 9999,
+                            qspecTop: qspec ? qspec.getBoundingClientRect().top : 0,
+                            bannerText: banner ? banner.innerText : '',
+                        };
+                    }""")
+                    self.assertEqual(sheet_state["mcBf"], "none")
+                    self.assertLess(sheet_state["bannerTop"], sheet_state["qspecTop"])
+                    self.assertNotIn("(0名)比", sheet_state["bannerText"])
+
+                    # 2) Store detail /store/jis-shinjuku on 375x812: symmetrical Women/Men digit baseline & zero nearby `...` ellipsis
+                    mp.goto(base + "/store/jis-shinjuku", wait_until="domcontentloaded")
+                    mp.wait_for_timeout(150)
+                    detail_state = mp.evaluate("""() => {
+                        const wp = document.querySelector('#hero-women-num .count-num-primary');
+                        const mpEl = document.querySelector('#hero-men-num .count-num-primary');
+                        const hni = document.querySelector('.hero-nearby-item .hni-name');
+                        return {
+                            hasPrimary: Boolean(wp && mpEl),
+                            topDelta: (wp && mpEl) ? Math.abs(wp.getBoundingClientRect().top - mpEl.getBoundingClientRect().top) : 99,
+                            wColor: wp ? getComputedStyle(wp).color : '',
+                            mColor: mpEl ? getComputedStyle(mpEl).color : '',
+                            hniWhiteSpace: hni ? getComputedStyle(hni).whiteSpace : 'normal',
+                            overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        };
+                    }""")
+                    self.assertTrue(detail_state["hasPrimary"])
+                    self.assertLessEqual(detail_state["topDelta"], 1.5)
+                    self.assertEqual(detail_state["wColor"], detail_state["mColor"])
+                    self.assertEqual(detail_state["hniWhiteSpace"], "normal")
+                    self.assertLessEqual(detail_state["overflowX"], 0)
+                    ctx_m.close()
+
+                    # 3) PC 1280x900: Right Inspector 1-line full-width primary CTA & zero empty `- - - -` bar chart
+                    ctx_pc = browser.new_context(viewport={"width": 1280, "height": 900}, service_workers="block")
+                    attach_router(ctx_pc)
+                    pp = ctx_pc.new_page()
+                    pp.goto(base + "/", wait_until="domcontentloaded")
+                    pp.wait_for_timeout(180)
+                    pc_state = pp.evaluate("""() => {
+                        const cta = document.querySelector('#pc-store-inspector .is-apple-primary-cta');
+                        const emptyBars = document.querySelector('#pc-store-inspector .cmi-embedded-chart');
+                        return {
+                            hasCta: !!cta,
+                            ctaH: cta ? Math.round(cta.getBoundingClientRect().height) : 999,
+                            ctaWhiteSpace: cta ? getComputedStyle(cta).whiteSpace : '',
+                            hasEmptyBarChart: !!emptyBars,
+                        };
+                    }""")
+                    self.assertTrue(pc_state["hasCta"])
+                    self.assertLessEqual(pc_state["ctaH"], 52)
+                    self.assertEqual(pc_state["ctaWhiteSpace"], "nowrap")
+                    self.assertFalse(pc_state["hasEmptyBarChart"])
+                    ctx_pc.close()
                 finally:
                     browser.close()
 

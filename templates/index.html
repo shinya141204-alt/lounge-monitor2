@@ -147,8 +147,8 @@
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
     <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=69" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261216_1" as="script">
+    <link rel="stylesheet" href="/static/calm.css?v=70" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261217_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -1043,13 +1043,13 @@
                             </div>
                         </div>
                         {% set top_slug = (top_s.name | store_linkable_slug) %}
-                        <div class="cmi-actions">
+                        <div class="cmi-actions cmi-actions-compact">
                             {% if top_slug %}
-                            <a href="/store/{{ top_slug }}" class="cmi-store-page-link" data-cushion="1">店舗専用ページ（料金・近隣比較・2軒目） ›</a>
+                            <a href="/store/{{ top_slug }}" class="cmi-store-page-link is-apple-primary-cta" data-cushion="1">料金・店舗詳細を見る ›</a>
                             {% endif %}
-                            <div class="cmi-sub-row">
-                                <button type="button" class="cmi-secondary-btn" data-ui-click="openModal" data-ui-arg="{{ top_s.name }}">曜日・時間帯グラフ</button>
-                                <button type="button" class="cmi-secondary-btn" data-ui-click="shareStoreStatus" data-ui-arg="{{ top_s.name }}" data-ui-arg2="line">相方にLINEで送る</button>
+                            <div class="cmi-actions-subrow">
+                                <button type="button" class="cmi-secondary-btn is-apple-tonal-btn" data-ui-click="openModal" data-ui-arg="{{ top_s.name }}">曜日・時間帯グラフ</button>
+                                <button type="button" class="cmi-secondary-btn is-apple-tonal-btn" data-ui-click="shareStoreStatus" data-ui-arg="{{ top_s.name }}" data-ui-arg2="line">相方にLINEで送る</button>
                             </div>
                         </div>
                         {% endif %}
@@ -2022,12 +2022,23 @@
             <div class="sheet-drag-handle" aria-hidden="true"></div>
             <div class="modal-header">
                 <h2 id="modal-store-name">Store Name</h2>
-                <button class="close-btn-pill" data-ui-click="closeModal" aria-label="閉じる">✕ 閉じる</button>
+                <button class="close-btn-pill" data-ui-click="closeModal" aria-label="閉じる">✕<span class="close-btn-txt-sr"> 閉じる</span></button>
             </div>
-            <div id="modal-quick-spec-bar" class="modal-quick-spec-bar hidden"></div>
-            
-            <!-- Live vs Historical Comparison Banner (Slim 1 Unified: shown first so headcount is top-of-sheet) -->
+
+            <!-- 1. Apple Maps Place Card Order: Current Live Headcounts & 2-Color Ratio Bar FIRST -->
             <div id="live-comparison-banner" class="comparison-banner hidden"></div>
+
+            <!-- 2. 60-Min Ratio Forecast & Real Wait Inference -->
+            <div id="modal-moat-forecast-box" class="modal-moat-box hidden"></div>
+
+            <!-- 3. Primary Full-Width Store Detail CTA & Secondary Tonal Actions -->
+            <a id="modal-store-detail-link" href="/areas" class="modal-store-page-cta hidden" data-cushion="1">
+                <span class="modal-store-cta-main">
+                    <span class="modal-store-cta-title">料金・店舗詳細を見る</span>
+                    <span class="modal-store-cta-sub">料金システム・近隣比較・2軒目マップ</span>
+                </span>
+                <span class="modal-store-cta-pill">詳細 ›</span>
+            </a>
 
             {% if not is_staff %}
             <div id="modal-top-consult-bar" class="modal-top-consult-bar">
@@ -2043,10 +2054,7 @@
             <div id="modal-quick-watch-status" class="hero-quick-watch-feedback" role="status" aria-live="polite"></div>
             {% endif %}
 
-            <!-- 60-Min AI Ratio Forecast & Real Wait Inference (Compact 2-Card Summary) -->
-            <div id="modal-moat-forecast-box" class="modal-moat-box hidden"></div>
-
-            <!-- Immediate Hourly Average by Weekday Section (Visible in 1st Screen per Google Maps / Swarm pattern) -->
+            <!-- 4. Hourly Dual-Series Chart -->
             <div class="chart-container hourly-analysis-section">
                 <div class="hourly-head-inline">
                     <h3>時間帯別の男女推移</h3>
@@ -2066,14 +2074,8 @@
                 </div>
             </div>
 
-            <!-- Modal Store Detail Bridge -->
-            <a id="modal-store-detail-link" href="/areas" class="modal-store-page-cta hidden" data-cushion="1">
-                <span class="modal-store-cta-main">
-                    <span class="modal-store-cta-title">この店舗の専用ページ</span>
-                    <span class="modal-store-cta-sub">料金・近隣比較・2軒目マップ</span>
-                </span>
-                <span class="modal-store-cta-pill">詳細を見る ›</span>
-            </a>
+            <!-- 5. Quick Spec, Google Maps & Nearby Same-Area Rivals -->
+            <div id="modal-quick-spec-bar" class="modal-quick-spec-bar hidden"></div>
 
             <!-- Deep Historical & UGC Logs (Collapsed on public mobile to eliminate 5,726px scroll wall; open in staff mode) -->
             <details id="modal-deep-logs-disclosure" class="sheet-more-details"{% if is_staff %} open{% endif %}>
@@ -3223,7 +3225,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261216_1" defer></script>
+    <script src="/static/app.js?v=20261217_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

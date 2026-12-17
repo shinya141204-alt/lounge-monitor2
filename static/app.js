@@ -5476,42 +5476,63 @@
             );
         }
 
-        function _buildInspectorSparklineSvg(points, isLight) {
-            const vals = Array.isArray(points) && points.length >= 2 ? points.map(v => Math.max(0, Number(v) || 0)) : [0, 0, 0, 0];
-            const width = 260;
-            const height = 46;
-            const padX = 6;
-            const padTop = 7;
-            const padBottom = 7;
-            const maxVal = Math.max(...vals, 5);
+        function _buildInspectorSparklineSvg(points, isLight, opts) {
+            const cleanVals = Array.isArray(points)
+                ? points.filter(v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))).map(v => Math.max(0, Number(v)))
+                : [];
+            if (cleanVals.length < 2) {
+                return '';
+            }
+            const width = 320;
+            const height = 52;
+            const padX = 8;
+            const padTop = 8;
+            const padBottom = 8;
+            const maxVal = Math.max(...cleanVals, 5);
             const minVal = 0;
             const span = Math.max(1, maxVal - minVal);
-            const stepX = (width - padX * 2) / Math.max(1, vals.length - 1);
+            const stepX = (width - padX * 2) / Math.max(1, cleanVals.length - 1);
 
-            const coords = vals.map((v, idx) => {
+            const coords = cleanVals.map((v, idx) => {
                 const x = +(padX + idx * stepX).toFixed(1);
                 const y = +(height - padBottom - ((v - minVal) / span) * (height - padTop - padBottom)).toFixed(1);
                 return { x, y };
             });
 
-            let linePath = `M${coords[0].x},${coords[0].y}`;
-            for (let i = 0; i < coords.length - 1; i++) {
+            const hasForecastTail = Boolean(opts && opts.forecastTail && coords.length >= 3);
+            const solidEndIdx = hasForecastTail ? coords.length - 2 : coords.length - 1;
+
+            let solidPath = `M${coords[0].x},${coords[0].y}`;
+            for (let i = 0; i < solidEndIdx; i++) {
                 const p0 = coords[i];
                 const p1 = coords[i + 1];
                 const cx = +((p0.x + p1.x) / 2).toFixed(1);
-                linePath += ` C${cx},${p0.y} ${cx},${p1.y} ${p1.x},${p1.y}`;
+                solidPath += ` C${cx},${p0.y} ${cx},${p1.y} ${p1.x},${p1.y}`;
             }
-            const lastPt = coords[coords.length - 1];
-            const firstPt = coords[0];
-            const areaPath = `${linePath} L${lastPt.x},${height} L${firstPt.x},${height} Z`;
-            const strokeHex = isLight ? '#be123c' : '#f4a8b8';
-            const fillRgba = isLight ? 'rgba(190, 18, 60, 0.10)' : 'rgba(244, 168, 184, 0.14)';
-            const dotStroke = isLight ? '#ffffff' : '#111113';
 
-            return `<svg viewBox="0 0 ${width} ${height}" width="100%" height="46" preserveAspectRatio="none" aria-hidden="true" style="display:block; overflow:visible;">
+            let forecastPath = '';
+            if (hasForecastTail) {
+                const pNow = coords[solidEndIdx];
+                const pPred = coords[coords.length - 1];
+                const cx = +((pNow.x + pPred.x) / 2).toFixed(1);
+                forecastPath = `M${pNow.x},${pNow.y} C${cx},${pNow.y} ${cx},${pPred.y} ${pPred.x},${pPred.y}`;
+            }
+
+            const areaEndPt = coords[solidEndIdx];
+            const firstPt = coords[0];
+            const areaPath = `${solidPath} L${areaEndPt.x},${height} L${firstPt.x},${height} Z`;
+            const strokeHex = isLight ? '#e11d48' : '#f47296';
+            const fillRgba = isLight ? 'rgba(225, 29, 72, 0.10)' : 'rgba(244, 114, 150, 0.14)';
+            const dotStroke = isLight ? '#ffffff' : '#1a1a1e';
+            const nowPt = coords[solidEndIdx];
+            const predPt = coords[coords.length - 1];
+
+            return `<svg viewBox="0 0 ${width} ${height}" width="100%" height="52" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:block; overflow:visible;">
                 <path d="${areaPath}" fill="${fillRgba}"></path>
-                <path d="${linePath}" fill="none" stroke="${strokeHex}" stroke-width="2.4" stroke-linecap="round"></path>
-                <circle cx="${lastPt.x}" cy="${lastPt.y}" r="3.8" fill="${strokeHex}" stroke="${dotStroke}" stroke-width="1.6"></circle>
+                <path d="${solidPath}" fill="none" stroke="${strokeHex}" stroke-width="2.2" stroke-linecap="round"></path>
+                ${forecastPath ? `<path d="${forecastPath}" fill="none" stroke="${strokeHex}" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity="0.88"></path>` : ''}
+                <circle cx="${nowPt.x}" cy="${nowPt.y}" r="3.6" fill="${strokeHex}" stroke="${dotStroke}" stroke-width="1.6"></circle>
+                ${hasForecastTail ? `<circle cx="${predPt.x}" cy="${predPt.y}" r="3.2" fill="${dotStroke}" stroke="${strokeHex}" stroke-width="1.8"></circle>` : ''}
             </svg>`;
         }
 
@@ -5639,6 +5660,8 @@
             let curvePoints = [];
             let curveLabel = '';
             let curveRight = '';
+            let isForecastSpark = false;
+            const hasUsual = typeof target.usual_women === 'number' && Number.isFinite(target.usual_women) && target.usual_women > 0;
 
             if (cached && cached.data && cached.data.hourly) {
                 const dayKeys = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -5649,19 +5672,27 @@
                 const maxSlotVal = Math.max(...curvePoints);
                 const maxIdx = curvePoints.indexOf(maxSlotVal);
                 const peakHour = slotHours[maxIdx >= 0 ? maxIdx : 3];
-                curveLabel = '同曜日の女性推移（19時〜翌1時）';
                 if (maxSlotVal > 0) {
+                    curveLabel = '同曜日の女性推移（19時〜翌1時）';
                     curveRight = `ピーク目安 ${peakHour}時頃（約${Math.round(maxSlotVal)}名）`;
+                } else if (hasUsual && hasPred && tot > 0) {
+                    curveLabel = 'いま〜60分後の女性人数見通し';
+                    curvePoints = [Math.max(0, target.usual_women), w, predW];
+                    isForecastSpark = true;
+                    const diff60 = predW - w;
+                    const diffStr = diff60 > 0 ? `+${diff60}` : (diff60 < 0 ? `${diff60}` : '横ばい');
+                    curveRight = `60分後予測 約${predW}名（${diffStr}）`;
                 } else {
+                    curveLabel = 'いま〜60分後の女性人数見通し';
                     curvePoints = [];
                     curveRight = hasPred ? `60分後予測 約${predW}名` : '';
                 }
             } else {
                 // Measured-only sparkline: requires both usual_women and pred_60m_women (no synthetic lead-in point)
-                const hasUsual = typeof target.usual_women === 'number' && Number.isFinite(target.usual_women);
                 curveLabel = 'いま〜60分後の女性人数見通し';
                 if (hasUsual && hasPred && tot > 0) {
                     curvePoints = [Math.max(0, target.usual_women), w, predW];
+                    isForecastSpark = true;
                 } else {
                     curvePoints = [];
                 }
@@ -5700,7 +5731,7 @@
                     <div class="cmi-hop-box">
                         <div style="min-width:0;">
                             <div class="cmi-hop-kicker">${hopKicker}</div>
-                            <div class="cmi-hop-name">${escapeHtml(altBrand.fullDisplayTitle)}（女性${altW}・男性${altM}）</div>
+                            <div class="cmi-hop-name">${escapeHtml(altBrand.fullDisplayTitle)} <span class="u-nowrap">（女性${altW}・男性${altM}）</span></div>
                         </div>
                         <button type="button" class="cmi-hop-btn" data-hop-target="1">切替 ›</button>
                     </div>
@@ -5738,54 +5769,61 @@
             const activeInspDay = _pcInspectorSelectedDay || defaultDayKey;
             const nowJstHr = getJstHour();
             let inspChartHtml = '';
+            let renderedHourlyBars = false;
             if (cached && cached.data && (cached.data.hourly_by_weekday || cached.data.hourly)) {
                 const wMap = (cached.data.hourly_by_weekday && cached.data.hourly_by_weekday[activeInspDay]) || cached.data.hourly || {};
                 const mMap = (cached.data.hourly_men_by_weekday && cached.data.hourly_men_by_weekday[activeInspDay]) || cached.data.hourly_men || {};
                 const hrs = [18, 19, 20, 21, 22, 23, 0, 1, 2, 3];
                 const barRows = hrs.map(h => [h, Math.max(0, Number(wMap[h] || 0)), Math.max(0, Number(mMap[h] || 0))]);
-                const maxBar = Math.max(...barRows.map(r => Math.max(r[1], r[2])), 20);
-                const barsHtml = barRows.map(([h, fw, fm]) => {
-                    const totH = fw + fm;
-                    const pctTxt = totH > 0 ? `${Math.round((fw / totH) * 100)}%` : '-';
-                    const fPx = fw > 0 ? Math.max(4, Math.round((fw / maxBar) * 66)) : 2;
-                    const mPx = fm > 0 ? Math.max(4, Math.round((fm / maxBar) * 66)) : 2;
-                    const isCur = h === nowJstHr;
-                    return `<div class="cmi-hbar-col${isCur ? ' is-now' : ''}">
-                        <span class="cmi-hbar-pct">${pctTxt}</span>
-                        <div class="cmi-hbar-pair">
-                            <span class="cmi-hbar-w" style="height:${fPx}px"></span>
-                            <span class="cmi-hbar-m" style="height:${mPx}px"></span>
+                const hasAnyHourlyData = barRows.some(r => r[1] > 0 || r[2] > 0);
+                if (hasAnyHourlyData) {
+                    renderedHourlyBars = true;
+                    const maxBar = Math.max(...barRows.map(r => Math.max(r[1], r[2])), 20);
+                    const barsHtml = barRows.map(([h, fw, fm]) => {
+                        const totH = fw + fm;
+                        const pctTxt = totH > 0 ? `${Math.round((fw / totH) * 100)}%` : '-';
+                        const fPx = fw > 0 ? Math.max(4, Math.round((fw / maxBar) * 66)) : 2;
+                        const mPx = fm > 0 ? Math.max(4, Math.round((fm / maxBar) * 66)) : 2;
+                        const isCur = h === nowJstHr;
+                        return `<div class="cmi-hbar-col${isCur ? ' is-now' : ''}">
+                            <span class="cmi-hbar-pct">${pctTxt}</span>
+                            <div class="cmi-hbar-pair">
+                                <span class="cmi-hbar-w" style="height:${fPx}px"></span>
+                                <span class="cmi-hbar-m" style="height:${mPx}px"></span>
+                            </div>
+                            <span class="cmi-hbar-hr">${h}時</span>
+                        </div>`;
+                    }).join('');
+                    const dayBtnsHtml = dayDefs.map(([dk, dl]) =>
+                        `<button type="button" class="cmi-day-btn${activeInspDay === dk ? ' active' : ''}" data-insp-day="${dk}">${dl}</button>`
+                    ).join('');
+                    inspChartHtml = `
+                        <div class="cmi-embedded-chart">
+                            <div class="cmi-echart-head">
+                                <span class="cmi-echart-title">時間帯別・曜日別の混雑推移</span>
+                                <div class="cmi-day-strip">${dayBtnsHtml}</div>
+                            </div>
+                            <div class="cmi-hbar-grid">${barsHtml}</div>
+                            <div class="cmi-echart-foot">
+                                <span class="cmi-echart-legend"><i class="is-w"></i>女性 <i class="is-m"></i>男性</span>
+                                <span>${escapeHtml(target.core_time_short ? '狙い目 ' + target.core_time_short : (curveRight || '実測平均'))}</span>
+                            </div>
                         </div>
-                        <span class="cmi-hbar-hr">${h}時</span>
-                    </div>`;
-                }).join('');
-                const dayBtnsHtml = dayDefs.map(([dk, dl]) =>
-                    `<button type="button" class="cmi-day-btn${activeInspDay === dk ? ' active' : ''}" data-insp-day="${dk}">${dl}</button>`
-                ).join('');
-                inspChartHtml = `
-                    <div class="cmi-embedded-chart">
-                        <div class="cmi-echart-head">
-                            <span class="cmi-echart-title">時間帯別・曜日別の混雑推移</span>
-                            <div class="cmi-day-strip">${dayBtnsHtml}</div>
-                        </div>
-                        <div class="cmi-hbar-grid">${barsHtml}</div>
-                        <div class="cmi-echart-foot">
-                            <span class="cmi-echart-legend"><i class="is-w"></i>女性 <i class="is-m"></i>男性</span>
-                            <span>${escapeHtml(target.core_time_short ? '狙い目 ' + target.core_time_short : (curveRight || '実測平均'))}</span>
-                        </div>
-                    </div>
-                `;
-            } else {
+                    `;
+                }
+            }
+            if (!renderedHourlyBars) {
                 const sparkSvg = (Array.isArray(curvePoints) && curvePoints.length >= 2)
-                    ? _buildInspectorSparklineSvg(curvePoints, isLight)
-                    : '<p class="cmi-curve-pending cmi-curve-val" style="margin:6px 0 0;">時間帯データを読み込み中...</p>';
+                    ? _buildInspectorSparklineSvg(curvePoints, isLight, { forecastTail: isForecastSpark })
+                    : '';
+                const emptyMsg = cached ? '時間帯別の統計ログを蓄積中です' : '時間帯データを読み込み中...';
                 inspChartHtml = `
                     <div class="cmi-curve-wrap">
                         <div class="cmi-curve-head">
                             <span class="cmi-curve-lbl">${escapeHtml(curveLabel)}</span>
                             <span class="cmi-curve-val">${escapeHtml(curveRight)}</span>
                         </div>
-                        ${sparkSvg}
+                        ${sparkSvg || `<p class="cmi-curve-pending cmi-curve-val" style="margin:6px 0 0;">${emptyMsg}</p>`}
                     </div>
                 `;
             }
@@ -5844,11 +5882,13 @@
                     ${hopHtml}
                 </div>
                 <div class="cmi-actions cmi-actions-compact">
-                    <a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta">公式サイト ${UI_SVG_ARROW_NE}</a>
-                    <button type="button" class="cmi-line-consult-btn">${escapeHtml(_lineConsultCtaLabelForAudience())}</button>
                     ${detailSlug
-                        ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link" data-cushion="1">料金・詳細ページ ›</a>`
-                        : `<button type="button" class="cmi-secondary-btn">詳細ログを見る ›</button>`}
+                        ? `<a href="/store/${escapeHtml(detailSlug)}" class="cmi-store-page-link is-apple-primary-cta" data-cushion="1">料金・店舗詳細を見る ›</a>`
+                        : `<button type="button" class="cmi-secondary-btn is-apple-primary-cta">詳細ログを見る ›</button>`}
+                    <div class="cmi-actions-subrow">
+                        <a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="cmi-primary-cta is-apple-tonal-btn">公式サイト ${UI_SVG_ARROW_NE}</a>
+                        <button type="button" class="cmi-line-consult-btn is-apple-tonal-btn">${escapeHtml(_lineConsultCtaLabelForAudience())}</button>
+                    </div>
                 </div>
             `;
 
@@ -6980,12 +7020,12 @@
                 subTextColor: isLight ? '#52525b' : '#b4b4be',
                 gridColor: isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(244, 244, 245, 0.09)',
                 axisLineColor: isLight ? 'rgba(24, 24, 27, 0.18)' : 'rgba(244, 244, 245, 0.18)',
-                womenBar: isLight ? '#be123c' : 'rgba(244, 168, 184, 0.90)',
-                menBar: isLight ? '#1d4ed8' : 'rgba(147, 197, 253, 0.88)',
-                womenLine: isLight ? '#be123c' : '#f4a8b8',
-                womenFill: isLight ? 'rgba(190, 18, 60, 0.12)' : 'rgba(244, 168, 184, 0.16)',
-                menLine: isLight ? '#1d4ed8' : '#93c5fd',
-                menFill: isLight ? 'rgba(29, 78, 216, 0.12)' : 'rgba(147, 197, 253, 0.15)'
+                womenBar: isLight ? '#e11d48' : 'rgba(244, 114, 150, 0.92)',
+                menBar: isLight ? '#007aff' : 'rgba(96, 165, 250, 0.90)',
+                womenLine: isLight ? '#e11d48' : '#f47296',
+                womenFill: isLight ? 'rgba(225, 29, 72, 0.11)' : 'rgba(244, 114, 150, 0.15)',
+                menLine: isLight ? '#007aff' : '#60a5fa',
+                menFill: isLight ? 'rgba(0, 122, 255, 0.11)' : 'rgba(96, 165, 250, 0.14)'
             };
         }
 
@@ -7375,8 +7415,8 @@
 
             let diffBadgeW = '';
             let diffBadgeM = '';
-            if (data && (data.hourly_by_weekday || data.hourly)) {
-                // Compute current JST business day and hour
+            {
+                // Compute current JST business day and hour, preferring canonical liveStore.usual_* so `/` sheet and `/store/<slug>` always match
                 const currentHour = getJstHour();
                 const jsDay = getJstBusinessDayIndex(); // 0=Sun, 1=Mon...
                 const dayKeys = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -7384,37 +7424,42 @@
                 const dayKey = dayKeys[jsDay];
                 const dayLabel = dayLabels[jsDay];
 
-                let avgW = (data.hourly_by_weekday && data.hourly_by_weekday[dayKey] && data.hourly_by_weekday[dayKey][currentHour] !== undefined)
-                    ? data.hourly_by_weekday[dayKey][currentHour]
-                    : (data.hourly ? (data.hourly[currentHour] || 0) : 0);
-                let avgM = (data.hourly_men_by_weekday && data.hourly_men_by_weekday[dayKey] && data.hourly_men_by_weekday[dayKey][currentHour] !== undefined)
-                    ? data.hourly_men_by_weekday[dayKey][currentHour]
-                    : (data.hourly_men ? (data.hourly_men[currentHour] || 0) : 0);
-                let slotLabel = `${dayLabel}${currentHour}時台`;
+                const liveUsualW = (typeof liveStore.usual_women === 'number' && Number.isFinite(liveStore.usual_women) && liveStore.usual_women > 0)
+                    ? liveStore.usual_women
+                    : null;
+                const liveUsualM = (typeof liveStore.usual_men === 'number' && Number.isFinite(liveStore.usual_men) && liveStore.usual_men > 0)
+                    ? liveStore.usual_men
+                    : null;
+                const dataAvgW = (data && data.hourly_by_weekday && data.hourly_by_weekday[dayKey] && data.hourly_by_weekday[dayKey][currentHour] !== undefined)
+                    ? Number(data.hourly_by_weekday[dayKey][currentHour])
+                    : ((data && data.hourly && data.hourly[currentHour] !== undefined) ? Number(data.hourly[currentHour]) : 0);
+                const dataAvgM = (data && data.hourly_men_by_weekday && data.hourly_men_by_weekday[dayKey] && data.hourly_men_by_weekday[dayKey][currentHour] !== undefined)
+                    ? Number(data.hourly_men_by_weekday[dayKey][currentHour])
+                    : ((data && data.hourly_men && data.hourly_men[currentHour] !== undefined) ? Number(data.hourly_men[currentHour]) : 0);
 
-                if (avgW === 0 && avgM === 0 && (liveStore.usual_women || liveStore.usual_men)) {
-                    avgW = Number(liveStore.usual_women || 0);
-                    avgM = Number(liveStore.usual_men || 0);
-                    slotLabel = liveStore.usual_slot_label || `${dayLabel}平均`;
-                }
-                avgW = Math.round(Number(avgW) || 0);
-                avgM = Math.round(Number(avgM) || 0);
-                slotLabel = escapeHtml(slotLabel);
+                const avgW = Math.round(liveUsualW !== null ? liveUsualW : (Number.isFinite(dataAvgW) && dataAvgW > 0 ? dataAvgW : 0));
+                const avgM = Math.round(liveUsualM !== null ? liveUsualM : (Number.isFinite(dataAvgM) && dataAvgM > 0 ? dataAvgM : 0));
+                const rawSlotLabel = (liveUsualW !== null || liveUsualM !== null) && liveStore.usual_slot_label
+                    ? liveStore.usual_slot_label
+                    : `${dayLabel}${currentHour}時台`;
+                const slotLabel = escapeHtml(rawSlotLabel);
                 const slotLabelPrefixed = slotLabel.includes('普段') ? slotLabel : `普段の${slotLabel}`;
 
                 const isPreopenZero = _isPreopenZeroStore(liveStore);
                 if (isPreopenZero && (avgW > 0 || avgM > 0)) {
-                    diffBadgeW = `<span class="diff-badge neutral">営業時間外（${slotLabelPrefixed}: 女性${avgW}名 / 男性${avgM}名）</span>`;
+                    const preParts = [];
+                    if (avgW > 0) preParts.push(`女性${avgW}名`);
+                    if (avgM > 0) preParts.push(`男性${avgM}名`);
+                    diffBadgeW = `<span class="diff-badge neutral">営業時間外（${slotLabelPrefixed}: ${preParts.join(' / ')}）</span>`;
                 } else {
-                    const diffW = Math.round(liveStore.women - avgW);
-                    if (avgW > 0 || liveStore.women > 0) {
+                    if (avgW > 0) {
+                        const diffW = Math.round((Number(liveStore.women) || 0) - avgW);
                         const clsW = diffW >= 5 ? 'hot' : (diffW > 0 ? 'up' : (diffW < 0 ? 'down' : 'neutral'));
                         const signW = diffW > 0 ? `+${diffW}名 ${UI_SVG_ARROW_NE}` : (diffW < 0 ? `${diffW}名` : '並み');
                         diffBadgeW = `<span class="diff-badge ${clsW}">女性: ${slotLabelPrefixed}(${avgW}名)比 ${signW}</span>`;
                     }
-
-                    const diffM = Math.round(liveStore.men - avgM);
-                    if (avgM > 0 || liveStore.men > 0) {
+                    if (avgM > 0) {
+                        const diffM = Math.round((Number(liveStore.men) || 0) - avgM);
                         const clsM = diffM > 0 ? 'neutral' : (diffM < 0 ? 'down' : 'neutral');
                         const signM = diffM > 0 ? `+${diffM}名` : (diffM < 0 ? `${diffM}名` : '並み');
                         diffBadgeM = `<span class="diff-badge ${clsM}">男性: ${slotLabelPrefixed}(${avgM}名)比 ${signM}</span>`;
@@ -7458,8 +7503,8 @@
             banner.innerHTML = `
                 <div class="slim-sheet-live-top">
                     <div class="slim-sheet-counts">
-                        <span class="ssl-item">女性 <strong class="ladies-text">${liveW}</strong></span>
-                        <span class="ssl-item">男性 <strong class="men-text">${liveM}</strong></span>
+                        <span class="ssl-item"><span class="ssl-lbl">女性</span> <strong class="ladies-text">${liveW}</strong><span class="ssl-unit">名</span></span>
+                        <span class="ssl-item"><span class="ssl-lbl">男性</span> <strong class="men-text">${liveM}</strong><span class="ssl-unit">名</span></span>
                     </div>
                     <div class="slim-sheet-ratio">
                         ${liveTot > 0 ? `女性比 <strong>${liveWPct}%</strong> ・ ${diffStr}` : (liveStore.is_suspended ? escapeHtml(liveStore.suspension_badge || '休業・公式配信休止中') : '営業時間外')}
@@ -7536,13 +7581,13 @@
                     labels: displayDays,
                     datasets: [
                         {
-                            label: 'Ladies (ピーク平均)',
+                            label: '女性（ピーク平均）',
                             data: womenData,
                             backgroundColor: th.womenBar,
                             borderRadius: 4
                         },
                         {
-                            label: 'Men (ピーク平均)',
+                            label: '男性（ピーク平均）',
                             data: menData,
                             backgroundColor: th.menBar,
                             borderRadius: 4
@@ -7618,7 +7663,7 @@
                     labels: labels,
                     datasets: [
                         {
-                            label: 'Ladies 平均',
+                            label: '女性平均',
                             data: womenSeries,
                             backgroundColor: th.womenFill,
                             borderColor: th.womenLine,
@@ -7628,7 +7673,7 @@
                             tension: 0.25
                         },
                         {
-                            label: 'Men 平均',
+                            label: '男性平均',
                             data: menSeries,
                             backgroundColor: th.menFill,
                             borderColor: th.menLine,
