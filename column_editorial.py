@@ -98,6 +98,8 @@ RESERVED_STATIC_SLUGS = {
     "large-vs-small-lounge",
     "friday-vs-saturday-lounge",
     "monday-tuesday-lounge",
+    "late-night-first-train",
+    "kyoto-kobe-sannomiya",
 }
 
 COLUMN_AI_CLICHES = (

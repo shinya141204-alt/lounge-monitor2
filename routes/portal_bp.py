@@ -2683,6 +2683,12 @@ def guide_late_night_first_train():
     return _render_scheduled_guide('late-night-first-train')
 
 
+@portal_bp.route('/guide/kyoto-kobe-sannomiya')
+def guide_kyoto_kobe_sannomiya():
+    """Scheduled editorial area comparison for Kyoto and Kobe Sannomiya (3 local venues vs Osaka Umeda)."""
+    return _render_scheduled_guide('kyoto-kobe-sannomiya')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""

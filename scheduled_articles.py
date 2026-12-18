@@ -476,6 +476,30 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "kyoto-kobe-sannomiya",
+        "path": "/guide/kyoto-kobe-sannomiya",
+        "template": "guide_kyoto_kobe_sannomiya.html",
+        "publish_at": "2026-12-19 19:00:00",
+        "publish_at_ja": "2026年12月19日(土) 19:00",
+        "lastmod": "2026-12-19",
+        "eyecatch_jpg": "/static/eyecatch-kyoto-kobe-sannomiya.jpg",
+        "eyecatch_webp": "/static/eyecatch-kyoto-kobe-sannomiya.webp",
+        "badge": "京都・神戸3店舗比較",
+        "read_time": "約7分で読める",
+        "tag_primary": ("tag-pink", "30日5,264件実測"),
+        "tag_secondary": ("tag-cyan", "23時の男余り境界線"),
+        "title": "京都・神戸（三宮）の相席ラウンジ3店舗比較｜着席型2店舗で男女比が逆転する23時台と大阪梅田との使い分け",
+        "short_title": "京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転",
+        "desc": "京都（オリエンタルラウンジ 京都）と神戸・三宮（オリエンタルラウンジ 神戸・ASOBIBAR（アソビバー）神戸 三宮）の3店舗を30日集計5,264件と曜日別ログで比較。金土22時台→23時台に男＞女率が京都8.3%→73.9%・神戸33.3%→78.3%へ逆転する境目と大阪梅田との使い分けをまとめました。",
+        "x_title": "京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転",
+        "x_main_text": (
+            "金曜と土曜のオリエンタルラウンジ 京都で、男性のほうが多かった計測回を数えました。\n\n"
+            "22時台は8.3%、23時台は73.9%、00時台は95.7%。神戸も33.3%→78.3%→95.7%と同じ形でした。\n\n"
+            "22時前なら大阪駅前より100〜200円安い地元、遅い時間は梅田。線引きはリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 
