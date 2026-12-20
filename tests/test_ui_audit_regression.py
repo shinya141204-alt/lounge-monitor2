@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=74"
-        expected_portal = "/static/portal.css?v=24"
+        expected_calm = "/static/calm.css?v=75"
+        expected_portal = "/static/portal.css?v=25"
         expected_guide_css = "/static/guide.css?v=3"
         expected_store_detail_css = "/static/store_detail.css?v=8"
-        expected_app_js = "/static/app.js?v=20261218_1"
+        expected_app_js = "/static/app.js?v=20261221_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
-        expected_style = "/static/style.css?v=20261119_1"
-        expected_sw_url = "/sw.js?v=145"
-        expected_cache_name = "aiseki-navi-v145"
+        expected_style = "/static/style.css?v=20261221_1"
+        expected_sw_url = "/sw.js?v=146"
+        expected_cache_name = "aiseki-navi-v146"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4449,6 +4449,89 @@ class UiAuditRegressionTests(unittest.TestCase):
                     ctx_mob.close()
                 finally:
                     browser.close()
+
+    def test_apple_single_instrument_step_b_and_gsc_protection(self):
+        """3社合意 Step B：公開DOM浄化・3軸鮮度統一・差分文法・順位ホールド・料金2時計＆ピン留め・診断1行バー・女性テーマ維持・GSC実験保護の回帰テスト"""
+        import ssr_payload
+
+        # 1) Unified 3-axis sensor state & fixed-grammar quiet subtitle
+        fresh_sensor = ssr_payload.compute_global_sensor_state(
+            [{"name": "ag梅田", "women": 34, "men": 22, "is_open_now": True}],
+            "2026-12-20 21:30:00",
+            now_ep=ssr_payload.parse_jst_epoch("2026-12-20 21:30:30"),
+        )
+        self.assertEqual(fresh_sensor["freshness"], "fresh")
+        self.assertFalse(fresh_sensor["is_stale"])
+        self.assertEqual(fresh_sensor["header_badge_text"], "21:30 観測")
+
+        stale_sensor = ssr_payload.compute_global_sensor_state(
+            [{"name": "ag梅田", "women": 34, "men": 22, "is_open_now": True}],
+            "2026-12-20 21:30:00",
+            now_ep=ssr_payload.parse_jst_epoch("2026-12-20 22:00:00"),
+        )
+        self.assertEqual(stale_sensor["freshness"], "halted")
+        self.assertTrue(stale_sensor["is_stale"])
+        self.assertEqual(stale_sensor["header_badge_text"], "21:30取得 · 更新停止中")
+
+        sample_item = {
+            "name": "OLG 大阪駅前",
+            "ssr_title": "オリエンタルラウンジ 大阪駅前",
+            "ssr_area": "梅田",
+            "women": 55,
+            "men": 49,
+            "women_diff": 4,
+            "is_open_now": True,
+            "wait_estimate": {"est_wait_men_min": 0, "est_men_wait_groups": 0},
+        }
+        ssr_payload.attach_card_ux_metadata(sample_item, is_stale=False, last_hm="21:30")
+        self.assertIn("is-quiet", sample_item["plan2_signal_cls"])
+        self.assertEqual(sample_item["plan2_signal_text"], "梅田 · 15分で女性 +4名")
+        self.assertNotIn("すぐ相席目安・待ちほぼ0分", sample_item["plan2_signal_text"])
+
+        stale_item = dict(sample_item)
+        ssr_payload.attach_card_ux_metadata(stale_item, is_stale=True, last_hm="21:30")
+        self.assertIn("is-quiet", stale_item["plan2_signal_cls"])
+        self.assertEqual(stale_item["plan2_signal_text"], "梅田 · 21:30時点")
+
+        redundant_area_item = {
+            "name": "OLG 渋谷本店",
+            "ssr_title": "オリエンタルラウンジ 渋谷本店",
+            "ssr_area": "渋谷",
+            "women": 52,
+            "men": 34,
+            "women_diff": 4,
+            "is_open_now": True,
+            "wait_estimate": {"est_wait_men_min": 0, "est_men_wait_groups": 0},
+        }
+        ssr_payload.attach_card_ux_metadata(redundant_area_item, is_stale=False, last_hm="21:30")
+        self.assertEqual(redundant_area_item["plan2_signal_text"], "15分で女性 +4名")
+
+        # 2) Public `/` DOM purification: zero English placeholder `Store Name`, zero staff `#sns-modal`
+        home_html = self.client.get("/").data.decode("utf-8")
+        self.assertNotIn(">Store Name<", home_html)
+        self.assertNotIn('id="sns-modal"', home_html)
+        self.assertNotIn("(Brand Comparison)", home_html)
+        self.assertNotIn("(Weekly Report)", home_html)
+        self.assertIn('id="pending-reorder-pill"', home_html)
+        self.assertIn('id="ranking-common-status-note"', home_html)
+
+        # 3) `/for-women` respects user Dark/Light theme continuity (never forces `<body class="theme-light ...">`)
+        fw_html = self.client.get("/for-women").data.decode("utf-8")
+        self.assertIn('<body class="audience-women">', fw_html)
+        self.assertNotIn('<body class="theme-light audience-women">', fw_html)
+
+        # 4) `/price-comparison` Two-Clock strip & Quick Hairline Pin Board + zero false `毎分自動同期`
+        pc_html = self.client.get("/price-comparison?area=osaka-kita").data.decode("utf-8")
+        self.assertNotIn("毎分自動同期", pc_html)
+        self.assertIn('id="price-two-clock-strip"', pc_html)
+        self.assertIn('data-pin-price-slug="ag-umeda"', pc_html)
+
+        # 5) `/concierge` 1-line mobile summary bar + bottom sheet trigger + zero `/100` black-box score
+        conc_html = self.client.get("/concierge?area=umeda").data.decode("utf-8")
+        self.assertIn('id="concierge-mobile-summary-bar"', conc_html)
+        self.assertIn('id="concierge-open-sheet-btn"', conc_html)
+        self.assertIn('<span class="u-nowrap">本命店</span>', conc_html)
+        self.assertNotIn("/100</span>", conc_html)
 
 
 if __name__ == "__main__":

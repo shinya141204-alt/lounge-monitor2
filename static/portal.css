@@ -543,6 +543,46 @@ body.theme-light .portal-footer--guide a:hover {
     box-shadow: none !important;
 }
 
+main > .apple-open-section:first-of-type,
+.hero-box + .apple-open-section {
+    border-top: none !important;
+    padding-top: 8px !important;
+}
+
+.portal-sensor-badge {
+    color: var(--calm-sub, #b4b4be);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+body.theme-light .portal-sensor-badge {
+    color: var(--calm-light-sub, #52525b);
+}
+
+.portal-sensor-badge.is-stale {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+
+body.theme-light .portal-sensor-badge.is-stale {
+    color: #92400e;
+    background: rgba(217, 119, 6, 0.12);
+}
+
+@media (max-width: 768px) {
+    .portal-global-nav-row.is-root-tab-nav {
+        justify-content: flex-end !important;
+        padding-top: 0 !important;
+        margin-bottom: 6px !important;
+    }
+    .portal-global-nav-row.is-root-tab-nav .portal-mobile-home-back {
+        display: none !important;
+    }
+}
+
 body.theme-light .apple-open-section {
     border-top-color: var(--calm-light-border, rgba(24, 24, 27, 0.09)) !important;
 }

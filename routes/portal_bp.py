@@ -2125,10 +2125,15 @@ def price_comparison_page():
 
     def _render():
         import ops_governance
+        import ssr_payload
         with core.data_lock:
             raw_live = list(core.latest_data.get('full_data') or [])
             last_updated = core.latest_data.get('last_updated') or '--:--'
         live_stores = ops_governance.filter_visible_stores(raw_live)
+        try:
+            sensor_state = ssr_payload.compute_global_sensor_state(live_stores, last_updated)
+        except Exception:
+            sensor_state = None
 
         data = price_comparison.build_area_comparison_clusters(live_stores=live_stores)
         import affiliate_manager
@@ -2148,6 +2153,7 @@ def price_comparison_page():
             data=data,
             selected_area=selected_area,
             last_updated=last_updated,
+            sensor_state=sensor_state,
             surface_smart_cta=surface_smart_cta,
             is_staff=bool(session.get('is_staff')),
         )
@@ -2173,10 +2179,15 @@ def for_women_guide():
 
     def _render():
         import ops_governance
+        import ssr_payload
         with core.data_lock:
             raw_live = list(core.latest_data.get('full_data') or [])
             last_updated = core.latest_data.get('last_updated') or '--:--'
         live_stores = ops_governance.filter_visible_stores(raw_live)
+        try:
+            sensor_state = ssr_payload.compute_global_sensor_state(live_stores, last_updated)
+        except Exception:
+            sensor_state = None
         board = ladies_guide.build_ladies_live_board(live_stores=live_stores)
         top_pr_cards = affiliate_manager.build_for_women_top_picks(allow_blocking=False)
         return render_template(
@@ -2186,6 +2197,7 @@ def for_women_guide():
             monetized_women_clinic=monetized_women_clinic,
             monetized_women_dating=monetized_women_dating,
             last_updated=last_updated,
+            sensor_state=sensor_state,
             is_staff=bool(session.get('is_staff')),
         )
 
@@ -2228,10 +2240,15 @@ def concierge_page():
 
     def _render():
         import ops_governance
+        import ssr_payload
         with core.data_lock:
             raw_stores = list(core.latest_data.get('full_data') or [])
             last_upd = core.latest_data.get('last_updated') or '--:--'
         stores = [dict(s) for s in ops_governance.filter_visible_stores(raw_stores)]
+        try:
+            sensor_state = ssr_payload.compute_global_sensor_state(stores, last_upd)
+        except Exception:
+            sensor_state = None
         res = concierge_matcher.diagnose_tonight_plan(
             stores,
             area=area,
@@ -2245,6 +2262,7 @@ def concierge_page():
             initial_result=res,
             concierge_areas=res.get('available_areas', []),
             last_updated=last_upd,
+            sensor_state=sensor_state,
             is_staff=bool(session.get('is_staff')),
         )
 

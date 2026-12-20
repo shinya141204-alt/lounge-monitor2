@@ -116,7 +116,8 @@ class SeoLlmo3AiRoadmapTests(unittest.TestCase):
             with app_module.data_lock:
                 app_module.latest_data["full_data"] = []
                 app_module.latest_data["last_updated"] = "2026-12-20 21:30:00"
-            with mock.patch.object(seo_bp, "_current_jst_now", return_value=night_dt):
+            with mock.patch.object(seo_bp, "_current_jst_now", return_value=night_dt), \
+                 mock.patch.object(app_module, "restore_latest_data_if_empty", return_value=False):
                 app_module.clear_fast_http_caches()
                 facts_outage = self.client.get("/api/llms-facts.json?staff_test=1").get_json()
                 llms_outage = self.client.get("/llms.txt?staff_test=1").get_data(as_text=True)

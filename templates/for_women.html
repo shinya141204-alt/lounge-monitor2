@@ -93,7 +93,7 @@
     <meta name="color-scheme" content="dark light">
     <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
-    <link rel="stylesheet" href="/static/portal.css?v=24">
+    <link rel="stylesheet" href="/static/portal.css?v=25">
     <style>
         /* 案2（TableCheck・VACAN型）正準ニュートラル・トーナル階層 ＋ 女性向け最小アクセント */
         :root,
@@ -590,8 +590,8 @@
             margin: 0;
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=74">
-    <script>try{var _mw=localStorage.getItem('aiseki_women_manual_theme'),_gv=localStorage.getItem('olg_view_theme');if(!window.__aisekiWomenForceDark&&_mw!=='default'&&_mw!=='list'&&!(_mw===null&&_gv==='default'))document.documentElement.classList.add('theme-light');}catch(e){}</script>
+    <link rel="stylesheet" href="/static/calm.css?v=75">
+    <script>try{var _mw=localStorage.getItem('aiseki_women_manual_theme'),_gv=localStorage.getItem('olg_view_theme');if(_gv==='light'||(_gv===null&&_mw==='light'))document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <style>
         /* Post-calm.css Plan 2 Canonical Neutralization */
         html.theme-light,
@@ -673,11 +673,15 @@
     </style>
 </head>
 
-<body class="theme-light audience-women">
+<body class="audience-women">
     <script>
         try {
             var _manualWomenTheme = localStorage.getItem('aiseki_women_manual_theme');
-            if (_manualWomenTheme === 'default' || _manualWomenTheme === 'list') {
+            var _globalViewTheme = localStorage.getItem('olg_view_theme');
+            if (_globalViewTheme === 'light' || (_globalViewTheme === null && _manualWomenTheme === 'light')) {
+                document.body.classList.add('theme-light');
+                document.documentElement.classList.add('theme-light');
+            } else {
                 document.body.classList.remove('theme-light');
                 document.documentElement.classList.remove('theme-light');
             }
@@ -705,7 +709,9 @@
                 <span class="portal-brand-title">相席ナビ</span>
                 <span class="portal-brand-sub">全国ラウンジのリアルタイム人数＆統計メディア</span>
             </a>
-            <span style="font-size: 0.76rem; color: var(--text-sub); font-variant-numeric: tabular-nums;">最終更新: {{ last_updated }}</span>
+            <span class="portal-sensor-badge{% if sensor_state and sensor_state.is_stale %} is-stale{% endif %}" style="font-size: 0.76rem; font-variant-numeric: tabular-nums;">
+                {{ sensor_state.header_badge_text if sensor_state else ('最終更新: ' ~ last_updated) }}
+            </span>
         </div>
 
         {% set nav_active = 'for_women' %}
@@ -727,8 +733,8 @@
         <!-- LIVE Zero-Wait & Perks Store Board -->
         <section class="live-board" id="live-board" aria-label="いま女子待ちゼロで入れるリアルタイム店舗ボード">
             <div class="live-board-head">
-                <h2><span class="status-dot-live" aria-hidden="true"></span>いま「女子待ちゼロ・即案内されやすい」注目店舗</h2>
-                <span class="live-pill">リアルタイム計測（更新: {{ last_updated }}）</span>
+                <h2>{% if not (sensor_state and sensor_state.is_stale) %}<span class="status-dot-live" aria-hidden="true"></span>{% endif %}いま「女子待ちゼロ・<span style="white-space:nowrap;">即案内されやすい」</span>注目店舗</h2>
+                <span class="live-pill">{{ sensor_state.header_badge_text if sensor_state else ('リアルタイム計測（更新: ' ~ last_updated ~ '）') }}</span>
             </div>
             <p style="font-size:0.83rem;color:var(--text-sub);margin:0 0 8px;">
                 現在全国 {{ board.summary.domestic_count }} 店舗中、男性先行または好バランスでスムーズに案内されやすい店舗が <strong>{{ board.summary.zero_wait_count }}店舗</strong>、限定イベント・特典開催中が <strong>{{ board.summary.event_store_count }}店舗</strong> あります（カードタップで時間帯別グラフへ）。

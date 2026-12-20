@@ -13182,6 +13182,74 @@ body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-i
     color: var(--calm-light-sub) !important;
 }
 
+body:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item .bento-verdict-pill.is-quiet::before {
+    display: none !important;
+}
+
+body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item .bento-verdict-pill.is-quiet {
+    color: var(--calm-sub, #b4b4be) !important;
+    font-weight: 500 !important;
+}
+
+body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) .ranking-item .bento-verdict-pill.is-quiet {
+    color: var(--calm-light-sub, #52525b) !important;
+    font-weight: 500 !important;
+}
+
+.ranking-common-status-note {
+    margin: -2px 0 8px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--calm-sub, #b4b4be);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+    .ranking-common-status-note {
+        display: none !important;
+    }
+}
+
+body.theme-light .ranking-common-status-note {
+    color: var(--calm-light-sub, #52525b);
+}
+
+.pending-reorder-bar {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 10px;
+}
+
+.pending-reorder-bar.hidden {
+    display: none !important;
+}
+
+.pending-reorder-pill {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: none;
+    background: var(--cm-cta-bg, #f4f4f5);
+    color: var(--cm-cta-text, #111113);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    touch-action: manipulation;
+}
+
+body.theme-light .pending-reorder-pill {
+    background: #18181b !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 20px rgba(24, 24, 27, 0.14);
+}
+
 body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) .cmi-status-pill.is-ok {
     background: var(--cm-ok-bg) !important;
     color: var(--cm-ok-text) !important;

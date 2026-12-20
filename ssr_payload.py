@@ -288,6 +288,169 @@ def infer_effective_fetch_interval_sec(
     return 60
 
 
+def _safe_int(val, default: int = 0) -> int:
+    if val is None or val == '' or isinstance(val, bool):
+        return default
+    try:
+        f = float(val)
+        return int(round(f)) if math.isfinite(f) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def extract_hm_from_timestamp(last_updated: str) -> str:
+    s = str(last_updated or '').strip()
+    if not s or s == '--:--':
+        return '--:--'
+    if ' ' in s:
+        s = s.split(' ', 1)[1].strip()
+    elif 'T' in s:
+        s = s.split('T', 1)[1].strip()
+    return s[:5] if len(s) >= 5 and s[2] == ':' else '--:--'
+
+
+def compute_global_sensor_state(
+    stores: list,
+    last_updated: str = None,
+    now_ep: float = None,
+    now_jst: datetime.datetime = None,
+) -> dict:
+    """Unified 3-axis sensor freshness model (freshness × update_state × open_state) shared across all pages."""
+    cur_ep = float(now_ep if now_ep is not None else time.time())
+    cur_jst = now_jst or datetime.datetime.now(JST)
+    fb_ep = parse_jst_epoch(last_updated or '')
+    last_hm = extract_hm_from_timestamp(last_updated)
+    has_hm = last_hm != '--:--'
+
+    items = [st for st in (stores or []) if isinstance(st, dict)]
+    dom_items = [st for st in items if not is_korea_store(st)]
+    open_dom_cnt = sum(
+        1 for st in dom_items
+        if bool(st.get('is_open_now')) or (max(0, _safe_int(st.get('women'))) + max(0, _safe_int(st.get('men')))) > 0
+    )
+    eff_interval = infer_effective_fetch_interval_sec(
+        snap_epoch=fb_ep,
+        now_jst=cur_jst,
+        dom_total=len(dom_items),
+        open_dom_cnt=open_dom_cnt,
+    )
+    delayed_sec, halted_sec = stale_thresholds_sec(eff_interval)
+
+    if fb_ep is not None:
+        age_sec = max(0.0, cur_ep - fb_ep)
+        if age_sec >= halted_sec:
+            freshness = 'halted'
+        elif age_sec >= delayed_sec:
+            freshness = 'delayed'
+        else:
+            freshness = 'fresh'
+    elif has_hm:
+        freshness = 'fresh'
+    else:
+        freshness = 'unknown'
+
+    is_stale = freshness in ('halted', 'delayed')
+    all_closed = bool(len(dom_items) > 0 and open_dom_cnt == 0)
+    is_after_close_night = bool((not is_stale) and all_closed and cur_jst.hour < 7)
+    is_daytime_standby = bool((not is_stale) and (not is_after_close_night) and (eff_interval >= 600 or all_closed))
+    open_state = 'closed' if all_closed else ('open' if open_dom_cnt > 0 else 'unknown')
+    if freshness == 'halted':
+        update_state = 'paused'
+    elif freshness == 'delayed':
+        update_state = 'delayed'
+    elif freshness == 'unknown':
+        update_state = 'initializing'
+    else:
+        update_state = 'idle'
+
+    if freshness == 'halted':
+        badge_text = f'{last_hm}取得 · 更新停止中' if has_hm else '更新停止中'
+        badge_short = f'{last_hm} · 停止中' if has_hm else '更新停止中'
+    elif freshness == 'delayed':
+        badge_text = f'{last_hm}取得 · 更新遅延' if has_hm else '更新遅延'
+        badge_short = f'{last_hm} · 遅延' if has_hm else '更新遅延'
+    elif freshness == 'unknown':
+        badge_text = '観測データ取得中'
+        badge_short = '取得中'
+    elif is_after_close_night:
+        badge_text = '営業時間外 · 開店後に再開'
+        badge_short = '営業時間外'
+    elif is_daytime_standby:
+        badge_text = '営業前 · 夜間1分更新'
+        badge_short = '営業前'
+    else:
+        badge_text = f'{last_hm} 観測'
+        badge_short = f'{last_hm} 観測'
+
+    return {
+        'freshness': freshness,
+        'update_state': update_state,
+        'open_state': open_state,
+        'is_stale': is_stale,
+        'is_daytime_standby': is_daytime_standby or is_after_close_night,
+        'last_hm': last_hm,
+        'open_domestic_count': open_dom_cnt,
+        'total_domestic_count': len(dom_items),
+        'header_badge_text': badge_text,
+        'header_badge_short': badge_short,
+    }
+
+
+def build_fixed_grammar_quiet_subtitle(
+    item: dict,
+    is_women_view: bool = False,
+    is_stale: bool = False,
+    last_hm: str = '',
+) -> str:
+    """Fixed-grammar Apple Stocks row subtitle: 'エリア · 最優先差分1つ' (zero repetitive green wallpaper)."""
+    ssr_area_lbl = re.sub(r'エリア$', '', str(item.get('ssr_area') or '')).strip()
+    show_area = bool(ssr_area_lbl and not item.get('area_redundant_sp'))
+    area_prefix = ssr_area_lbl if show_area else ''
+
+    hm_clean = last_hm if (last_hm and last_hm != '--:--') else ''
+    if is_stale:
+        tail = f'{hm_clean}時点' if hm_clean else '最終観測記録'
+        return f'{area_prefix} · {tail}' if area_prefix else tail
+
+    w = max(0, _safe_int(item.get('women')))
+    m = max(0, _safe_int(item.get('men')))
+    tot = w + m
+    w_diff = _safe_int(item.get('women_diff'))
+    m_diff = _safe_int(item.get('men_diff'))
+    wpct = int(round((w / float(tot)) * 100.0)) if tot > 0 else 0
+
+    delta_one = ''
+    if is_women_view:
+        if m_diff >= 2:
+            delta_one = f'15分で男性 +{m_diff}名'
+        elif m - w >= 4:
+            delta_one = f'男性 +{m - w}名先行'
+        elif tot >= 10 and 45 <= wpct <= 55:
+            delta_one = '男女拮抗'
+    else:
+        uwd_int = _safe_int(item.get('usual_w_diff'))
+        if w_diff >= 2:
+            delta_one = f'15分で女性 +{w_diff}名'
+        elif uwd_int >= 3:
+            delta_one = f'普段比 女性+{uwd_int}名'
+        elif w - m >= 6:
+            delta_one = f'女性 +{w - m}名優位'
+        elif tot >= 10 and 45 <= wpct <= 55:
+            delta_one = '男女拮抗'
+
+    if area_prefix and delta_one:
+        return f'{area_prefix} · {delta_one}'
+    if area_prefix:
+        return area_prefix
+    if delta_one:
+        return delta_one
+    if w > m:
+        return '女性優位・スムーズ案内圏'
+    if w == m and tot > 0:
+        return '男女同数・営業中'
+    return '現在営業中'
+
+
 def is_area_redundant_with_branch(area_label: str, branch_title: str) -> bool:
     """Return True when the store branch name already includes the area/city name (e.g. area='長崎', branch='長崎')."""
     ar = re.sub(r'エリア$', '', str(area_label or '')).strip()
@@ -490,6 +653,8 @@ def attach_card_ux_metadata(
     fallback_epoch: float = None,
     forecast_verified: bool = False,
     all_closed_mode: bool = False,
+    is_stale: bool = False,
+    last_hm: str = '',
 ) -> dict:
     """Attach provenance, freshness, spec row, plain-Japanese micro copy, and dynamic human copy in-place."""
     if not isinstance(item, dict):
@@ -589,6 +754,9 @@ def attach_card_ux_metadata(
         else:
             p2_sig_txt = '営業時間外'
             p2_sig_cls = 'is-wait is-closed'
+    elif is_stale:
+        p2_sig_txt = build_fixed_grammar_quiet_subtitle(item, is_women_view=False, is_stale=True, last_hm=last_hm)
+        p2_sig_cls = 'is-ok is-quiet'
     elif w == 0 and m > 0:
         p2_sig_txt = '男性先行中（女性来店待ち）'
         p2_sig_cls = 'is-wait'
@@ -603,11 +771,11 @@ def attach_card_ux_metadata(
         p2_sig_txt = f'やや混雑（男性待ち約{est_wait_m}分）'
         p2_sig_cls = 'is-wait'
     elif has_wait_est:
-        p2_sig_txt = 'すぐ相席目安・待ちほぼ0分'
-        p2_sig_cls = 'is-ok'
+        p2_sig_txt = build_fixed_grammar_quiet_subtitle(item, is_women_view=False, is_stale=False, last_hm=last_hm)
+        p2_sig_cls = 'is-ok is-quiet'
     else:
-        p2_sig_txt = '女性優位・案内目安算出中' if w >= m else '入店人数を集計中'
-        p2_sig_cls = 'is-ok' if w >= m else 'is-wait'
+        p2_sig_txt = build_fixed_grammar_quiet_subtitle(item, is_women_view=False, is_stale=False, last_hm=last_hm) if w >= m else '入店人数を集計中'
+        p2_sig_cls = 'is-ok is-quiet' if w >= m else 'is-wait'
     item['plan2_signal_text'] = p2_sig_txt
     item['plan2_signal_cls'] = p2_sig_cls
 
@@ -726,8 +894,10 @@ def finalize_enriched_ranking(
         dom_total=len(dom_items),
         open_dom_cnt=open_dom_cnt,
     )
-    _, halted_sec = stale_thresholds_sec(eff_interval)
+    delayed_sec, halted_sec = stale_thresholds_sec(eff_interval)
     is_halted = bool(fb_ep is not None and (now_ep - fb_ep) >= halted_sec)
+    is_stale_snap = bool(fb_ep is not None and (now_ep - fb_ep) >= delayed_sec)
+    snap_hm = extract_hm_from_timestamp(last_updated)
 
     fc_verified = False
     if local_db_mod is not None:
@@ -760,6 +930,8 @@ def finalize_enriched_ranking(
             fallback_epoch=fb_ep,
             forecast_verified=fc_verified,
             all_closed_mode=all_closed,
+            is_stale=is_stale_snap,
+            last_hm=snap_hm,
         )
         w = int(st.get('women') or 0)
         m = int(st.get('men') or 0)

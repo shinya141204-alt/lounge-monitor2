@@ -972,9 +972,11 @@ body.theme-light .filter-btn-city {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.modal-header h2 {
+.modal-header h2,
+.modal-header .modal-title-h2 {
     margin: 0;
     font-size: 1.08rem;
+    font-weight: 700;
     line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2526,7 +2528,8 @@ body.theme-light .modal-header {
     border-bottom: 1px solid #e2e8f0;
 }
 
-body.theme-light .modal-header h2 {
+body.theme-light .modal-header h2,
+body.theme-light .modal-header .modal-title-h2 {
     color: #0f172a;
 }
 

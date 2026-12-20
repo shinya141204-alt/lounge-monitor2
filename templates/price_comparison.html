@@ -36,7 +36,7 @@
 
     <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
-    <link rel="stylesheet" href="/static/portal.css?v=24">
+    <link rel="stylesheet" href="/static/portal.css?v=25">
 
     <script type="application/ld+json">
     {
@@ -293,19 +293,12 @@
                 -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
                 mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
                 padding-right: 18px;
-            }
-        }
-        @media (max-width: 768px) {
-                margin-bottom: 10px !important;
-            }
-            .hero-box h1 {
-                font-size: 1.08rem;
-                line-height: 1.36;
-                margin-bottom: 6px;
-            }
-            .hero-box p {
-                font-size: 0.78rem;
-                line-height: 1.5;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding-bottom: 4px;
+                margin-bottom: 10px;
+                gap: 6px;
             }
             .official-notice-box {
                 padding: 10px 14px !important;
@@ -345,14 +338,26 @@
             .official-notice-box.is-expanded .official-notice-collapsible {
                 margin-top: 8px;
             }
-            .area-tabs {
-                flex-wrap: nowrap;
+            .apple-compare-toolbar {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 6px !important;
+                margin: 8px 0 10px !important;
+            }
+            .apple-compare-toolbar .apple-seg-bar {
+                display: flex !important;
+                flex-wrap: nowrap !important;
                 overflow-x: auto;
                 scrollbar-width: none;
-                padding-bottom: 4px;
-                margin-bottom: 12px;
-                gap: 6px;
+                max-width: 100% !important;
             }
+            .apple-compare-toolbar .apple-seg-bar::-webkit-scrollbar {
+                display: none;
+            }
+            .apple-compare-toolbar .apple-seg-btn {
+                flex: 0 0 auto;
+            }
+        }
             .area-tabs::-webkit-scrollbar {
                 display: none;
             }
@@ -540,12 +545,175 @@
 
         .ev-item {
             font-size: 0.77rem;
-            background: var(--card-bg);
-            border: 1px solid var(--border-subtle);
-            border-radius: 8px;
-            padding: 6px 9px;
-            margin-bottom: 5px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 3px 0;
+            margin-bottom: 4px;
             color: var(--text-main);
+        }
+
+        /* 3-Company Consensus: First-Viewport Vertical Hairline Comparison & Two-Clock Strip */
+        .price-two-clock-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px 14px;
+            padding: 7px 0;
+            margin: 0 0 10px;
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.76rem;
+            color: var(--text-sub);
+            font-variant-numeric: tabular-nums;
+        }
+        .price-two-clock-strip strong {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+        .ap-price-quick-board {
+            margin: 0 0 18px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ap-pq-head,
+        .ap-pq-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) 64px 38px;
+            align-items: center;
+            gap: 8px;
+        }
+        .ap-price-quick-board.is-hide-live .ap-pq-head,
+        .ap-price-quick-board.is-hide-live .ap-pq-row {
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.25fr) 38px;
+        }
+        .ap-price-quick-board.is-hide-live [data-pq-live-col] {
+            display: none !important;
+        }
+        .ap-pq-head {
+            padding: 0 0 6px;
+            border-bottom: 1px solid var(--border-strong);
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--text-sub);
+        }
+        .ap-pq-row {
+            padding: 10px 4px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .ap-pq-row.is-pinned {
+            background: rgba(255, 255, 255, 0.04);
+        }
+        body.theme-light .ap-pq-row.is-pinned {
+            background: rgba(24, 24, 27, 0.035);
+        }
+        .ap-pq-row.is-last-pinned {
+            border-bottom: 1.5px solid var(--border-strong);
+        }
+        .ap-pq-name {
+            font-size: 0.88rem;
+            font-weight: 700;
+            line-height: 1.32;
+            color: var(--text-main);
+        }
+        .ap-pq-sub {
+            font-size: 0.74rem;
+            line-height: 1.3;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+        .ap-pq-rate {
+            text-align: right;
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1.32;
+            color: var(--text-main);
+        }
+        .ap-pq-live {
+            text-align: right;
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .ap-pq-pin-btn {
+            appearance: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background: var(--card-elevated);
+            color: var(--text-main);
+            font: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+        .ap-pq-pin-btn.is-active {
+            background: var(--text-main);
+            color: var(--bg-page, #111113);
+            border-color: var(--text-main);
+        }
+        body.theme-light .ap-pq-pin-btn.is-active {
+            background: #18181b;
+            color: #ffffff;
+            border-color: #18181b;
+        }
+        .ap-pq-compare-bar {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .ap-pq-compare-trigger {
+            appearance: none;
+            min-height: 38px;
+            padding: 7px 16px;
+            border-radius: 999px;
+            border: none;
+            background: var(--text-main);
+            color: var(--bg-page, #111113);
+            font: inherit;
+            font-size: 0.79rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        body.theme-light .ap-pq-compare-trigger {
+            background: #18181b;
+            color: #ffffff;
+        }
+        .ap-pq-transposed-sheet {
+            margin: 10px 0 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: var(--card-elevated);
+            border: 1px solid var(--border-strong);
+            overflow-x: auto;
+        }
+        .ap-pq-transposed-sheet table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.77rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .ap-pq-transposed-sheet th,
+        .ap-pq-transposed-sheet td {
+            padding: 7px 8px;
+            border-bottom: 1px solid var(--border-subtle);
+            text-align: left;
+            vertical-align: top;
+        }
+        .ap-pq-transposed-sheet tr:last-child th,
+        .ap-pq-transposed-sheet tr:last-child td {
+            border-bottom: none;
+        }
+        .ap-pq-cards-caption {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin: 4px 0 8px;
         }
         .ev-item:last-child { margin-bottom: 0; }
         .ev-badge-men,
@@ -657,7 +825,7 @@
             line-height: 1.35;
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=74">
+    <link rel="stylesheet" href="/static/calm.css?v=75">
     <meta name="color-scheme" content="dark light">
     <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <style>
@@ -692,9 +860,8 @@
                 <span class="portal-brand-title">相席ナビ</span>
                 <span class="portal-brand-sub">全国ラウンジのリアルタイム人数＆統計メディア</span>
             </a>
-            <span style="font-size: 0.78rem; color: var(--text-sub);">
-                最終更新: <span id="live-updated-at">{{ last_updated }}</span>
-                <span style="margin-left: 6px; color: var(--accent); font-weight: 600;"><span class="sync-dot"></span>毎分自動同期</span>
+            <span id="live-sensor-header" class="portal-sensor-badge{% if sensor_state and sensor_state.is_stale %} is-stale{% endif %}" style="font-size: 0.78rem;">
+                <span id="live-updated-at">{{ sensor_state.header_badge_text if sensor_state else ('最終更新: ' ~ last_updated) }}</span>
             </span>
         </div>
 
@@ -747,9 +914,68 @@
                 </div>
             </div>
 
+            <div id="price-two-clock-strip" class="price-two-clock-strip" aria-live="polite">
+                <span>料金適用枠：<strong id="price-clock-slot">{{ data.current_slot.slot_label }}</strong>（税込）</span>
+                <span id="price-clock-obs">現在人数：{{ sensor_state.header_badge_text if sensor_state else (last_updated ~ '時点') }}</span>
+            </div>
+
             {% for cl in data.clusters %}
             <div id="cluster-{{ cl.id }}" class="cluster-panel{% if cl.id == selected_area %} active{% endif %}" data-cluster-label="{{ cl.tab_label }}">
                 {% if cl.id != selected_area %}<template class="lazy-cluster-tpl">{% endif %}
+
+                <!-- First-Viewport Apple Stocks Vertical Aligned Hairline List + Tap-to-Pin Compare -->
+                <div class="ap-price-quick-board" data-pq-board="{{ cl.id }}">
+                    <div class="ap-pq-transposed-wrap" data-pq-sheet-wrap style="display:none;"></div>
+                    <div class="ap-pq-head">
+                        <span>店舗（＋で上部固定）</span>
+                        <span style="text-align:right;">料金単価</span>
+                        <span style="text-align:right;" data-pq-live-col>女/男</span>
+                        <span style="text-align:center;">比較</span>
+                    </div>
+                    <div class="ap-pq-rows" data-pq-rows>
+                        {% for st in cl.stores %}
+                        <div class="ap-pq-row"
+                             data-pq-row="{{ st.slug }}"
+                             data-pq-name="{{ st.seo_name }}"
+                             data-pq-flat="{{ '1' if st.is_flat_rate else '0' }}"
+                             data-pq-solo-ok="{{ '0' if ('不可' in st.solo_rule or '2名以上' in st.solo_rule) else '1' }}"
+                             data-pq-solo-rule="{{ st.solo_rule }}"
+                             data-pq-wait="{{ st.wait_fee_str }}"
+                             data-pq-charge="{{ st.charge_str }}"
+                             data-pq-age="{{ st.age_range }}"
+                             data-slot1820="{{ st.slot_18_20 }}"
+                             data-slot2022="{{ st.slot_20_22 }}"
+                             data-slot2224="{{ st.slot_22_24 }}"
+                             data-slot24last="{{ st.slot_24_last }}"
+                             data-active-ssr-rate="{{ st.active_slot_rate }}">
+                            <div style="min-width:0;">
+                                <div class="ap-pq-name">{{ st.seo_name }}</div>
+                                <div class="ap-pq-sub">{{ '1名可' if not ('不可' in st.solo_rule or '2名以上' in st.solo_rule) else '2名以上必須' }} · 待機 {{ st.wait_fee_str.split('（')[0] }}</div>
+                            </div>
+                            <div class="ap-pq-rate">
+                                <span data-pq-rate>{{ st.active_slot_rate }}</span><span data-pq-unit style="{% if st.is_flat_rate or '10分' in st.active_slot_rate %}display:none;{% endif %}"> / 10分</span>
+                            </div>
+                            <div class="ap-pq-live" data-pq-live-col data-pq-live-val>
+                                {% if st.total > 0 %}
+                                <span style="color: var(--women);">{{ st.women }}</span><span style="color: var(--text-sub);">/</span><span style="color: var(--men);">{{ st.men }}</span>
+                                {% elif st.is_open_now %}
+                                <span style="color: var(--text-sub);">0/0</span>
+                                {% else %}
+                                <span style="color: var(--text-sub);">外</span>
+                                {% endif %}
+                            </div>
+                            <div style="text-align:center;">
+                                <button type="button" class="ap-pq-pin-btn" data-pin-price-slug="{{ st.slug }}" aria-pressed="false" aria-label="{{ st.seo_name }}を比較に固定">＋</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="ap-pq-compare-bar" data-pq-compare-bar style="display:none;">
+                        <button type="button" class="ap-pq-compare-trigger" data-pq-open-sheet="1">固定した店舗を詳しく比べる</button>
+                    </div>
+                </div>
+
+                <div class="ap-pq-cards-caption">開催中特典・時間帯別スペック詳細</div>
                 <div class="apple-compare-grid">
                     {% for st in cl.stores %}
                     <article class="apple-compare-col{% if st.is_best_in_cluster %} best-row{% endif %}"
@@ -1324,10 +1550,12 @@
                 if (unitEl) unitEl.style.display = needsPer10mSuffix(col.dataset, resolved.rate) ? '' : 'none';
             });
             renderCustomStoreCompare();
+            syncQuickPriceBoards();
         }
 
         function switchClusterSoloFilter(mode) {
             var onlySolo = (mode === 'solo');
+            window.__clusterSoloOnly = onlySolo;
             document.querySelectorAll('[data-cluster-solo]').forEach(function(btn) {
                 btn.classList.toggle('active', btn.dataset.clusterSolo === mode);
             });
@@ -1335,7 +1563,150 @@
                 var isSoloOk = col.dataset.soloOk === '1';
                 col.style.display = (onlySolo && !isSoloOk) ? 'none' : '';
             });
+            document.querySelectorAll('[data-pq-row]').forEach(function(row) {
+                var isSoloOk = row.dataset.pqSoloOk === '1';
+                row.style.display = (onlySolo && !isSoloOk) ? 'none' : '';
+            });
+            syncQuickPriceBoards();
         }
+
+        window.__pinnedPriceSlugs = window.__pinnedPriceSlugs || [];
+        window.__pqSheetOpen = false;
+
+        function syncQuickPriceBoards() {
+            var slotKey = window.__selectedPriceSlot || 'auto';
+            var isAutoCurrent = (slotKey === 'auto');
+            var clockSlotEl = document.getElementById('price-clock-slot');
+            var clockObsEl = document.getElementById('price-clock-obs');
+            var sampleRow = document.querySelector('.cluster-panel.active [data-live-store]') || document.querySelector('[data-live-store]');
+            if (sampleRow && clockSlotEl) {
+                var rSample = resolveSlotForDataset(sampleRow.dataset, slotKey);
+                clockSlotEl.textContent = rSample.label;
+            }
+            if (clockObsEl) {
+                if (!window.__initialObsClockText) {
+                    window.__initialObsClockText = clockObsEl.textContent;
+                }
+                clockObsEl.textContent = isAutoCurrent
+                    ? window.__initialObsClockText
+                    : '現在以外の時間帯枠を選択中（現在人数列を非表示）';
+            }
+
+            var pinned = window.__pinnedPriceSlugs || [];
+            document.querySelectorAll('[data-pq-board]').forEach(function(board) {
+                board.classList.toggle('is-hide-live', !isAutoCurrent);
+                var rowsWrap = board.querySelector('[data-pq-rows]');
+                if (!rowsWrap) return;
+                var allRows = Array.prototype.slice.call(rowsWrap.querySelectorAll('[data-pq-row]'));
+                allRows.forEach(function(r) {
+                    var res = resolveSlotForDataset(r.dataset, slotKey);
+                    var rEl = r.querySelector('[data-pq-rate]');
+                    var uEl = r.querySelector('[data-pq-unit]');
+                    if (rEl) rEl.textContent = res.rate;
+                    if (uEl) uEl.style.display = (r.dataset.pqFlat !== '1' && String(res.rate || '').indexOf('10分') === -1) ? '' : 'none';
+
+                    var slug = r.dataset.pqRow;
+                    var isP = pinned.indexOf(slug) !== -1;
+                    r.classList.toggle('is-pinned', isP);
+                    r.classList.remove('is-last-pinned');
+                    var btn = r.querySelector('[data-pin-price-slug]');
+                    if (btn) {
+                        btn.classList.toggle('is-active', isP);
+                        btn.setAttribute('aria-pressed', isP ? 'true' : 'false');
+                        btn.textContent = isP ? '✓' : '＋';
+                    }
+                });
+
+                var pinList = [];
+                var restList = [];
+                allRows.forEach(function(r) {
+                    if (pinned.indexOf(r.dataset.pqRow) !== -1) pinList.push(r);
+                    else restList.push(r);
+                });
+                pinList.sort(function(a, b) {
+                    return pinned.indexOf(a.dataset.pqRow) - pinned.indexOf(b.dataset.pqRow);
+                });
+                if (pinList.length > 0 && restList.length > 0) {
+                    pinList[pinList.length - 1].classList.add('is-last-pinned');
+                }
+                pinList.concat(restList).forEach(function(r) {
+                    rowsWrap.appendChild(r);
+                });
+
+                var visPinned = pinList.filter(function(r) { return r.style.display !== 'none'; });
+                var cmpBar = board.querySelector('[data-pq-compare-bar]');
+                var sheetWrap = board.querySelector('[data-pq-sheet-wrap]');
+                if (cmpBar) {
+                    cmpBar.style.display = (visPinned.length >= 2 && !window.__pqSheetOpen) ? 'flex' : 'none';
+                    var trig = cmpBar.querySelector('[data-pq-open-sheet]');
+                    if (trig) trig.textContent = '固定した' + visPinned.length + '店を詳しく比べる（待機・チャージ・年齢層）';
+                }
+                if (sheetWrap) {
+                    if (visPinned.length >= 2 && window.__pqSheetOpen) {
+                        var ths = visPinned.map(function(r) { return '<th>' + escCompareHtml(r.dataset.pqName) + '</th>'; }).join('');
+                        var rRates = visPinned.map(function(r) {
+                            var rs = resolveSlotForDataset(r.dataset, slotKey);
+                            return '<td><strong>' + escCompareHtml(rs.rate) + '</strong></td>';
+                        }).join('');
+                        var rWait = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqWait) + '</td>'; }).join('');
+                        var rChg = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqCharge) + '</td>'; }).join('');
+                        var rSolo = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqSoloRule) + '</td>'; }).join('');
+                        var rAge = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqAge) + '</td>'; }).join('');
+                        sheetWrap.style.display = 'block';
+                        sheetWrap.innerHTML =
+                            '<div class="ap-pq-transposed-sheet">' +
+                                '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">' +
+                                    '<strong style="font-size:0.82rem;">選択' + visPinned.length + '店の並列スペック対比</strong>' +
+                                    '<button type="button" data-pq-close-sheet="1" style="appearance:none;border:1px solid var(--border-subtle);background:var(--card-bg);color:var(--text-main);border-radius:8px;padding:4px 10px;font-size:0.74rem;font-weight:600;cursor:pointer;">閉じる</button>' +
+                                '</div>' +
+                                '<table>' +
+                                    '<thead><tr><th>項目</th>' + ths + '</tr></thead>' +
+                                    '<tbody>' +
+                                        '<tr><th>選択枠単価</th>' + rRates + '</tr>' +
+                                        '<tr><th>単独待機</th>' + rWait + '</tr>' +
+                                        '<tr><th>チャージ</th>' + rChg + '</tr>' +
+                                        '<tr><th>1名入店</th>' + rSolo + '</tr>' +
+                                        '<tr><th>主な年齢層</th>' + rAge + '</tr>' +
+                                    '</tbody>' +
+                                '</table>' +
+                            '</div>';
+                    } else {
+                        sheetWrap.style.display = 'none';
+                        sheetWrap.innerHTML = '';
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('click', function(ev) {
+            var t = ev.target;
+            if (!t || !t.closest) return;
+            var pinBtn = t.closest('[data-pin-price-slug]');
+            if (pinBtn) {
+                var slug = pinBtn.getAttribute('data-pin-price-slug');
+                var maxPin = window.innerWidth >= 960 ? 3 : 2;
+                var cur = (window.__pinnedPriceSlugs || []).slice();
+                var idx = cur.indexOf(slug);
+                if (idx !== -1) {
+                    cur.splice(idx, 1);
+                } else {
+                    cur.unshift(slug);
+                    if (cur.length > maxPin) cur = cur.slice(0, maxPin);
+                }
+                window.__pinnedPriceSlugs = cur;
+                syncQuickPriceBoards();
+                return;
+            }
+            if (t.closest('[data-pq-open-sheet]')) {
+                window.__pqSheetOpen = true;
+                syncQuickPriceBoards();
+                return;
+            }
+            if (t.closest('[data-pq-close-sheet]')) {
+                window.__pqSheetOpen = false;
+                syncQuickPriceBoards();
+            }
+        });
 
         function filterCatalogSpec(mode) {
             window.__catalogFilterMode = mode || 'all';

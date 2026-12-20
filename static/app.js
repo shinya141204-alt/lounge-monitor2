@@ -2177,8 +2177,12 @@
             if (IS_STAFF || !data) return 'live';
             const staleState = getDataStaleState(data);
             const daytime10m = isDaytime10MinMode(data);
-            const rawTs = data.timestamp ? String(data.timestamp) : '';
-            const hm = rawTs.includes(' ') ? rawTs.split(' ')[1].slice(0, 5) : '--:--';
+            const allDomClosed = _isAllDomesticClosedJs(data);
+            const curJstHour = new Date(Date.now() + 9 * 3600 * 1000).getUTCHours();
+            const isAfterCloseNight = staleState === 'live' && allDomClosed && curJstHour < 7;
+            const rawTs = data.timestamp ? String(data.timestamp).trim() : '';
+            const tsTimePart = rawTs.includes(' ') ? rawTs.split(' ')[1] : (rawTs.includes('T') ? rawTs.split('T')[1] : rawTs);
+            const hm = (tsTimePart && tsTimePart.length >= 5 && tsTimePart[2] === ':') ? tsTimePart.slice(0, 5) : '--:--';
             const totalStores = Array.isArray(data.ranking) && data.ranking.length >= 50 ? data.ranking.length : 63;
 
             const lastUpdateEl = document.getElementById('last-update');
@@ -2192,17 +2196,33 @@
                 kickerBar.setAttribute('data-stale', staleState);
                 if (staleState === 'live') {
                     kickerBar.classList.remove('is-stale');
-                    if (daytime10m) {
+                    if (isAfterCloseNight) {
                         if (kickerDot) kickerDot.classList.add('hidden');
-                        kickerText.textContent = window.innerWidth <= 520 ? `${totalStores}店・営業前` : `全国${totalStores}店・営業前（夜間1分更新）`;
+                        kickerText.textContent = '営業時間外 · 開店後に再開';
+                    } else if (daytime10m) {
+                        if (kickerDot) kickerDot.classList.add('hidden');
+                        kickerText.textContent = '営業前 · 夜間1分更新';
                     } else {
-                        if (kickerDot) kickerDot.classList.remove('hidden');
-                        kickerText.textContent = window.innerWidth <= 520 ? `${totalStores}店・1分更新` : `全国${totalStores}店舗・1分自動更新`;
+                        if (kickerDot) kickerDot.classList.toggle('hidden', hm === '--:--');
+                        kickerText.textContent = hm !== '--:--' ? `${hm} 観測` : '観測データ取得中';
                     }
                 } else {
                     kickerBar.classList.add('is-stale');
                     if (kickerDot) kickerDot.classList.add('hidden');
-                    kickerText.textContent = `${hm}時点のデータ（更新停止中）`;
+                    const stateSuffix = staleState === 'delayed' ? '遅延' : '停止中';
+                    kickerText.textContent = hm !== '--:--' ? `${hm} · ${stateSuffix}` : `更新${stateSuffix}`;
+                }
+            }
+            const commonStatusNote = document.getElementById('ranking-common-status-note');
+            if (commonStatusNote && !IS_STAFF) {
+                if (staleState !== 'live') {
+                    commonStatusNote.textContent = hm !== '--:--'
+                        ? `最終観測 ${hm}時点の記録（推定待ち表示を停止中）`
+                        : '更新遅延のため最後の観測記録を表示中';
+                } else if (daytime10m || isAfterCloseNight) {
+                    commonStatusNote.textContent = '現在は営業時間外です（開店時刻・同曜日のピーク実績を表示中）';
+                } else {
+                    commonStatusNote.textContent = '通常営業店はエリアと人数変化を表示（待ち発生・POS実測店のみ色付き表示）';
                 }
             }
             const h1El = document.getElementById('main-hero-h1');
@@ -3623,14 +3643,48 @@
                 refs.bentoKickerLabel.textContent = getLocalizedBentoKicker(isWomenBentoView);
             }
             if (refs.bentoVerdictPill) {
+                const curStaleState = (!IS_STAFF && window.lastData) ? getDataStaleState(window.lastData) : 'live';
+                const rawTsStr = (window.lastData && window.lastData.timestamp) ? String(window.lastData.timestamp).trim() : '';
+                const rawTsTime = rawTsStr.includes(' ') ? rawTsStr.split(' ')[1] : (rawTsStr.includes('T') ? rawTsStr.split('T')[1] : rawTsStr);
+                const curHm = (rawTsTime && rawTsTime.length >= 5 && rawTsTime[2] === ':') ? rawTsTime.slice(0, 5) : '';
                 const hasWaitEst = Boolean(store.wait_estimate && (store.wait_estimate.est_wait_men_min != null || store.wait_estimate.est_men_wait_groups != null));
                 const waitMenMin = hasWaitEst ? Math.max(0, Number(store.wait_estimate.est_wait_men_min || 0)) : 0;
                 const isJisPos = (store.source_kind === 'jis_pos') || Boolean(store.has_jis_pos) || String(store.source || '').toLowerCase() === 'jis';
                 const isJisPosMeasured = isJisPos && (store.jis_wait_m_grp != null);
                 const jisWaitGrp = isJisPosMeasured ? Math.max(0, Number(store.jis_wait_m_grp)) : 0;
+                const areaCand = (!store.area_redundant_sp && brandInfo && brandInfo.areaLabel) ? String(brandInfo.areaLabel).replace(/エリア$/, '').trim() : '';
+
+                const buildFixedQuietSub = (isStaleNow) => {
+                    if (isStaleNow) {
+                        const tail = curHm ? `${curHm}時点` : '最終観測記録';
+                        return areaCand ? `${areaCand} · ${tail}` : tail;
+                    }
+                    let deltaOne = '';
+                    const wDiff = Number(store.women_diff || 0);
+                    const mDiff = Number(store.men_diff || 0);
+                    const uwd = store.usual_w_diff != null ? Math.round(Number(store.usual_w_diff)) : 0;
+                    if (isWomenBentoView) {
+                        if (mDiff >= 2) deltaOne = `15分で男性 +${mDiff}名`;
+                        else if (menCount - ladiesCount >= 4) deltaOne = `男性 +${menCount - ladiesCount}名先行`;
+                        else if (totalCount >= 10 && ladiesPct >= 45 && ladiesPct <= 55) deltaOne = '男女拮抗';
+                    } else {
+                        if (wDiff >= 2) deltaOne = `15分で女性 +${wDiff}名`;
+                        else if (uwd >= 3) deltaOne = `普段比 女性+${uwd}名`;
+                        else if (ladiesCount - menCount >= 6) deltaOne = `女性 +${ladiesCount - menCount}名優位`;
+                        else if (totalCount >= 10 && ladiesPct >= 45 && ladiesPct <= 55) deltaOne = '男女拮抗';
+                    }
+                    if (areaCand && deltaOne) return `${areaCand} · ${deltaOne}`;
+                    if (areaCand) return areaCand;
+                    if (deltaOne) return deltaOne;
+                    if (ladiesCount > menCount) return '女性優位・スムーズ案内圏';
+                    if (ladiesCount === menCount && totalCount > 0) return '男女同数・営業中';
+                    return '現在営業中';
+                };
+
                 let vLabel = '入店人数を集計中';
                 let vOk = true;
                 let vClosed = false;
+                let vQuiet = false;
                 if (totalCount === 0) {
                     if (store.is_suspended) {
                         vLabel = store.suspension_badge || '休業・公式配信休止中';
@@ -3645,10 +3699,20 @@
                         vOk = false;
                         vClosed = true;
                     }
+                } else if (!IS_STAFF && curStaleState !== 'live') {
+                    vLabel = buildFixedQuietSub(true);
+                    vOk = true;
+                    vQuiet = true;
                 } else if (isWomenBentoView) {
                     const lEv = ladiesEval || evaluateLadiesStoreJs(store);
-                    vLabel = lEv.badge;
-                    vOk = (lEv.tier === 'zero_wait_vip' || lEv.tier === 'smooth_rotation');
+                    if (lEv.tier === 'zero_wait_vip' || lEv.tier === 'smooth_rotation') {
+                        vLabel = buildFixedQuietSub(false);
+                        vOk = true;
+                        vQuiet = !IS_STAFF;
+                    } else {
+                        vLabel = lEv.badge;
+                        vOk = false;
+                    }
                 } else if (isJisPosMeasured) {
                     vLabel = jisWaitGrp === 0 ? 'いま待ち0組（公式POS実測）' : `男性待ち${jisWaitGrp}組（公式POS実測）`;
                     vOk = jisWaitGrp === 0;
@@ -3659,16 +3723,19 @@
                     vLabel = '男性先行中（女性来店待ち）';
                     vOk = false;
                 } else if (hasWaitEst) {
-                    vLabel = 'すぐ相席目安・待ちほぼ0分';
+                    vLabel = buildFixedQuietSub(false);
                     vOk = true;
+                    vQuiet = !IS_STAFF;
                 } else {
-                    vLabel = ladiesCount >= menCount ? '女性優位・案内目安算出中' : '入店人数を集計中';
+                    vLabel = ladiesCount >= menCount ? buildFixedQuietSub(false) : '入店人数を集計中';
                     vOk = ladiesCount >= menCount;
+                    vQuiet = !IS_STAFF && ladiesCount >= menCount;
                 }
                 refs.bentoVerdictPill.textContent = vLabel;
                 refs.bentoVerdictPill.classList.toggle('is-ok', vOk);
                 refs.bentoVerdictPill.classList.toggle('is-wait', !vOk);
                 refs.bentoVerdictPill.classList.toggle('is-closed', vClosed);
+                refs.bentoVerdictPill.classList.toggle('is-quiet', vQuiet);
             }
 
             if (refs.slimGapChipEl) {
@@ -4148,6 +4215,54 @@
             }
             if (todayArenaBar) {
                 todayArenaBar.classList.toggle('hidden', allClosedMode);
+            }
+
+            // 3-Company Consensus: Hold row order during background 60s polls so targets never move under the user's thumb
+            const pendingReorderBar = document.getElementById('pending-reorder-bar');
+            const holdContextSig = `${currentAudience}#${currentFilter}#${currentSort}#${currentSearch}#${pinnedStores.join(',')}#${allClosedMode ? '1' : '0'}`;
+            const _holdKeyOf = (it, fallbackIdx) => {
+                const st = (it && it.store) || {};
+                const k = String(st.slug || st.id || st.name || '').trim();
+                return k || `__idx_${fallbackIdx}`;
+            };
+            const freshOrderKeys = mainRankingItems.map((it, idx) => _holdKeyOf(it, idx));
+            const shouldResetHeldOrder = (
+                IS_STAFF ||
+                isInitialLoad ||
+                Boolean(_pendingListFlipReason) ||
+                window._heldOrderContextSig !== holdContextSig ||
+                !Array.isArray(window._heldRankingOrderKeys) ||
+                window._heldRankingOrderKeys.length === 0
+            );
+            if (shouldResetHeldOrder) {
+                window._heldRankingOrderKeys = freshOrderKeys;
+                window._heldOrderContextSig = holdContextSig;
+                if (pendingReorderBar) pendingReorderBar.classList.add('hidden');
+            } else {
+                const byKey = new Map();
+                mainRankingItems.forEach((it, idx) => byKey.set(_holdKeyOf(it, idx), it));
+                const kept = [];
+                const seenKeys = new Set();
+                window._heldRankingOrderKeys.forEach(k => {
+                    if (byKey.has(k) && !seenKeys.has(k)) {
+                        kept.push(byKey.get(k));
+                        seenKeys.add(k);
+                    }
+                });
+                mainRankingItems.forEach((it, idx) => {
+                    const k = _holdKeyOf(it, idx);
+                    if (!seenKeys.has(k)) {
+                        kept.push(it);
+                        seenKeys.add(k);
+                    }
+                });
+                const keptKeys = kept.map((it, idx) => _holdKeyOf(it, idx));
+                const hasRankDrift = keptKeys.length === freshOrderKeys.length && keptKeys.some((k, idx) => k !== freshOrderKeys[idx]);
+                mainRankingItems = kept;
+                window._heldRankingOrderKeys = keptKeys;
+                if (pendingReorderBar) {
+                    pendingReorderBar.classList.toggle('hidden', !hasRankDrift);
+                }
             }
 
             const domChildren = rankingList.children;
@@ -7157,6 +7272,19 @@
         });
         document.getElementById('pwa-guide-modal')?.addEventListener('click', (e) => {
             if (e.target.id === ('pwa-guide-modal')) closePwaGuideModal();
+        });
+        function applyPendingReorder() {
+            window._heldRankingOrderKeys = null;
+            _pendingListFlipReason = 'reorder';
+            document.getElementById('pending-reorder-bar')?.classList.add('hidden');
+            if (window.lastData) updateUI(window.lastData);
+        }
+        window.applyPendingReorder = applyPendingReorder;
+        document.getElementById('pending-reorder-pill')?.addEventListener('click', applyPendingReorder);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && window._heldRankingOrderKeys && !document.getElementById('pending-reorder-bar')?.classList.contains('hidden')) {
+                applyPendingReorder();
+            }
         });
 
         // Close any active modal with ESC key（開いているモーダルがあるときのみ）

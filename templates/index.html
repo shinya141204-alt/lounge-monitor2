@@ -146,9 +146,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="相席ナビ">
 
-    <link rel="stylesheet" href="/static/style.css?v=20261119_1" fetchpriority="high">
-    <link rel="stylesheet" href="/static/calm.css?v=74" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261218_1" as="script">
+    <link rel="stylesheet" href="/static/style.css?v=20261221_1" fetchpriority="high">
+    <link rel="stylesheet" href="/static/calm.css?v=75" fetchpriority="high">
+    <link rel="preload" href="/static/app.js?v=20261221_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -349,7 +349,7 @@
                         <span class="compact-brand-name">相席ナビ</span>
                         <span id="live-kicker-bar" class="masthead-kicker{% if tp_stale in ('halted', 'delayed') %} is-stale{% endif %}" data-stale="{{ tp_stale }}">
                             <span id="live-kicker-dot" class="cm-live-dot{% if tp_stale != 'live' or tp_daytime_10m %} hidden{% endif %}" aria-hidden="true"></span>
-                            <span id="live-kicker-text">{% if tp_stale in ('halted', 'delayed') %}{{ tp_last_hm }}時点のデータ（更新停止中）{% elif tp_daytime_10m %}全国{{ tp_total_stores }}店・営業前（夜間1分更新）{% else %}{{ tp_last_hm }}更新・全{{ tp_total_stores }}店{% endif %}</span>
+                            <span id="live-kicker-text">{% if tp_stale == 'halted' %}{{ tp_last_hm }} · 停止中{% elif tp_stale == 'delayed' %}{{ tp_last_hm }} · 遅延{% elif tp_daytime_10m %}営業前 · 夜間1分更新{% else %}{{ tp_last_hm }} 観測{% endif %}</span>{% if tp_stale in ('halted', 'delayed') %}<span class="sr-only">{{ tp_last_hm }}時点のデータ（更新停止中）</span>{% endif %}
                         </span>
                     </div>
                     {% endif %}
@@ -779,12 +779,12 @@
                 <template id="ranking-item-template">
                     <div class="ranking-item" tabindex="0">
                         <div class="bento-kicker-row">
-                            <span class="bento-verdict-pill is-ok">すぐ相席目安・待ちほぼ0分</span>
+                            <span class="bento-verdict-pill is-ok is-quiet">現在営業中</span>
                         </div>
                         <div class="rank-badge">01</div>
                         <div class="store-info">
                             <div class="store-title-row">
-                                <h3 class="store-name">Store Name</h3>
+                                <h3 class="store-name">店舗名</h3>
                                 <button type="button" class="pin-btn" aria-label="お気に入り" aria-pressed="false" title="お気に入り固定">
                                     <svg class="star-icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                         stroke-linecap="round" stroke-linejoin="round">
@@ -915,6 +915,12 @@
                             <span class="plan2-section-title">全国リアルタイム順位</span>
                             <span class="plan2-section-meta">{% if is_staff %}全{{ tp_total_stores }}店舗・現場業務モニター{% else %}{% if tp.forecast_verified %}予測誤差 ±{{ tp.forecast_mae_pt }}pt ・ {% else %}1分自動更新 ・ {% endif %}<a href="/stats/weekend-index" class="plan2-head-inline-link">週末の街別需給DI ›</a>{% endif %}</span>
                         </div>
+                        {% if not is_staff %}
+                        <p id="ranking-common-status-note" class="ranking-common-status-note">{% if tp_stale in ('halted', 'delayed') %}最終観測 {{ tp_last_hm }}時点の記録（推定待ち表示を停止中）{% elif tp.all_closed_mode %}現在は営業時間外です（開店時刻・同曜日のピーク実績を表示中）{% else %}通常営業店はエリアと人数変化を表示（待ち発生・POS実測店のみ色付き表示）{% endif %}</p>
+                        <div id="pending-reorder-bar" class="pending-reorder-bar hidden" role="status" aria-live="polite">
+                            <button type="button" id="pending-reorder-pill" class="pending-reorder-pill">↑ 新しい順位を反映</button>
+                        </div>
+                        {% endif %}
 
                         <div id="ranking-list" class="ranking-list">
                             {% if initial_status and initial_status.ranking %}
@@ -937,7 +943,7 @@
                             {% set ssr_slug = s.slug or (s.name | store_linkable_slug) %}
                             <div class="ranking-item{% if ns_ssr.rendered == 1 %} is-inspector-selected{% endif %}{% if is_bento_hero %} bento-hero-card{% endif %}{% if s.ssr_rank == 1 %} rank-1{% elif s.ssr_rank == 2 %} rank-2{% elif s.ssr_rank == 3 %} rank-3{% endif %}" data-store="{{ s.seo_name or (s.name | seo_store_name) }}" tabindex="0" style="cursor: pointer;">
                                 <div class="bento-kicker-row">
-                                    <span class="bento-verdict-pill {{ s.plan2_signal_cls or ('is-ok' if (ssr_tot_num == 0 and s.is_open_now) else ('is-wait' if (ssr_tot_num == 0 or ssr_wait_m > 0) else 'is-ok')) }}">{{ s.plan2_signal_text or ('営業中（0 : 0）' if (ssr_tot_num == 0 and s.is_open_now) else ('営業時間外' if ssr_tot_num == 0 else ('やや混雑（男性待ち約' ~ ssr_wait_m ~ '分）' if ssr_wait_m > 0 else ('いま待ち0組（公式POS実測）' if (s.source_kind == 'jis_pos' and s.jis_wait_m_grp is not none and s.jis_wait_m_grp == 0) else ('すぐ相席目安・待ちほぼ0分' if ssr_has_we else '入店人数を集計中'))))) }}</span>
+                                    <span class="bento-verdict-pill {{ s.plan2_signal_cls or ('is-ok' if (ssr_tot_num == 0 and s.is_open_now) else ('is-wait' if (ssr_tot_num == 0 or ssr_wait_m > 0) else 'is-ok is-quiet')) }}">{{ s.plan2_signal_text or ('営業中（0 : 0）' if (ssr_tot_num == 0 and s.is_open_now) else ('営業時間外' if ssr_tot_num == 0 else ('やや混雑（男性待ち約' ~ ssr_wait_m ~ '分）' if ssr_wait_m > 0 else ('いま待ち0組（公式POS実測）' if (s.source_kind == 'jis_pos' and s.jis_wait_m_grp is not none and s.jis_wait_m_grp == 0) else (s.ssr_area or '現在営業中'))))) }}</span>
                                     {% if (s.women_diff or 0) >= 1 %}<span class="momentum-tag hidden" title="直近約15分で女性が+{{ s.women_diff }}名増えています"><svg class="ui-svg-ne" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5"/></svg>+{{ s.women_diff }}名</span>{% endif %}
                                 </div>
                                 <div class="rank-badge">{% if s.ssr_rank %}{{ '%02d'|format(s.ssr_rank) }}{% else %}-{% endif %}</div>
@@ -2030,7 +2036,7 @@
         <div class="modal-content">
             <div class="sheet-drag-handle" aria-hidden="true"></div>
             <div class="modal-header">
-                <h2 id="modal-store-name">Store Name</h2>
+                <div id="modal-store-name" class="modal-title-h2" role="heading" aria-level="2">店舗詳細</div>
                 <button class="close-btn-pill" data-ui-click="closeModal" aria-label="閉じる">✕<span class="close-btn-txt-sr"> 閉じる</span></button>
             </div>
 
@@ -2248,7 +2254,7 @@
     <div id="legal-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
         <div class="modal-content" style="max-width: 680px;">
             <div class="modal-header">
-                <h2 id="legal-modal-title">免責事項・プライバシーポリシー</h2>
+                <div id="legal-modal-title" class="modal-title-h2" role="heading" aria-level="2">免責事項・プライバシーポリシー</div>
                 <button class="close-btn-pill" data-ui-click="closeLegalModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="legal-body">
@@ -2283,7 +2289,7 @@
     <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
         <div class="modal-content" style="max-width: 740px;">
             <div class="modal-header">
-                <h2 id="guide-modal-title">身だしなみ・おすすめサービス特集</h2>
+                <div id="guide-modal-title" class="modal-title-h2" role="heading" aria-level="2">身だしなみ・おすすめサービス特集</div>
                 <button class="close-btn-pill" data-ui-click="closeGuideModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="guide-modal-body">
@@ -2320,7 +2326,7 @@
     <div id="articles-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="articles-modal-title">
         <div class="modal-content articles-modal-content">
             <div class="modal-header">
-                <h2 id="articles-modal-title">相席ナビ コラム・記事一覧</h2>
+                <div id="articles-modal-title" class="modal-title-h2" role="heading" aria-level="2">相席ナビ コラム・記事一覧</div>
                 <button class="close-btn-pill" data-ui-click="closeArticlesModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="articles-modal-body">
@@ -2733,11 +2739,12 @@
     <!-- End Articles Selector Modal -->
     {% endif %}
 
-    <!-- SNS Viral Post Generator Modal (Available for all users & staff) -->
+    {% if is_staff %}
+    <!-- SNS Viral Post Generator Modal (Staff-only; removed from public SSR DOM) -->
     <div id="sns-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sns-modal-title">
         <div class="modal-content" style="max-width: 640px;">
             <div class="modal-header">
-                <h2 id="sns-modal-title">SNS速報ポスト作成（集客・共有用）</h2>
+                <div id="sns-modal-title" class="modal-title-h2" role="heading" aria-level="2">SNS速報ポスト作成（集客・共有用）</div>
                 <button class="close-btn-pill" data-ui-click="closeSnsModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="sns-modal-body">
@@ -2841,12 +2848,13 @@
     })();
     </script>
     <!-- End SNS Modal -->
+    {% endif %}
 
     <!-- Comparison Modal -->
     <div id="comparison-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="comparison-modal-title">
         <div class="modal-content" style="max-width: 680px;">
             <div class="modal-header">
-                <h2 id="comparison-modal-title">競合比較・系列別サマリー (Brand Comparison)</h2>
+                <div id="comparison-modal-title" class="modal-title-h2" role="heading" aria-level="2">系列・ブランド別サマリー</div>
                 <button class="close-btn-pill" data-ui-click="closeComparisonModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <p style="text-align: center; color: var(--text-secondary); font-size: 0.8rem; margin-top: 0; margin-bottom: 12px;">
@@ -2872,11 +2880,11 @@
     <div id="report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
         <div class="modal-content" style="max-width: 800px;">
             <div class="modal-header">
-                <h2 id="report-modal-title">週間レポート (Weekly Report)</h2>
+                <div id="report-modal-title" class="modal-title-h2" role="heading" aria-level="2">週間集計レポート</div>
                 <button class="close-btn-pill" data-ui-click="closeReportModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <p id="report-period" style="text-align: center; color: var(--text-secondary); font-size: 0.8rem; margin-top: 0; margin-bottom: 15px;">
-                Loading...
+                集計データを読み込み中...
             </p>
             <div id="report-content" class="chart-container" style="overflow-x: auto;">
                 <div class="spinner"></div>
@@ -2890,7 +2898,7 @@
     <div id="events-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="events-modal-title">
         <div class="modal-content" style="max-width: 640px;">
             <div class="modal-header">
-                <h2 id="events-modal-title">最新イベント・キャンペーン速報</h2>
+                <div id="events-modal-title" class="modal-title-h2" role="heading" aria-level="2">最新イベント・キャンペーン速報</div>
                 <button class="close-btn-pill" data-ui-click="closeEventsModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <p style="text-align: center; color: var(--text-secondary); font-size: 0.8rem; margin-top: 0; margin-bottom: 10px;">
@@ -2930,7 +2938,7 @@
     <div id="how-to-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="how-to-modal-title">
         <div class="modal-content" style="max-width: 600px;">
             <div class="modal-header">
-                <h2 id="how-to-modal-title">初めての方へ：30秒でわかる使い方</h2>
+                <div id="how-to-modal-title" class="modal-title-h2" role="heading" aria-level="2">初めての方へ：30秒でわかる使い方</div>
                 <button class="close-btn-pill" data-ui-click="closeHowToModal" data-ui-arg="false" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="how-to-modal-body">
@@ -3002,7 +3010,7 @@
     <div id="pwa-guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pwa-guide-modal-title">
         <div class="modal-content" style="max-width: 480px;">
             <div class="modal-header">
-                <h2 id="pwa-guide-modal-title">ホーム画面に追加する方法</h2>
+                <div id="pwa-guide-modal-title" class="modal-title-h2" role="heading" aria-level="2">ホーム画面に追加する方法</div>
                 <button class="close-btn-pill" data-ui-click="closePwaGuideModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="pwa-guide-body">
@@ -3042,7 +3050,7 @@
         <div class="modal-content" style="max-width: 520px;">
             <div class="sheet-drag-handle" aria-hidden="true"></div>
             <div class="modal-header">
-                <h2 id="menu-modal-title">メニュー & 設定</h2>
+                <div id="menu-modal-title" class="modal-title-h2" role="heading" aria-level="2">メニュー・設定</div>
                 <button class="close-btn-pill" data-ui-click="closeMenuModal" aria-label="閉じる">✕ 閉じる</button>
             </div>
             <div class="menu-modal-body">
@@ -3201,12 +3209,14 @@
                                 <span>30秒でわかる相席ナビの基本</span>
                             </div>
                         </button>
+                        {% if is_staff %}
                         <button class="menu-grid-item" data-ui-click="openSnsModal" data-ui-close-menu="1">
                             <div class="menu-grid-text">
                                 <strong>速報作成・共有</strong>
                                 <span>今の混雑と特典をXやLINEへ共有</span>
                             </div>
                         </button>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -3235,7 +3245,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261218_1" defer></script>
+    <script src="/static/app.js?v=20261221_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
