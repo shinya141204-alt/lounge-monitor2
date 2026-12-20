@@ -26,3 +26,7 @@ data/*
 .agents/teamwork/
 .agents/skills/*/logs/
 benchmark_*_result.json
+node_modules/
+tools/remotion-shorts/node_modules/
+tools/remotion-shorts/.remotion/
+tools/remotion-shorts/out/

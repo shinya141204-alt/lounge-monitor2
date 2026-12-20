@@ -7,7 +7,7 @@ verify_public_stats.py - 本番公開一次統計エンドポイント（CSV / �
 1. すべてのリクエストに `-A "curl/8.0"` 互換UA ＋ `?staff_test=1` を強制付与（人間PV非汚染）
 2. `/stats/monthly.csv`: HTTP 200、実データ行数 >= 1、CC BY 4.0 ヘッダコメントまたは規約整合、`/link/` 混入ゼロ、NG略称ゼロ
 3. `/stats/year-end-2026`: HTTP 200、CC BY 4.0 表記あり、`/link/` 混入ゼロ
-4. `/api/llms-facts.json`: HTTP 200、`schema_version == "2.1"`、`/link/` 混入ゼロ
+4. `/api/llms-facts.json`: HTTP 200、`schema_version == "2.2"`、`/link/` 混入ゼロ
 """
 
 import argparse
@@ -107,7 +107,7 @@ def main() -> int:
         data = json.loads(body)
         ver = str(data.get("schema_version") or "")
         has_link = "/link/" in body
-        ok = (st == 200) and (ver == "2.1") and (not has_link)
+        ok = (st == 200) and (ver == "2.2") and (not has_link)
         if not ok:
             errors.append(f"/api/llms-facts.json 検証失敗: status={st}, schema_version={ver!r}, has_direct_link={has_link}")
         checks.append({
@@ -134,7 +134,7 @@ def main() -> int:
             for e in errors:
                 print(f"  - {e}")
         else:
-            print("\n✅ 全一次統計エンドポイント（CSV / 年末白書 / llms-facts v2.1）正常稼働を確認！")
+            print(f"\n✅ 全一次統計エンドポイント（CSV / 年末白書 / llms-facts v{ver}）正常稼働を確認！")
 
     return 1 if errors else 0
 

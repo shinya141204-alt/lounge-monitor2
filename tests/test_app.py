@@ -4681,7 +4681,7 @@ class AIUltraGrowthSuiteTests(unittest.TestCase):
         self.assertEqual(r_facts.status_code, 200)
         self.assertEqual(r_facts.headers.get('Access-Control-Allow-Origin'), '*')
         facts = r_facts.get_json()
-        self.assertEqual(facts['schema_version'], '2.1')
+        self.assertEqual(facts['schema_version'], '2.2')
         # Empty test DB returns honest null/insufficient without hardcoded fallback numbers
         if facts['dataset_summary']['historical_data_status'] == 'insufficient':
             self.assertIsNone(facts['dataset_summary']['historical_log_records'])

@@ -260,6 +260,20 @@ def _cached_json_response(cache_key, build_dict_fn, ttl_sec=30.0):
             ev.set()
 
 
+def _sig_val(v):
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float):
+        import math
+        return int(v) if (math.isfinite(v) and v.is_integer()) else 'nan'
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        return 'bad'
+
+
 def _live_data_signature(stores, last_updated=None, is_seed=False):
     return (
         last_updated,
@@ -267,17 +281,17 @@ def _live_data_signature(stores, last_updated=None, is_seed=False):
         tuple(
             (
                 s.get('name'),
-                int(s.get('women') or 0),
-                int(s.get('men') or 0),
-                int(s.get('women_diff') or 0),
-                int(s.get('men_diff') or 0),
-                int((s.get('votes') or {}).get('smooth') or 0),
-                int((s.get('votes') or {}).get('waiting') or 0),
-                int((s.get('votes') or {}).get('lively') or 0),
-                int((s.get('pos_telemetry') or {}).get('waiting_groups') or 0),
-                int((s.get('pos_telemetry') or {}).get('matched_groups') or 0),
+                _sig_val(s.get('women')),
+                _sig_val(s.get('men')),
+                _sig_val(s.get('women_diff')),
+                _sig_val(s.get('men_diff')),
+                _sig_val((s.get('votes') or {}).get('smooth')),
+                _sig_val((s.get('votes') or {}).get('waiting')),
+                _sig_val((s.get('votes') or {}).get('lively')),
+                _sig_val((s.get('pos_telemetry') or {}).get('waiting_groups')),
+                _sig_val((s.get('pos_telemetry') or {}).get('matched_groups')),
             )
-            for s in (stores or [])
+            for s in (stores or []) if isinstance(s, dict)
         ),
     )
 

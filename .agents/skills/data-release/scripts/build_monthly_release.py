@@ -91,6 +91,17 @@ def _load_live_facts() -> dict | None:
         return None
 
 
+def _formal_release_store_name(name: str) -> str:
+    s = str(name or "").strip()
+    if "XIX" in s and "ジックス" not in s:
+        s = s.replace("XIX", "XIX（ジックス）", 1)
+    if "ALFA" in s and "アルファ" not in s:
+        s = s.replace("ALFA", "ALFA（アルファ）", 1)
+    if "CLOVERS" in s and "クローバーズ" not in s:
+        s = s.replace("CLOVERS", "CLOVERS（クローバーズ）", 1)
+    return s
+
+
 def _build_release_markdown(payload: dict) -> str:
     month = payload["month"]
     days = payload["window_days"]
@@ -132,7 +143,7 @@ def _build_release_markdown(payload: dict) -> str:
             am = f"{s['avg_men']:.1f}名" if s.get("avg_men") is not None else "-"
             pw = f"{pw_val}名（※）" if (pw_val is not None and is_spike) else (f"{pw_val}名" if pw_val is not None else "-")
             lines.append(
-                f"| {idx} | [{s['store_name']}]({s['store_url']}) | {s.get('area_label') or '-'} | "
+                f"| {idx} | [{_formal_release_store_name(s['store_name'])}]({s['store_url']}) | {s.get('area_label') or '-'} | "
                 f"{pw} | {aw} | {am} | {wpct} | {s.get('sample_count', 0):,} |"
             )
         if has_spike_outlier:
@@ -144,7 +155,7 @@ def _build_release_markdown(payload: dict) -> str:
     if top_ratio:
         for idx, s in enumerate(top_ratio[:5], 1):
             lines.append(
-                f"- **{idx}. {s['store_name']}**（{s.get('area_label') or '-'}）："
+                f"- **{idx}. {_formal_release_store_name(s['store_name'])}**（{s.get('area_label') or '-'}）："
                 f"平均女性比率 **{s['avg_female_ratio_pct']:.1f}%** ／ 平均女性 {s['avg_women']:.1f}名・平均男性 {s['avg_men']:.1f}名（観測 n={s['sample_count']:,}）"
             )
     else:
@@ -238,6 +249,7 @@ def main() -> int:
     parser.add_argument("--days", type=int, choices=[7, 30, 90], default=30, help="集計窓日数 (7/30/90)")
     parser.add_argument("--source", choices=["local", "live", "both"], default="both", help="データ取得元")
     parser.add_argument("--out", default="", help="出力先ディレクトリ")
+    parser.add_argument("--notify-indexnow", action="store_true", help="統計ページURL群を IndexNow (Bing/ChatGPT Search) へ通知")
     args = parser.parse_args()
 
     out_dir = Path(args.out) if args.out else (REPO_ROOT / ".agents" / "reports" / f"release_{args.month}")
@@ -278,7 +290,9 @@ def main() -> int:
     pred_90d = None
     arenas = []
     if isinstance(facts, dict):
-        pred_90d = facts.get("prediction_accuracy") or facts.get("forecast_verification_90d")
+        raw_fc = facts.get("forecast_accuracy_90d") or facts.get("prediction_accuracy") or facts.get("forecast_verification_90d")
+        if isinstance(raw_fc, dict) and int(raw_fc.get("resolved_count") or raw_fc.get("verified_samples") or 0) > 0:
+            pred_90d = raw_fc
         arenas = facts.get("upcoming_arena_events") or facts.get("arena_schedule_events") or []
 
     if not pred_90d and args.source in ("local", "both"):
@@ -323,6 +337,20 @@ def main() -> int:
     print(f"  - JSON      : {json_path}")
     print(f"  - 原稿ドラフト: {md_path}")
     print(f"  - 引用キット : {kit_path}")
+    if args.notify_indexnow:
+        try:
+            import indexnow_client
+            candidate_urls = [
+                "https://aiseki-navi.com/stats",
+                "https://aiseki-navi.com/stats/year-end-2026",
+            ]
+            monthly_url = f"https://aiseki-navi.com/stats/monthly/{args.month}"
+            if _fetch_url_text(f"{monthly_url}?staff_test=1", timeout_sec=6.0):
+                candidate_urls.append(monthly_url)
+            inow_res = indexnow_client.notify_indexnow_urls(candidate_urls, force_network=True)
+            print(f"  - IndexNow  : {inow_res.get('status')} ({inow_res.get('url_count')} URLs)")
+        except Exception as exc:
+            print(f"  - IndexNow  : skipped ({exc})")
     return 0
 
 

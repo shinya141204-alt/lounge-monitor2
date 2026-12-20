@@ -139,6 +139,7 @@ def _discover_public_routes(client):
             "/llms.txt",
             "/llms-full.txt",
             "/ads.txt",
+            "/9f4c2a8e71b54d30a6c1e8927b5f304d.txt",
             "/sw.js",
             "/stats/monthly.csv",
             "/stats/weekend-index.json",

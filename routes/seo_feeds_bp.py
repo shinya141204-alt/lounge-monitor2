@@ -4,6 +4,7 @@ import datetime
 import gzip
 import hashlib
 import json
+import math
 import os
 import threading
 import time
@@ -38,6 +39,47 @@ class _DocBundle(NamedTuple):
 _LLMS_BUILD_LOCK = threading.Lock()
 _DOC_BUNDLE_STATE = {'bundle': None}
 _HIST_RECORDS_CACHE = {'db_key': None, 'mono': 0.0, 'records': 0, 'status': 'insufficient'}
+_JST_TZ = datetime.timezone(datetime.timedelta(hours=9))
+_HOUR_KEY_LABELS = {
+    'h19': '19時台',
+    'h20': '20時台',
+    'h21': '21時台',
+    'h22': '22時台',
+    'h23': '23時台',
+    'h00': '0時台',
+    'h01': '1時台',
+}
+
+
+def _current_jst_now() -> datetime.datetime:
+    return datetime.datetime.now(_JST_TZ)
+
+
+def _valid_nonneg_int(val):
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, int):
+        return val if val >= 0 else None
+    if isinstance(val, float):
+        if not math.isfinite(val) or not val.is_integer() or val < 0:
+            return None
+        return int(val)
+    return None
+
+
+def _finite_nonneg_num(val) -> bool:
+    return (not isinstance(val, bool)) and isinstance(val, (int, float)) and math.isfinite(float(val)) and float(val) >= 0.0
+
+
+def _aggregate_live_status(statuses) -> str:
+    st_set = set(statuses)
+    if 'measured' in st_set:
+        return 'live_open'
+    if 'no_data' in st_set:
+        return 'no_data'
+    if st_set and st_set == {'temporarily_closed'}:
+        return 'temporarily_closed'
+    return 'closed_off_hours'
 
 
 def _gov_hidden_sets() -> tuple:
@@ -274,12 +316,15 @@ def _get_or_build_llms_bundle() -> _DocBundle:
         waveforms_30d = {}
     has_waveforms = bool(waveforms_30d)
     is_volatile_empty = bool(is_s or not stores)
+    now_jst = _current_jst_now()
+    time_min_key = now_jst.strftime('%Y-%m-%d-%H-%M')
     base_key = (
         core._live_data_signature(stores, last_u, is_s),
         tuple(it.get('slug') for it in pub_items),
         db_key,
         (tuple(sorted(hb)), tuple(sorted(hs))),
         has_waveforms,
+        time_min_key,
     )
     llms_cache = core._llms_txt_cache
     with core._aux_doc_cache_lock:
@@ -288,8 +333,8 @@ def _get_or_build_llms_bundle() -> _DocBundle:
             not is_volatile_empty
             and existing_b is not None
             and isinstance(existing_b.key, tuple)
-            and len(existing_b.key) >= 6
-            and existing_b.key[:5] == base_key
+            and len(existing_b.key) >= 7
+            and existing_b.key[:6] == base_key
             and llms_cache.get('key') is not None
             and llms_cache.get('short') is not None
             and llms_cache.get('full') is not None
@@ -364,6 +409,7 @@ def _get_or_build_llms_bundle() -> _DocBundle:
             hist_data_status=hist_data_status,
             is_volatile_empty=effective_volatile,
             waveforms_30d=waveforms_30d,
+            now_jst=now_jst,
         )
         with core._aux_doc_cache_lock:
             if not effective_volatile:
@@ -392,8 +438,10 @@ def _assemble_llms_bundle(
     hist_data_status,
     is_volatile_empty,
     waveforms_30d=None,
+    now_jst=None,
 ) -> _DocBundle:
     import column_editorial
+    import indexnow_client
     import price_comparison
     import second_venues
     import store_dossiers
@@ -409,52 +457,19 @@ def _assemble_llms_bundle(
     hist_label_md = f'直近90日・{hist_records:,}件超の' if hist_records > 0 else '1分間隔の継続実測による'
     hist_bullet_md = f'{hist_records:,} 件（直近90日ローリング実測DB集計値）' if hist_records > 0 else '継続蓄積中（/stats 参照）'
 
-    active_stores = []
-    total_w = 0
-    total_m = 0
-    for s in stores:
-        if s.get('region') == 'Korea':
-            continue
-        w = int(s.get('women') or 0)
-        m = int(s.get('men') or 0)
-        total_w += w
-        total_m += m
-        if (w + m) > 0:
-            active_stores.append(s)
+    if now_jst is None:
+        now_jst = _current_jst_now()
+    elif now_jst.tzinfo is None:
+        now_jst = now_jst.replace(tzinfo=_JST_TZ)
+    else:
+        now_jst = now_jst.astimezone(_JST_TZ)
 
-    total_people = total_w + total_m
-    nat_female_pct = round(total_w / total_people * 100) if total_people > 0 else None
-    nat_female_pct_md = f'{nat_female_pct}%' if nat_female_pct is not None else '営業時間外・計測待機中'
-    jst_tz = datetime.timezone(datetime.timedelta(hours=9))
-    now_jst = datetime.datetime.now(jst_tz)
+    stable_30d_summary = _get_stable_30d_summary_cached()
+    now_epoch = now_jst.timestamp()
+
     ts_str = last_u or now_jst.strftime('%Y-%m-%d %H:%M:%S')
     base_dt = request_guards.parse_jst_ts(ts_str) or now_jst.replace(tzinfo=None)
     valid_until_jst = (base_dt + datetime.timedelta(minutes=5)).strftime('%Y-%m-%d %H:%M:%S')
-
-    top_crowded = sorted(
-        active_stores,
-        key=lambda x: (int(x.get('women') or 0) + int(x.get('men') or 0), int(x.get('women') or 0)),
-        reverse=True,
-    )[:8]
-    men_sweet = sorted(
-        [
-            s for s in active_stores
-            if int(s.get('women') or 0) >= 6
-            and (int(s.get('women') or 0) + int(s.get('men') or 0)) >= 10
-            and int(s.get('women') or 0) > int(s.get('men') or 0)
-        ],
-        key=lambda x: (int(x.get('women') or 0) / max(1, int(x.get('women') or 0) + int(x.get('men') or 0)), int(x.get('women') or 0)),
-        reverse=True,
-    )[:5]
-    women_sweet = sorted(
-        [
-            s for s in active_stores
-            if int(s.get('men') or 0) >= 5
-            and int(s.get('men') or 0) > int(s.get('women') or 0)
-        ],
-        key=lambda x: (int(x.get('men') or 0) - int(x.get('women') or 0), int(x.get('men') or 0)),
-        reverse=True,
-    )[:5]
 
     def _fmt_store_line(st):
         raw_n = st.get('name') or ''
@@ -463,7 +478,7 @@ def _assemble_llms_bundle(
         w = int(st.get('women') or 0)
         m = int(st.get('men') or 0)
         tot = w + m
-        fp_md = f'{round(w / tot * 100)}%' if tot > 0 else '—（営業時間外・計測待機中）'
+        fp_md = f'{round(w / tot * 100)}%' if tot > 0 else '営業中・在店0名'
         return f"- [{seo_n}](https://aiseki-navi.com/store/{slug}): 女性 {w}名 / 男性 {m}名（合計 {tot}名・女性比率 {fp_md}）"
 
     def _formal_brand_label(raw_b: str) -> str:
@@ -534,10 +549,6 @@ def _assemble_llms_bundle(
             obj['second_venue_spots'] = sv_spots
         return obj
 
-    top_lines = "\n".join(_fmt_store_line(s) for s in top_crowded) or "- 現在営業時間外または集計待機中です。リアルタイム画面 https://aiseki-navi.com/ をご参照ください。"
-    men_lines = "\n".join(_fmt_store_line(s) for s in men_sweet) or "- 最新の女性比率順ランキングは https://aiseki-navi.com/ で確認できます。"
-    women_lines = "\n".join(_fmt_store_line(s) for s in women_sweet) or "- 女性向けの待ち時間ゼロ店舗一覧は https://aiseki-navi.com/for-women で確認できます。"
-
     brand_table_rows = []
     brand_facts = []
     _brand_ops_map = {
@@ -575,24 +586,324 @@ def _assemble_llms_bundle(
         })
     brand_matrix_md = "\n".join(brand_table_rows)
 
+    live_by_name = {s.get('name'): s for s in stores if isinstance(s, dict) and s.get('name')}
+    if waveforms_30d is None:
+        try:
+            waveforms_30d = core.local_db.get_all_stores_hourly_waveforms(allow_blocking=False) or {}
+        except Exception:
+            waveforms_30d = {}
+    biz_ref_date = (now_jst - datetime.timedelta(days=1)).date() if now_jst.hour < 12 else now_jst.date()
+    cutoff_7d_str = (biz_ref_date - datetime.timedelta(days=6)).strftime('%Y-%m-%d')
+    today_biz_str = biz_ref_date.strftime('%Y-%m-%d')
+    all_store_lines = []
+    all_store_facts = []
+    overseas_store_facts = []
+    norm_live_by_name = {}
+    active_stores = []
+
+    for sname, smeta in master_map.items():
+        if _is_hidden_with(sname, hb, hs):
+            continue
+        smeta = smeta or {}
+        seo_n = store_master.seo_name(sname)
+        slug = store_master.slug_of(sname)
+        area_label = smeta.get('area') or ''
+        raw_brand = smeta.get('brand') or ''
+        brand_label = _formal_brand_label(raw_brand)
+        bh_label = (store_hours.STORE_BUSINESS_HOURS.get(sname) or {}).get('label') or ''
+        bspec = price_comparison.BRAND_PRICE_SPECS.get(raw_brand) or {}
+        dossier = store_dossiers.get_store_dossier(sname) or {}
+        sv_spots = _clean_second_venue_spots(sname)
+        st_live = live_by_name.get(sname)
+        _st_fetched_at = st_live.get('fetched_at') if isinstance(st_live, dict) else None
+        _st_stale = False
+        if _st_fetched_at is not None:
+            if isinstance(_st_fetched_at, bool) or not isinstance(_st_fetched_at, (int, float)) or not math.isfinite(float(_st_fetched_at)):
+                _st_stale = True
+            else:
+                _age_sec = now_epoch - float(_st_fetched_at)
+                if float(_st_fetched_at) <= 0.0 or _age_sec > 1800.0 or _age_sec < -300.0:
+                    _st_stale = True
+
+        raw_w = raw_m = None
+        if not is_s and not _st_stale and isinstance(st_live, dict):
+            cand_w = _valid_nonneg_int(st_live.get('women'))
+            cand_m = _valid_nonneg_int(st_live.get('men'))
+            if cand_w is not None and cand_m is not None:
+                raw_w, raw_m = cand_w, cand_m
+
+        try:
+            # Evaluate schedule strictly against official business hours & suspension (total_guests=0 prevents stale post-closing numbers from extending hours)
+            bh_status = store_hours.get_business_hours_status(sname, now_jst=now_jst, total_guests=0)
+        except Exception:
+            bh_status = {'is_suspended': False, 'is_open_now': False, 'scheduled_open': False}
+
+        is_susp = bool(bh_status.get('is_suspended'))
+        is_sched_open = bool(bh_status.get('is_open_now'))
+
+        w = m = tot = fp = None
+        if is_susp:
+            live_status = 'temporarily_closed'
+        elif not is_sched_open:
+            live_status = 'closed_off_hours'
+        elif raw_w is None or raw_m is None:
+            live_status = 'no_data'
+        else:
+            w, m = raw_w, raw_m
+            tot = w + m
+            fp = round(w / tot * 100) if tot > 0 else None
+            live_status = 'measured'
+
+        norm_live_by_name[sname] = {
+            'name': sname,
+            'women': w,
+            'men': m,
+            'total': tot,
+            'live_status': live_status,
+            'is_open_now': is_sched_open,
+        }
+        if smeta.get('region') != 'Korea' and live_status == 'measured' and tot is not None and tot > 0:
+            active_stores.append({'name': sname, 'women': w, 'men': m, 'total': tot})
+
+        fp_md = f'{fp}%' if fp is not None else ('営業中・在店0名' if live_status == 'measured' else '—（営業時間外）')
+        rom_n = store_master.romanized_name(sname)
+        s_aliases = store_master.search_aliases(sname)
+        wf_raw = waveforms_30d.get(sname) if isinstance(waveforms_30d, dict) else None
+        wf_compact = {}
+        last_act_date = None
+        if isinstance(wf_raw, dict):
+            raw_lad = str(wf_raw.get('last_active_date') or '').strip()
+            if len(raw_lad) >= 10:
+                last_act_date = raw_lad[:10]
+            for hk in ('h19', 'h20', 'h21', 'h22', 'h23', 'h00', 'h01'):
+                pt = wf_raw.get(hk)
+                if not isinstance(pt, dict):
+                    continue
+                raw_n = pt.get('n') if (not isinstance(pt.get('n'), bool) and isinstance(pt.get('n'), int)) else pt.get('samples')
+                if isinstance(raw_n, bool) or not isinstance(raw_n, (int, float)) or not math.isfinite(float(raw_n)) or int(raw_n) < 2:
+                    continue
+                if not (_finite_nonneg_num(pt.get('w')) and _finite_nonneg_num(pt.get('m'))):
+                    continue
+                pt_w = round(float(pt['w']), 1)
+                pt_m = round(float(pt['m']), 1)
+                pt_tot = pt_w + pt_m
+                pt_wpct = round(float(pt['wpct']), 1) if (pt_tot > 0 and _finite_nonneg_num(pt.get('wpct'))) else None
+                wf_compact[hk] = {
+                    'avg_women': pt_w,
+                    'avg_men': pt_m,
+                    'female_ratio_pct': pt_wpct,
+                    'samples': int(raw_n),
+                }
+        peak_30d_slot = None
+        if wf_compact:
+            best_hk, best_slot = max(
+                wf_compact.items(),
+                key=lambda kv: (float(kv[1].get('avg_women') or 0.0) + float(kv[1].get('avg_men') or 0.0), float(kv[1].get('avg_women') or 0.0)),
+            )
+            peak_30d_slot = {
+                'hour_key': best_hk,
+                'hour_label': _HOUR_KEY_LABELS.get(best_hk, best_hk),
+                'avg_women': best_slot.get('avg_women'),
+                'avg_men': best_slot.get('avg_men'),
+                'female_ratio_pct': best_slot.get('female_ratio_pct'),
+                'samples': best_slot.get('samples'),
+            }
+        is_measured_open = bool(live_status == 'measured' and tot is not None)
+        measured_within_7d = bool(last_act_date and last_act_date >= cutoff_7d_str)
+        if is_susp:
+            op_status_val = 'temporarily_closed'
+            last_measured_date_val = last_act_date
+        elif is_measured_open and tot > 0:
+            op_status_val = 'live_now'
+            last_measured_date_val = today_biz_str
+        elif is_measured_open or measured_within_7d:
+            op_status_val = 'measured_within_7d'
+            last_measured_date_val = last_act_date or (today_biz_str if is_measured_open else None)
+        else:
+            op_status_val = 'unverified'
+            last_measured_date_val = last_act_date
+        fact_entry = {
+            'store_name': seo_n,
+            'romanized_name': rom_n or None,
+            'search_aliases': s_aliases,
+            'slug': slug,
+            'url': f'https://aiseki-navi.com/store/{slug}',
+            'brand': brand_label,
+            'area': area_label,
+            'operating_status': op_status_val,
+            'last_measured_date': last_measured_date_val,
+            'women': w,
+            'men': m,
+            'total': tot,
+            'female_ratio_pct': fp,
+            'live_status': live_status,
+            'business_hours': bh_label,
+            'male_rate_20_22_per_10m': bspec.get('slot_20_22') or '',
+            'solo_entry_policy': bspec.get('solo_rule') or '',
+            'waveform_status': 'ok' if wf_compact else 'insufficient',
+            'peak_30d_slot': peak_30d_slot,
+            'hourly_waveform_30d': wf_compact if wf_compact else None,
+        }
+        if dossier:
+            fact_entry['dossier_catch'] = dossier.get('catch') or ''
+            fact_entry['mens_tactic'] = dossier.get('mens_tactic') or ''
+            fact_entry['womens_tactic'] = dossier.get('womens_tactic') or ''
+            fact_entry['hopping_note'] = dossier.get('hopping_note') or ''
+        if sv_spots:
+            fact_entry['second_venue_spots'] = sv_spots
+
+        if smeta.get('region') == 'Korea':
+            overseas_store_facts.append(fact_entry)
+            continue
+
+        catch_suffix = f" ｜ 特徴: {dossier['catch']}" if dossier.get('catch') else ""
+        if live_status == 'measured':
+            live_md_seg = f"現在 女性 {w}名・男性 {m}名（計 {tot}名 / 女性比 {fp_md}）"
+        elif live_status == 'temporarily_closed':
+            live_md_seg = "現在 営業休止・配信休止中"
+        elif live_status == 'closed_off_hours':
+            if peak_30d_slot:
+                _p_n = f"・n={peak_30d_slot['samples']}回" if peak_30d_slot.get('samples') else ""
+                live_md_seg = (
+                    f"現在 営業時間外（通常 {bh_label}）｜直近30日ピーク({peak_30d_slot['hour_label']}): "
+                    f"平均 女性{peak_30d_slot['avg_women']}名・男性{peak_30d_slot['avg_men']}名{_p_n}"
+                )
+            else:
+                live_md_seg = f"現在 営業時間外（通常 {bh_label or '夜間営業'}）"
+        else:
+            live_md_seg = "現在 計測待機中・データ未取得"
+        all_store_lines.append(
+            f"- [{seo_n}](https://aiseki-navi.com/store/{slug}) [{brand_label} / {area_label}]: {live_md_seg}{catch_suffix}"
+        )
+        all_store_facts.append(fact_entry)
+
+    top_crowded = sorted(
+        active_stores,
+        key=lambda x: (x['total'], x['women']),
+        reverse=True,
+    )[:8]
+    men_sweet = sorted(
+        [s for s in active_stores if s['women'] >= 6 and s['total'] >= 10 and s['women'] > s['men']],
+        key=lambda x: (x['women'] / max(1, x['total']), x['women']),
+        reverse=True,
+    )[:5]
+    women_sweet = sorted(
+        [s for s in active_stores if s['men'] >= 5 and s['men'] > s['women']],
+        key=lambda x: (x['men'] - x['women'], x['men']),
+        reverse=True,
+    )[:5]
+
+    measured_domestic = [f for f in all_store_facts if f.get('live_status') == 'measured']
+    national_live_status = _aggregate_live_status(f.get('live_status') for f in all_store_facts)
+    if national_live_status == 'live_open':
+        total_w = sum(int(f.get('women') or 0) for f in measured_domestic)
+        total_m = sum(int(f.get('men') or 0) for f in measured_domestic)
+        total_people = total_w + total_m
+        nat_female_pct = round(total_w / total_people * 100) if total_people > 0 else None
+        nat_female_pct_md = f'{nat_female_pct}%' if nat_female_pct is not None else '営業中・在店0名'
+        live_national_bullet = (
+            f"- **リアルタイム国内集計（{ts_str} 時点・変動スナップショット）**: "
+            f"在店稼働中 {len(active_stores)} 店舗（営業中 {len(measured_domestic)} 店舗） / "
+            f"国内合計 {total_people} 名（女性 {total_w} 名 : 男性 {total_m} 名 / 国内女性比率 {nat_female_pct_md}）"
+        )
+    elif national_live_status == 'no_data':
+        total_w = total_m = total_people = nat_female_pct = None
+        live_national_bullet = (
+            f"- **リアルタイム国内集計（{ts_str} 時点・データ取得待機中）**: "
+            "現在リアルタイムデータの更新待機中のため一時的に `null`（`no_data`）です。下記の直近30日ローリング統計をご参照ください。"
+        )
+    else:
+        total_w = total_m = total_people = nat_female_pct = None
+        live_national_bullet = (
+            f"- **リアルタイム国内集計（{ts_str} 時点・現在営業時間外）**: "
+            "国内店舗は現在営業時間外（17:00〜19:00頃より順次営業開始・毎分自動更新）のため、現在人数は `null`（`closed_off_hours`）です。"
+            "※「客数0名」ではありません。平常時の実測水準は下記の直近30日ローリング統計をご参照ください。"
+        )
+
+    def _fmt_30d_top_lines() -> str:
+        top30 = [
+            r for r in ((stable_30d_summary or {}).get('top_stores_30d_avg_women') or [])
+            if isinstance(r, dict) and r.get('store_slug') and r.get('avg_women') is not None and r.get('avg_men') is not None
+        ]
+        if national_live_status == 'live_open':
+            status_note = "現在営業中（在店0名・立ち上がり前）です。"
+        elif national_live_status == 'no_data':
+            status_note = "現在リアルタイムデータ取得待機中（`no_data`）です。"
+        else:
+            status_note = "現在は営業時間外のためリアルタイム在店人数は `null`（`closed_off_hours`）です。"
+        if not top30:
+            return f"- {status_note}リアルタイム画面 https://aiseki-navi.com/ をご参照ください。"
+        lines_out = [
+            f"- ※{status_note}参考として直近30日間の営業中実測トップ店舗（CC BY 4.0）を掲載します："
+        ]
+        for r in top30[:5]:
+            s_slug = r['store_slug']
+            s_name = r.get('store_name') or s_slug
+            s_url = r.get('store_url') or f"https://aiseki-navi.com/store/{s_slug}"
+            aw_v = r['avg_women']
+            pw_v = r.get('peak_women')
+            am_v = r['avg_men']
+            fp_v = r.get('avg_female_ratio_pct')
+            n_v = int(r.get('sample_count') or 0)
+            pw_seg = f"・最高 {pw_v}名" if pw_v is not None else ""
+            fp_seg = f"{fp_v}%" if fp_v is not None else "—"
+            lines_out.append(
+                f"  - [{s_name}]({s_url}): 直近30日営業中平均 女性 {aw_v}名{pw_seg} / 男性 {am_v}名（平均女性比率 {fp_seg}・n={n_v:,}時間帯サンプル）"
+            )
+        return "\n".join(lines_out)
+
+    top_lines = "\n".join(_fmt_store_line(s) for s in top_crowded) if top_crowded else _fmt_30d_top_lines()
+    men_lines = "\n".join(_fmt_store_line(s) for s in men_sweet) or "- 現在営業時間外または該当条件待機中です。最新の女性比率順ランキングは https://aiseki-navi.com/ で確認できます。"
+    women_lines = "\n".join(_fmt_store_line(s) for s in women_sweet) or "- 現在営業時間外または該当条件待機中です。女性向けの待ち時間を抑えやすい店舗一覧は https://aiseki-navi.com/for-women で確認できます。"
+
+    if (stable_30d_summary or {}).get('data_status') == 'ok':
+        stable_30d_bullet = (
+            f"\n- **直近30日ローリング一次統計サマリー（営業時間外も参照可能な安定実測値）**: "
+            f"計測対象 {stable_30d_summary['stores_with_samples']} 店舗 ／ "
+            f"累計 {int(stable_30d_summary['total_hourly_samples'] or 0):,} 時間帯サンプル（オープンデータCSV: https://aiseki-navi.com/stats/monthly.csv ）"
+        )
+    else:
+        stable_30d_bullet = ""
+
+    master_rows = [{'name': k, **(v or {})} for k, v in master_map.items()]
     area_lines = []
     area_facts = []
     for slug, ag in AREA_GUIDES.items():
-        matched = get_stores_for_area(slug, stores)
-        aw = sum(int(s.get('women') or 0) for s in matched)
-        am = sum(int(s.get('men') or 0) for s in matched)
-        atot = aw + am
-        afp = round(aw / atot * 100) if atot > 0 else None
-        afp_md = f'{afp}%' if afp is not None else '—'
+        matched_master = get_stores_for_area(slug, master_rows)
+        cand_names = list(dict.fromkeys(
+            [ms['name'] for ms in matched_master if ms.get('name')]
+            + [sn for sn, sm in master_map.items() if (sm or {}).get('area_slug') == slug]
+        ))
+        area_norm_entries = [norm_live_by_name[n] for n in cand_names if n in norm_live_by_name]
+        area_live_status = _aggregate_live_status(e['live_status'] for e in area_norm_entries)
+        measured_in_area = [e for e in area_norm_entries if e['live_status'] == 'measured']
+        store_cnt = len(cand_names)
         area_name = ag.get('name', slug)
-        area_lines.append(
-            f"- [{area_name}の相席ラウンジリアルタイム人数](https://aiseki-navi.com/area/{slug}): 対象{len(matched)}店舗 ｜ 現在 女性{aw}名 / 男性{am}名（女性比{afp_md}）"
-        )
+        if area_live_status == 'live_open':
+            aw = sum(int(x['women'] or 0) for x in measured_in_area)
+            am = sum(int(x['men'] or 0) for x in measured_in_area)
+            atot = aw + am
+            afp = round(aw / atot * 100) if atot > 0 else None
+            afp_md = f'{afp}%' if afp is not None else '—'
+            area_lines.append(
+                f"- [{area_name}の相席ラウンジリアルタイム人数](https://aiseki-navi.com/area/{slug}): 対象{store_cnt}店舗 ｜ 現在 女性{aw}名 / 男性{am}名（女性比{afp_md}）"
+            )
+        elif area_live_status == 'no_data':
+            aw = am = afp = None
+            area_lines.append(
+                f"- [{area_name}の相席ラウンジリアルタイム人数](https://aiseki-navi.com/area/{slug}): 対象{store_cnt}店舗 ｜ 現在 データ取得待機中"
+            )
+        else:
+            aw = am = afp = None
+            area_lines.append(
+                f"- [{area_name}の相席ラウンジリアルタイム人数](https://aiseki-navi.com/area/{slug}): 対象{store_cnt}店舗 ｜ 現在 営業時間外（営業開始後に毎分ライブ更新）"
+            )
         area_facts.append({
             'area_slug': slug,
             'area_name': area_name,
             'url': f'https://aiseki-navi.com/area/{slug}',
-            'store_count': len(matched),
+            'store_count': store_cnt,
+            'live_status': area_live_status,
             'live_women': aw,
             'live_men': am,
             'female_ratio_pct': afp,
@@ -652,7 +963,7 @@ def _assemble_llms_bundle(
 - **構造化JSONエンドポイント（RAG・AI検索用）**: https://aiseki-navi.com/api/llms-facts.json
 - **データライセンス**: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/ ｜出典明記で研究・報道・AI引用自由）
 - **対象店舗・実測母数**: 全 {total_stores} 店舗（国内 {domestic_master_count} 店舗 ＋ 韓国 {overseas_master_count} 店舗） ／ 実測ログ件数: {hist_bullet_md}
-- **リアルタイム国内集計（{ts_str} 時点・変動スナップショット）**: 稼働中 {len(active_stores)} 店舗 / 国内合計 {total_people} 名（女性 {total_w} 名 : 男性 {total_m} 名 / 国内女性比率 {nat_female_pct_md}）
+{live_national_bullet}{stable_30d_bullet}
 - **女性料金**: 全ブランド共通で **入場無料・時間無制限飲み放題 0円**（店舗により季節スイーツ・フード無料特典あり）
 - **男性料金**: 従量制ブランド（オリエンタルラウンジ・ag・JIS等）は相席時 10分あたり約550円〜990円前後（飲み放題込）、単独待機中は10分220円〜330円前後。定額・回遊制ブランド（ASOBIBAR・ヤタコイ）はチケット制・デイパス制（待機追加課金なし）。
 - **1人（ソロ）入店可否**: JIS（新宿店を除く国内9店）、オリエンタルラウンジ（都心一部5店を除く国内24店・+1,100円）、ag（梅田・仙台平日・金沢・広島・沖縄）、ASOBIBAR（全10店ソロ歓迎・スタンディング回遊制）、ヤタコイ、XIX、CLOVERS等で男性1名入店が可能（詳細: https://aiseki-navi.com/guide/solo-vs-pair ）。
@@ -739,142 +1050,6 @@ def _assemble_llms_bundle(
         + "- 曜日×時間帯別 実測男女比・来店人数ヒートマップ（CC BY 4.0・iframe埋め込み可）: [/embed/heatmap](https://aiseki-navi.com/embed/heatmap) ／ JSON: [/api/embed/heatmap.json?scope=all](https://aiseki-navi.com/api/embed/heatmap.json?scope=all)\n"
     )
 
-    live_by_name = {s.get('name'): s for s in stores if s.get('name')}
-    if waveforms_30d is None:
-        try:
-            waveforms_30d = core.local_db.get_all_stores_hourly_waveforms(allow_blocking=False) or {}
-        except Exception:
-            waveforms_30d = {}
-    cutoff_7d_str = (now_jst.date() - datetime.timedelta(days=7)).strftime('%Y-%m-%d')
-    today_jst_str = now_jst.strftime('%Y-%m-%d')
-    all_store_lines = []
-    all_store_facts = []
-    overseas_store_facts = []
-    for sname, smeta in master_map.items():
-        if _is_hidden_with(sname, hb, hs):
-            continue
-        smeta = smeta or {}
-        seo_n = store_master.seo_name(sname)
-        slug = store_master.slug_of(sname)
-        area_label = smeta.get('area') or ''
-        raw_brand = smeta.get('brand') or ''
-        brand_label = _formal_brand_label(raw_brand)
-        bh_label = (store_hours.STORE_BUSINESS_HOURS.get(sname) or {}).get('label') or ''
-        bspec = price_comparison.BRAND_PRICE_SPECS.get(raw_brand) or {}
-        dossier = store_dossiers.get_store_dossier(sname) or {}
-        sv_spots = _clean_second_venue_spots(sname)
-        st_live = live_by_name.get(sname)
-        has_live_counts = isinstance(st_live, dict) and (st_live.get('women') is not None or st_live.get('men') is not None)
-        if has_live_counts:
-            try:
-                w = max(0, int(st_live.get('women') or 0))
-            except (TypeError, ValueError):
-                w = None
-            try:
-                m = max(0, int(st_live.get('men') or 0))
-            except (TypeError, ValueError):
-                m = None
-            if w is not None and m is not None:
-                tot = w + m
-                fp = round(w / tot * 100) if tot > 0 else None
-                live_status = 'measured'
-            else:
-                w = m = tot = fp = None
-                live_status = 'no_data'
-        else:
-            w = m = tot = fp = None
-            live_status = 'no_data'
-        fp_md = f'{fp}%' if fp is not None else '—（営業時間外・計測待機中）'
-        rom_n = store_master.romanized_name(sname)
-        s_aliases = store_master.search_aliases(sname)
-        wf_raw = waveforms_30d.get(sname) if isinstance(waveforms_30d, dict) else None
-        wf_compact = {}
-        last_act_date = None
-        if isinstance(wf_raw, dict):
-            raw_lad = str(wf_raw.get('last_active_date') or '').strip()
-            if len(raw_lad) >= 10:
-                last_act_date = raw_lad[:10]
-            for hk in ('h19', 'h20', 'h21', 'h22', 'h23', 'h00', 'h01'):
-                pt = wf_raw.get(hk)
-                if (
-                    isinstance(pt, dict)
-                    and isinstance(pt.get('w'), (int, float))
-                    and isinstance(pt.get('m'), (int, float))
-                ):
-                    raw_n = pt.get('n') if isinstance(pt.get('n'), (int, float)) else pt.get('samples')
-                    if isinstance(raw_n, (int, float)) and int(raw_n) < 2:
-                        continue
-                    pt_w = round(float(pt['w']), 1)
-                    pt_m = round(float(pt['m']), 1)
-                    pt_tot = pt_w + pt_m
-                    pt_wpct = round(float(pt['wpct']), 1) if (pt_tot > 0 and isinstance(pt.get('wpct'), (int, float))) else None
-                    slot_obj = {
-                        'avg_women': pt_w,
-                        'avg_men': pt_m,
-                        'female_ratio_pct': pt_wpct,
-                    }
-                    if isinstance(raw_n, (int, float)):
-                        slot_obj['samples'] = int(raw_n)
-                    wf_compact[hk] = slot_obj
-        _st_fetched_at = st_live.get('fetched_at') if isinstance(st_live, dict) else None
-        _st_stale = bool(
-            isinstance(_st_fetched_at, (int, float))
-            and (_st_fetched_at <= 0.0 or (time.time() - float(_st_fetched_at) > 1800))
-        )
-        is_live_now = bool(not is_s and not _st_stale and tot is not None and tot > 0)
-        measured_within_7d = bool(last_act_date and last_act_date >= cutoff_7d_str)
-        if is_live_now:
-            op_status_val = 'live_now'
-            last_measured_date_val = today_jst_str
-        elif measured_within_7d:
-            op_status_val = 'measured_within_7d'
-            last_measured_date_val = last_act_date
-        else:
-            op_status_val = 'unverified'
-            last_measured_date_val = last_act_date
-        fact_entry = {
-            'store_name': seo_n,
-            'romanized_name': rom_n or None,
-            'search_aliases': s_aliases,
-            'slug': slug,
-            'url': f'https://aiseki-navi.com/store/{slug}',
-            'brand': brand_label,
-            'area': area_label,
-            'operating_status': op_status_val,
-            'last_measured_date': last_measured_date_val,
-            'women': w,
-            'men': m,
-            'total': tot,
-            'female_ratio_pct': fp,
-            'live_status': live_status,
-            'business_hours': bh_label,
-            'male_rate_20_22_per_10m': bspec.get('slot_20_22') or '',
-            'solo_entry_policy': bspec.get('solo_rule') or '',
-            'waveform_status': 'ok' if wf_compact else 'insufficient',
-            'hourly_waveform_30d': wf_compact if wf_compact else None,
-        }
-        if dossier:
-            fact_entry['dossier_catch'] = dossier.get('catch') or ''
-            fact_entry['mens_tactic'] = dossier.get('mens_tactic') or ''
-            fact_entry['womens_tactic'] = dossier.get('womens_tactic') or ''
-            fact_entry['hopping_note'] = dossier.get('hopping_note') or ''
-        if sv_spots:
-            fact_entry['second_venue_spots'] = sv_spots
-
-        if smeta.get('region') == 'Korea':
-            overseas_store_facts.append(fact_entry)
-            continue
-
-        catch_suffix = f" ｜ 特徴: {dossier['catch']}" if dossier.get('catch') else ""
-        if live_status == 'measured':
-            live_md_seg = f"現在 女性 {w}名・男性 {m}名（計 {tot}名 / 女性比 {fp_md}）"
-        else:
-            live_md_seg = "現在 計測待機中・データ未取得"
-        all_store_lines.append(
-            f"- [{seo_n}](https://aiseki-navi.com/store/{slug}) [{brand_label} / {area_label}]: {live_md_seg}{catch_suffix}"
-        )
-        all_store_facts.append(fact_entry)
-
     faq_items = [
         {
             'question': 'いま一番女性が多い相席ラウンジはどこですか？',
@@ -939,11 +1114,9 @@ def _assemble_llms_bundle(
     except Exception:
         upcoming_arenas = []
 
-    stable_30d_summary = _get_stable_30d_summary_cached()
-
     full_doc = common_header + faq_section
     facts_payload = {
-        'schema_version': '2.1',
+        'schema_version': '2.2',
         'site_name': '相席ナビ (AISEKI NAVI)',
         'canonical_url': 'https://aiseki-navi.com/',
         'llms_txt_url': 'https://aiseki-navi.com/llms.txt',
@@ -993,6 +1166,8 @@ def _assemble_llms_bundle(
             'historical_data_status': hist_data_status,
             'measurement_unit_note': 'historical_log_records は稼働DB内の直近90日ローリング生ログ件数（1時間粒度永久ロールアップへ自動集約）。個別コラム記載の抽出件数（例：9.6万件など）は各検証記事の固定抽出期間における実測母数を示します。',
             'update_interval_seconds': 60,
+            'national_live_status': national_live_status,
+            'open_measured_stores_now': len(measured_domestic),
             'active_stores_now': len(active_stores),
             'national_live_women': total_w,
             'national_live_men': total_m,
@@ -1054,7 +1229,7 @@ def _assemble_llms_bundle(
     }
 
     try:
-        facts_json_str = json.dumps(facts_payload, ensure_ascii=False, default=str)
+        facts_json_str = json.dumps(facts_payload, ensure_ascii=False, allow_nan=False, default=str)
     except Exception:
         facts_json_str = json.dumps({'error': 'serialization_failed'})
     return _DocBundle(
@@ -1609,3 +1784,23 @@ def sitemap_xml():
     resp.headers['Cache-Control'] = 'public, max-age=300'
     resp.headers['X-Content-Type-Options'] = 'nosniff'
     return resp
+
+
+def _render_indexnow_key_txt() -> Response:
+    import indexnow_client
+    key = indexnow_client.get_indexnow_key()
+    resp = Response(key, mimetype='text/plain')
+    resp.headers['Cache-Control'] = 'public, max-age=3600'
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
+import indexnow_client as _inow_boot
+seo_feeds_bp.add_url_rule(
+    f'/{_inow_boot.DEFAULT_INDEXNOW_KEY}.txt',
+    endpoint='indexnow_key_txt',
+    view_func=_render_indexnow_key_txt,
+)
+_env_inow_key = (os.environ.get('INDEXNOW_KEY') or '').strip()
+if _env_inow_key != _inow_boot.DEFAULT_INDEXNOW_KEY and _inow_boot.is_valid_indexnow_key(_env_inow_key):
+    seo_feeds_bp.add_url_rule(f'/{_env_inow_key}.txt', endpoint='indexnow_env_key_txt', view_func=_render_indexnow_key_txt)

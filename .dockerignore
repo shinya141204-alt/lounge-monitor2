@@ -28,3 +28,6 @@ benchmark_*_result.json
 BENCHMARK_REPORT.md
 TEST_*.md
 Procfile
+node_modules/
+tools/
+static/reels/samples/

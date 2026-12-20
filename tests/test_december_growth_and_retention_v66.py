@@ -43,10 +43,10 @@ class TestDecemberGrowthAndRetentionV66(unittest.TestCase):
         self.assertIn("オリエンタルラウンジ・ASOBIBAR（アソビバー）・ag（アグ）・JIS（ジス）", r_price)
 
         r_comp = self.client.get("/guide/brand-comparison?staff_test=1").get_data(as_text=True)
-        self.assertIn("<title>ag（アグ）・オリエンタルラウンジ・JIS（ジス）の違い｜", r_comp)
+        self.assertIn("<title>オリエンタルラウンジ・ag（アグ）・JIS（ジス）の違いは？", r_comp)
 
         r_dress = self.client.get("/guide/dress-code-cleanliness?staff_test=1").get_data(as_text=True)
-        self.assertIn("<title>相席ラウンジの服装・NG基準｜オリエンタルラウンジ・ASOBIBAR（アソビバー）", r_dress)
+        self.assertIn("<title>オリエンタルラウンジ・相席ラウンジの服装NG基準｜スニーカーやパーカーはOK？", r_dress)
 
         with app_module.data_lock:
             orig_data = list(app_module.latest_data.get("full_data") or [])

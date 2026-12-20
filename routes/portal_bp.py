@@ -1069,6 +1069,12 @@ def store_detail_page(store_slug):
                 store_seo_title = f"{_title_base} 現在人数・レビュー評判｜客層・料金｜相席ナビ"
             if len(store_seo_title) > 68:
                 store_seo_title = f"{_title_base} 現在人数・レビュー評判｜相席ナビ"
+            import seo_store_experiment
+            store_seo_title = seo_store_experiment.resolve_experiment_seo_title(
+                _slug_v,
+                store_seo_title,
+                is_suspended=bool(susp_info),
+            )
 
             if _eng_alias:
                 _desc_alias = _eng_alias
@@ -1290,6 +1296,31 @@ def store_detail_page(store_slug):
             ],
         }
 
+        import seo_store_experiment
+        store_seo_cohort = seo_store_experiment.get_store_cohort(store_obj.get('slug') or '')
+        store_previsit_matrix = None
+        if store_seo_cohort == 'treatment_v1' and 'ソウル' not in sname:
+            _wf30_store = None
+            if not (isinstance(store_insight, dict) and store_insight.get('hourly_rows')):
+                try:
+                    _wf30_all = core.local_db.get_all_stores_hourly_waveforms(allow_blocking=False) or {}
+                    _wf30_store = _wf30_all.get(sname) if isinstance(_wf30_all, dict) else None
+                except Exception:
+                    _wf30_store = None
+            try:
+                store_previsit_matrix = seo_store_experiment.build_previsit_decision_matrix(
+                    store_obj=store_obj,
+                    self_prof=self_prof,
+                    store_insight=store_insight,
+                    store_waveform_summary=store_waveform_summary,
+                    store_waveform_30d=_wf30_store,
+                    nearby_comparison=nearby_comparison,
+                    hero_nearby_stores=hero_nearby_stores,
+                    area_slug=area_slug,
+                )
+            except Exception as _exp_err:
+                logging.warning(f"[seo_store_experiment] {sname}: {_exp_err}")
+
         import datetime as _dt
         now_og_jst = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
         og_bucket = f"{now_og_jst.strftime('%Y%m%d_%H')}{(now_og_jst.minute // 15) * 15:02d}"
@@ -1300,6 +1331,8 @@ def store_detail_page(store_slug):
             store=store_obj,
             store_seo_title=store_seo_title,
             store_meta_description=store_meta_description,
+            store_seo_cohort=store_seo_cohort,
+            store_previsit_matrix=store_previsit_matrix,
             store_review_digest=store_review_digest,
             store_analytics=store_analytics,
             store_insight=store_insight,

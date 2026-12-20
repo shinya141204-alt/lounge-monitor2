@@ -471,7 +471,7 @@ class TestHeatmapHttpAndSnippets(_HeatmapDbTestBase):
             body = resp.get_data(as_text=True)
         finally:
             resp.close()
-        self.assertEqual(facts["schema_version"], "2.1")
+        self.assertEqual(facts["schema_version"], "2.2")
         for key in ("site_name", "canonical_url", "license", "open_datasets", "dataset_summary", "brands", "areas", "faqs", "stores"):
             self.assertIn(key, facts)
         od = facts["open_datasets"]

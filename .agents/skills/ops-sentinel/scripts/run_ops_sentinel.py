@@ -102,7 +102,7 @@ def run_live_probes(base_url: str) -> dict:
         data = json.loads(body)
         ver = str(data.get("schema_version") or "")
         no_link = "/link/" not in body
-        ok = (st == 200) and (ver == "2.1") and no_link
+        ok = (st == 200) and (ver == "2.2") and no_link
         if not ok:
             errors.append(f"/api/llms-facts.json 異常: status={st}, schema_version={ver!r}, no_link={no_link}")
         results.append({"probe": "/api/llms-facts.json", "status": "ok" if ok else "error", "schema_version": ver})

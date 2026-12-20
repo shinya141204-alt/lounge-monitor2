@@ -1746,36 +1746,34 @@ def track_page_views(response):
         if request.endpoint == 'static' or request.path.startswith('/static/'):
             return response
         if (request.method == 'GET' and response.status_code == 200
-                and (request.path == '/' or request.path.startswith(_TRACKED_PAGE_PREFIXES))
-                and not request.path.endswith('.csv')
                 and not session.get('is_staff')
                 and not session.get('is_master')
                 and not _is_staff_test_request(include_referrer=True)
-                and not _is_bot_request()
                 and not _is_prefetch_request()):
             import analytics
-            pv_ok = True
-            if not app.config.get('TESTING'):
-                has_hp = verify_human_proof_cookie(str(app.secret_key), request.cookies.get('an_hp_sig', ''))
-                pv_ok = turbo_store.check_sliding_rate_limit(
-                    'pv_ip_hp' if has_hp else 'pv_ip_nohp',
-                    get_client_ip(),
-                    limit=(90 if has_hp else 18),
-                    window_sec=600,
-                )
-            if pv_ok:
-                analytics.track('page_view', request.path)
-            raw_s = (request.args.get('s') or '').strip()
-            inflow_tag = analytics.normalize_inflow_source(raw_s) if raw_s else ''
-            if not inflow_tag and not request.cookies.get('an_src') and request.referrer:
-                inflow_tag = analytics.classify_external_referrer_inflow(request.referrer, request.host)
-            if inflow_tag:
+            raw_ua = request.headers.get('User-Agent') or ''
+            if analytics.record_ai_bot_crawl_for_request(raw_ua, request.path, get_client_ip(), bool(app.config.get('TESTING'))):
+                return response
+            if ((request.path == '/' or request.path.startswith(_TRACKED_PAGE_PREFIXES))
+                    and not request.path.endswith('.csv')
+                    and not _is_bot_request()
+                    and not analytics.classify_ai_crawler_ua(raw_ua)):
+                pv_ok = True
+                if not app.config.get('TESTING'):
+                    has_hp = verify_human_proof_cookie(str(app.secret_key), request.cookies.get('an_hp_sig', ''))
+                    pv_ok = turbo_store.check_sliding_rate_limit(
+                        'pv_ip_hp' if has_hp else 'pv_ip_nohp', get_client_ip(), limit=(90 if has_hp else 18), window_sec=600
+                    )
                 if pv_ok:
-                    analytics.track('sns_inflow', f"{inflow_tag} @ {request.path}")
-                response.set_cookie(
-                    'an_src', inflow_tag, max_age=86400, path='/',
-                    samesite='Lax', secure=bool(request.is_secure), httponly=True,
-                )
+                    analytics.track('page_view', request.path)
+                raw_s = (request.args.get('s') or '').strip()
+                inflow_tag = analytics.normalize_inflow_source(raw_s) if raw_s else ''
+                if not inflow_tag and not request.cookies.get('an_src') and request.referrer:
+                    inflow_tag = analytics.classify_external_referrer_inflow(request.referrer, request.host)
+                if inflow_tag:
+                    if pv_ok:
+                        analytics.track('sns_inflow', f"{inflow_tag} @ {request.path}")
+                    response.set_cookie('an_src', inflow_tag, max_age=86400, path='/', samesite='Lax', secure=bool(request.is_secure), httponly=True)
     except Exception:
         pass
     return response

@@ -53,11 +53,43 @@
       },
       {
         "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": {{ ('https://aiseki-navi.com/store/' ~ store.slug ~ '#webpage') | tojson }},
+        "url": {{ ('https://aiseki-navi.com/store/' ~ store.slug) | tojson }},
+        "name": {{ (store_seo_title or (store.seo_name ~ ' 現在人数・評判・料金｜相席ナビ')) | tojson }},
+        "inLanguage": "ja-JP",
+        "isPartOf": {
+          "@type": "WebSite",
+          "@id": "https://aiseki-navi.com/#website",
+          "name": "相席ナビ",
+          "url": "https://aiseki-navi.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://aiseki-navi.com/#organization",
+          "name": "相席ナビ編集部",
+          "url": "https://aiseki-navi.com/about"
+        },
+        "about": {
+          "@id": {{ ('https://aiseki-navi.com/store/' ~ store.slug ~ '#venue') | tojson }}
+        },
+        "mainEntity": {
+          "@id": {{ ('https://aiseki-navi.com/store/' ~ store.slug ~ '#venue') | tojson }}
+        }
+      },
+      {
+        "@context": "https://schema.org",
         "@type": ["LocalBusiness", "BarOrPub"],
+        "@id": {{ ('https://aiseki-navi.com/store/' ~ store.slug ~ '#venue') | tojson }},
         "name": {{ store.seo_name | tojson }},{% if store.search_aliases %}
         "alternateName": {{ store.search_aliases | tojson }},{% endif %}
-        "description": {{ (store.seo_name ~ 'のリアルタイム男女人数・男女比・営業状況・混雑傾向・料金比較') | tojson }},
-        "url": {{ ('https://aiseki-navi.com/store/' ~ store.slug) | tojson }},
+        {% set _cat_pfx = ('' if store.seo_name.startswith('相席') else ('相席バー ' if store.brand_slug == 'asobibar' else '相席ラウンジ ')) %}
+        {% set _venue_desc_tail = ('の営業状況・公式営業時間・料金システム' if store.is_suspended else 'の営業時間・料金システム・1名入店規定') %}
+        "description": {{ (_cat_pfx ~ store.seo_name ~ '（' ~ store.area_label ~ '・' ~ store.brand_label ~ '）' ~ _venue_desc_tail) | tojson }},
+        "url": {{ (store.official_url or ('https://aiseki-navi.com/store/' ~ store.slug)) | tojson }},
+        "mainEntityOfPage": {
+          "@id": {{ ('https://aiseki-navi.com/store/' ~ store.slug ~ '#webpage') | tojson }}
+        },
         "priceRange": {{ (store.price_range or ("女性 無料 / 男性 時間制" if ('ソウル' in store.name) else "女性 無料 / 男性 店舗別料金")) | tojson }},
         "openingHoursSpecification": {{ store.opening_hours_specification | tojson }},
         "address": {
@@ -65,7 +97,7 @@
           "addressCountry": {{ ("KR" if ('ソウル' in store.name) else "JP") | tojson }},
           "addressRegion": {{ store.area_label | tojson }}
         }{% if store.official_url %},
-        "sameAs": {{ store.official_url | tojson }}{% endif %}{% if store.lat and store.lng %},
+        "sameAs": [{{ store.official_url | tojson }}]{% endif %}{% if store.lat and store.lng %},
         "geo": {
           "@type": "GeoCoordinates",
           "latitude": {{ store.lat | tojson }},
@@ -436,7 +468,7 @@
         <main>
         <div class="store-detail-layout" id="store-detail-layout" data-store-tab="crowd">
         <div class="store-detail-hero-slot">
-        <article class="live-hero-card" data-slim-hero="1" data-hero-store="{{ store.seo_name }}" data-hero-seo="{{ store.seo_name }}" data-hours-spec='{{ store.hours_spec | tojson }}' data-suspension-badge="{{ (store.suspension_info.suspension_badge if (store.is_suspended and store.suspension_info) else '') }}">
+        <article class="live-hero-card" data-slim-hero="1" data-seo-cohort="{{ store_seo_cohort or 'non_experiment' }}" data-hero-store="{{ store.seo_name }}" data-hero-seo="{{ store.seo_name }}" data-hours-spec='{{ store.hours_spec | tojson }}' data-suspension-badge="{{ (store.suspension_info.suspension_badge if (store.is_suspended and store.suspension_info) else '') }}">
             {% set hide_dup_hours = store.crowd_comment and ((store.hours_label and store.hours_label in store.crowd_comment) or (store.today_hours_label and store.today_hours_label in store.crowd_comment)) %}
             <div class="badge-row">
                 <span class="area-badge">{{ store.area_label }}</span>
@@ -1318,6 +1350,81 @@
             }
         });
         </script>
+        {% if store_previsit_matrix %}
+        <section id="store-previsit-decision-matrix" data-sd-panel="crowd" data-seo-experiment="{{ store_previsit_matrix.experiment_id }}" class="section-card store-review-digest" aria-labelledby="store-previsit-matrix-heading">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <h2 id="store-previsit-matrix-heading" style="margin:0; font-size:1.02rem;">{{ store_previsit_matrix.heading }}</h2>
+                <span class="review-digest-badge">{{ store_previsit_matrix.data_basis_badge }}</span>
+            </div>
+            <p class="store-review-digest-lead" style="margin-top:8px;">{{ store_previsit_matrix.summary_prose }}</p>
+
+            <h3 style="margin:14px 0 8px; font-size:0.88rem; font-weight:700; color:var(--text-main);">時間帯別の実測男女傾向と男性相席単価（女性は全時間帯 0円）</h3>
+            <div class="table-scroll-frame">
+                <div class="stats-table-wrap" tabindex="0" role="region" aria-label="{{ store.seo_name }}の時間帯別男女傾向と料金表">
+                    <table class="store-comp-table" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th scope="col">時間帯枠</th>
+                                <th scope="col">実測平均（女性 : 男性）</th>
+                                <th scope="col">男性相席料金目安</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tr in store_previsit_matrix.time_rows %}
+                            <tr>
+                                <td style="font-weight:700; color:var(--text-main);">{{ tr.band_label }}</td>
+                                <td style="font-variant-numeric:tabular-nums;">{{ tr.crowd_text }}</td>
+                                <td style="font-variant-numeric:tabular-nums; color:var(--text-sub);">{{ tr.male_rate }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% if store_previsit_matrix.rival_rows %}
+            <h3 style="margin:16px 0 8px; font-size:0.88rem; font-weight:700; color:var(--text-main);">徒歩圏・同エリアの相席ラウンジ／相席バー条件比較</h3>
+            <div class="table-scroll-frame">
+                <div class="stats-table-wrap" tabindex="0" role="region" aria-label="{{ store.seo_name }}と近隣店の料金・1人入店比較表">
+                    <table class="store-comp-table" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th scope="col">店舗名</th>
+                                <th scope="col">移動目安</th>
+                                <th scope="col">主な年齢層</th>
+                                <th scope="col">男性20〜22時</th>
+                                <th scope="col">男性1名（ソロ）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rr in store_previsit_matrix.rival_rows %}
+                            <tr>
+                                <td style="font-weight:700; color:var(--text-main);">
+                                    {% if rr.is_linkable and rr.slug %}
+                                    <a href="/store/{{ rr.slug }}" style="color:var(--accent-text); text-decoration:underline; text-underline-offset:3px;">{{ rr.name }}</a>
+                                    {% else %}
+                                    <span>{{ rr.name }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="font-variant-numeric:tabular-nums;">{{ rr.distance_label }}</td>
+                                <td>{{ rr.age_label }}</td>
+                                <td style="font-variant-numeric:tabular-nums;">{{ rr.male_rate_20_22 }}</td>
+                                <td>{{ rr.solo_rule }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="review-digest-links" style="margin-top:14px;">
+                {% for cl in store_previsit_matrix.cushion_links %}
+                <a href="{{ cl.href }}" data-cushion="1">{{ cl.label }}</a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
         {% if store_review_digest %}
         <section id="store-review-digest" data-sd-panel="crowd" class="section-card store-review-digest" aria-labelledby="store-review-digest-heading">
             <h2 id="store-review-digest-heading" style="margin:0; font-size:1.02rem;">{{ store_review_digest.heading }}</h2>

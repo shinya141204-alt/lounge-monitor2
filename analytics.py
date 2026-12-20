@@ -45,6 +45,7 @@ ALLOWED_EVENTS = {
     'co_view',               # 同一セッション内の店舗共閲覧（storeA|storeB 形式・PIIなし）
     'sister_bridge_impression',  # 姉妹サイト（マチナビ）回遊ブリッジ表示（area:trigger:audience 形式）
     'sister_bridge_click',       # 姉妹サイト（マチナビ）回遊ブリッジクリック（area:trigger:audience 形式）
+    'ai_bot_crawl',              # サーバー側AI検索・学習クローラ巡回計測（人間PVとは完全分離・PIIなし）
 }
 
 # distinct (date, event, label) キー上限。超過時は新規ラベルを '__overflow__' に丸めてメモリ膨張を防ぐ
@@ -362,6 +363,101 @@ def normalize_human_pv_label(raw_label: str) -> str:
     return p[:80]
 
 
+_AI_CRAWLER_SIGNATURES = (
+    ('oai-searchbot', 'OAI-SearchBot'),
+    ('chatgpt-user', 'ChatGPT-User'),
+    ('gptbot', 'GPTBot'),
+    ('perplexity-user', 'Perplexity-User'),
+    ('perplexitybot', 'PerplexityBot'),
+    ('claude-searchbot', 'Claude-SearchBot'),
+    ('claude-user', 'Claude-User'),
+    ('claudebot', 'ClaudeBot'),
+    ('claude-web', 'ClaudeBot'),
+    ('anthropic-ai', 'ClaudeBot'),
+    ('googleother', 'GoogleOther'),
+    ('meta-externalfetcher', 'Meta-External'),
+    ('meta-externalagent', 'Meta-External'),
+    ('bingbot', 'Bingbot'),
+)
+_ALLOWED_AI_BOT_NAMES = frozenset(name for _, name in _AI_CRAWLER_SIGNATURES)
+_ALLOWED_AI_SURFACES = frozenset({
+    '/',
+    '/llms.txt',
+    '/llms-full.txt',
+    '/api/llms-facts.json',
+    '/stats',
+    '/store/*',
+    '/guide/*',
+    '/area/*',
+    '/brand/*',
+    '/concierge',
+    '/price-comparison',
+    '/for-women',
+    '/other',
+})
+
+
+def classify_ai_crawler_ua(raw_ua: str) -> str:
+    """Classify known AI search / LLM grounding / Bing IndexNow crawler User-Agent strings."""
+    ua_low = str(raw_ua or '').lower()
+    if not ua_low:
+        return ''
+    for marker, canonical_name in _AI_CRAWLER_SIGNATURES:
+        if marker in ua_low:
+            return canonical_name
+    return ''
+
+
+def normalize_ai_crawl_surface(raw_path: str) -> str:
+    """Map request path into a small bounded surface bucket for AI crawler telemetry."""
+    p = str(raw_path or '').strip().split('?', 1)[0].split('#', 1)[0].strip()
+    if not p:
+        return '/other'
+    if not p.startswith('/'):
+        p = '/' + p
+    if len(p) > 1:
+        p = p.rstrip('/')
+    if p in ('/', '/llms.txt', '/llms-full.txt', '/api/llms-facts.json', '/concierge', '/price-comparison', '/for-women'):
+        return p
+    if p == '/stats' or p.startswith('/stats/') or p.startswith('/embed/heatmap') or p.startswith('/api/embed/heatmap') or p.startswith('/api/exchange/'):
+        return '/stats'
+    if p == '/store/*' or p.startswith('/store/'):
+        return '/store/*'
+    if p in ('/guide', '/columns', '/guide/*') or p.startswith('/guide/'):
+        return '/guide/*'
+    if p in ('/areas', '/area/*') or p.startswith('/area/'):
+        return '/area/*'
+    if p == '/brand/*' or p in ('/oriental-lounge', '/ag', '/jis', '/asobibar'):
+        return '/brand/*'
+    return '/other'
+
+
+def normalize_ai_bot_crawl_label(raw_label: str) -> str:
+    """Validate and normalize '<bot_name> @ <surface_bucket>' with strictly bounded cardinality."""
+    s = sanitize_generic_track_label(raw_label)
+    if not s or '@' not in s:
+        return ''
+    bot_part, path_part = [x.strip() for x in s.split('@', 1)]
+    canon_bot = bot_part if bot_part in _ALLOWED_AI_BOT_NAMES else classify_ai_crawler_ua(bot_part)
+    if not canon_bot or canon_bot not in _ALLOWED_AI_BOT_NAMES:
+        return ''
+    surface = path_part if path_part in _ALLOWED_AI_SURFACES else normalize_ai_crawl_surface(path_part)
+    return f"{canon_bot} @ {surface}"
+
+
+def record_ai_bot_crawl_for_request(raw_ua: str, raw_path: str, client_ip: str = '', is_testing: bool = False) -> bool:
+    """Record server-side AI search / LLM crawler GET request without touching human page_view or human_pv."""
+    if not raw_ua or str(raw_path or '').startswith(('/staff', '/api/status', '/api/track', '/link/')):
+        return False
+    ai_bot = classify_ai_crawler_ua(raw_ua)
+    if not ai_bot:
+        return False
+    if not is_testing and client_ip:
+        if not turbo_store.check_sliding_rate_limit('ai_bot_ip', f"{client_ip}|{ai_bot}", limit=180, window_sec=600):
+            return False
+    return track('ai_bot_crawl', f"{ai_bot} @ {normalize_ai_crawl_surface(raw_path)}")
+
+
 _STORE_TRACK_EVENTS = ('store_open', 'map_cafe', 'map_bar', 'official_click', 'vote', 'vote_wait', 'watch_intent')
 _STORE_SUFFIX_EVENTS = ('vote', 'vote_wait', 'watch_intent')
 
@@ -520,6 +616,8 @@ def classify_hourly_bucket(event: str, norm_label: str) -> str:
         return 'sister_bridge_clk'
     if ev == 'human_pv':
         return 'human_pv'
+    if ev == 'ai_bot_crawl':
+        return 'ai_bot_crawl'
     return ''
 
 
@@ -548,6 +646,11 @@ def track(event, label='', _now_jst=None):
         label = norm_lbl
     elif event in ('sister_bridge_impression', 'sister_bridge_click'):
         norm_lbl = normalize_sister_bridge_label(label)
+        if not norm_lbl:
+            return False
+        label = norm_lbl
+    elif event == 'ai_bot_crawl':
+        norm_lbl = normalize_ai_bot_crawl_label(label)
         if not norm_lbl:
             return False
         label = norm_lbl
