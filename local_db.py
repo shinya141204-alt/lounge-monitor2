@@ -1365,8 +1365,10 @@ def get_db_stats():
     now_mono = time.monotonic()
     db_k = _active_db_key()
     cached = _db_stats_cache.get(db_k)
-    if cached is not None and _db_available() and (now_mono - cached[0] < _DB_STATS_TTL):
-        return dict(cached[1])
+    if cached is not None and _db_available():
+        eff_ttl = _DB_STATS_TTL if int((cached[1] or {}).get('count') or 0) > 0 else 5.0
+        if now_mono - cached[0] < eff_ttl:
+            return dict(cached[1])
 
     try:
         rows = _fetch_all_rows(

@@ -715,6 +715,10 @@
             color: var(--text-sub);
             margin: 4px 0 8px;
         }
+        .cluster-panel > .apple-compare-grid {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 720px;
+        }
         .ev-item:last-child { margin-bottom: 0; }
         .ev-badge-men,
         .ev-badge-women {
@@ -825,7 +829,7 @@
             line-height: 1.35;
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=75">
+    <link rel="stylesheet" href="/static/calm.css?v=76">
     <meta name="color-scheme" content="dark light">
     <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <style>
@@ -947,7 +951,8 @@
                              data-slot2022="{{ st.slot_20_22 }}"
                              data-slot2224="{{ st.slot_22_24 }}"
                              data-slot24last="{{ st.slot_24_last }}"
-                             data-active-ssr-rate="{{ st.active_slot_rate }}">
+                             data-active-ssr-rate="{{ st.active_slot_rate }}"
+                             data-pq-live-summary="{% if st.total > 0 %}女性 {{ st.women }}名 / 男性 {{ st.men }}名{% elif st.is_open_now %}営業中（0 : 0）{% else %}営業時間外{% endif %}">
                             <div style="min-width:0;">
                                 <div class="ap-pq-name">{{ st.seo_name }}</div>
                                 <div class="ap-pq-sub">{{ '1名可' if not ('不可' in st.solo_rule or '2名以上' in st.solo_rule) else '2名以上必須' }} · 待機 {{ st.wait_fee_str.split('（')[0] }}</div>
@@ -1643,11 +1648,15 @@
                 }
                 if (sheetWrap) {
                     if (visPinned.length >= 2 && window.__pqSheetOpen) {
+                        var prevScrollLeft = 0;
+                        var oldSheet = sheetWrap.querySelector('.ap-pq-transposed-sheet');
+                        if (oldSheet) prevScrollLeft = oldSheet.scrollLeft || 0;
                         var ths = visPinned.map(function(r) { return '<th>' + escCompareHtml(r.dataset.pqName) + '</th>'; }).join('');
                         var rRates = visPinned.map(function(r) {
                             var rs = resolveSlotForDataset(r.dataset, slotKey);
                             return '<td><strong>' + escCompareHtml(rs.rate) + '</strong></td>';
                         }).join('');
+                        var rLive = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqLiveSummary || '—') + '</td>'; }).join('');
                         var rWait = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqWait) + '</td>'; }).join('');
                         var rChg = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqCharge) + '</td>'; }).join('');
                         var rSolo = visPinned.map(function(r) { return '<td>' + escCompareHtml(r.dataset.pqSoloRule) + '</td>'; }).join('');
@@ -1663,6 +1672,7 @@
                                     '<thead><tr><th>項目</th>' + ths + '</tr></thead>' +
                                     '<tbody>' +
                                         '<tr><th>選択枠単価</th>' + rRates + '</tr>' +
+                                        (isAutoCurrent ? '<tr><th>現在人数</th>' + rLive + '</tr>' : '') +
                                         '<tr><th>単独待機</th>' + rWait + '</tr>' +
                                         '<tr><th>チャージ</th>' + rChg + '</tr>' +
                                         '<tr><th>1名入店</th>' + rSolo + '</tr>' +
@@ -1670,6 +1680,8 @@
                                     '</tbody>' +
                                 '</table>' +
                             '</div>';
+                        var newSheet = sheetWrap.querySelector('.ap-pq-transposed-sheet');
+                        if (newSheet && prevScrollLeft > 0) newSheet.scrollLeft = prevScrollLeft;
                     } else {
                         sheetWrap.style.display = 'none';
                         sheetWrap.innerHTML = '';
@@ -1678,12 +1690,58 @@
             });
         }
 
+        function runPriceBoardFlip(boardEl, mutateFn) {
+            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var rowsWrap = boardEl ? boardEl.querySelector('[data-pq-rows]') : null;
+            if (!rowsWrap || reduceMotion || !Element.prototype.animate) {
+                mutateFn();
+                return;
+            }
+            var rows = Array.prototype.slice.call(rowsWrap.querySelectorAll('[data-pq-row]')).filter(function(r) {
+                return r.style.display !== 'none';
+            });
+            var firstRects = Object.create(null);
+            for (var i = 0; i < rows.length; i++) {
+                firstRects[rows[i].dataset.pqRow] = rows[i].getBoundingClientRect().top;
+            }
+            mutateFn();
+            var vh = window.innerHeight || 844;
+            var afterRows = Array.prototype.slice.call(rowsWrap.querySelectorAll('[data-pq-row]')).filter(function(r) {
+                return r.style.display !== 'none';
+            });
+            var moves = [];
+            for (var j = 0; j < afterRows.length; j++) {
+                var row = afterRows[j];
+                var prevTop = firstRects[row.dataset.pqRow];
+                if (prevTop === undefined) continue;
+                var rect = row.getBoundingClientRect();
+                var dy = prevTop - rect.top;
+                if (Math.abs(dy) < 1) continue;
+                if (rect.bottom < -120 && prevTop < -120) continue;
+                if (rect.top > vh + 120 && prevTop > vh + 120) continue;
+                moves.push({ el: row, dy: Math.max(-420, Math.min(420, dy)) });
+            }
+            for (var k = 0; k < moves.length; k++) {
+                (function(m) {
+                    m.el.style.willChange = 'transform';
+                    var anim = m.el.animate(
+                        [{ transform: 'translateY(' + m.dy + 'px)' }, { transform: 'translateY(0)' }],
+                        { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
+                    );
+                    var clearWc = function() { m.el.style.willChange = ''; };
+                    if (anim && anim.finished && anim.finished.then) anim.finished.then(clearWc, clearWc);
+                    else setTimeout(clearWc, 340);
+                })(moves[k]);
+            }
+        }
+
         document.addEventListener('click', function(ev) {
             var t = ev.target;
             if (!t || !t.closest) return;
             var pinBtn = t.closest('[data-pin-price-slug]');
             if (pinBtn) {
                 var slug = pinBtn.getAttribute('data-pin-price-slug');
+                var boardEl = pinBtn.closest('[data-pq-board]');
                 var maxPin = window.innerWidth >= 960 ? 3 : 2;
                 var cur = (window.__pinnedPriceSlugs || []).slice();
                 var idx = cur.indexOf(slug);
@@ -1694,7 +1752,7 @@
                     if (cur.length > maxPin) cur = cur.slice(0, maxPin);
                 }
                 window.__pinnedPriceSlugs = cur;
-                syncQuickPriceBoards();
+                runPriceBoardFlip(boardEl, syncQuickPriceBoards);
                 return;
             }
             if (t.closest('[data-pq-open-sheet]')) {
@@ -1827,7 +1885,14 @@
             var tpl = panel.querySelector('template.lazy-cluster-tpl');
             if (tpl && tpl.content) {
                 tpl.replaceWith(tpl.content);
-                if (window.__selectedPriceSlot) switchPriceSlot(window.__selectedPriceSlot);
+                if (window.__latestPriceStatusPayload && typeof window.__applyPriceLiveSnapshot === 'function') {
+                    window.__applyPriceLiveSnapshot(window.__latestPriceStatusPayload, panel);
+                } else if (window.__selectedPriceSlot) {
+                    switchPriceSlot(window.__selectedPriceSlot);
+                }
+                if (window.__clusterSoloOnly) {
+                    switchClusterSoloFilter('solo');
+                }
             }
         }
 
@@ -1844,7 +1909,11 @@
                 localStorage.setItem('aiseki_active_city', AREA_SAVE_MAP[clusterId] || clusterId);
             } catch (e) {}
             if (history.replaceState) {
-                history.replaceState(null, '', '/price-comparison?area=' + encodeURIComponent(clusterId));
+                try {
+                    var nextUrl = new URL(window.location.href);
+                    nextUrl.searchParams.set('area', clusterId);
+                    history.replaceState(history.state, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+                } catch (e) {}
             }
         }
 
@@ -2117,142 +2186,214 @@
                 return { total, wpct, meetsMin, isOpenNow: hoursInfo.isOpenNow, todayHoursLabel: hoursInfo.todayHoursLabel, activeRate, valueScore, badge, cls, comment };
             }
 
-            let isSyncing = false;
-            async function syncLiveCounts() {
-                if (isSyncing) return;
-                isSyncing = true;
-                try {
-                    const res = await fetch('/api/status?t=' + Date.now(), { cache: 'no-store' });
-                    if (!res.ok) return;
-                    const payload = await res.json();
-                    if (!payload || !Array.isArray(payload.ranking) || payload.ranking.length === 0) return;
+            let syncReqSeq = 0;
+            let inFlightPromise = null;
+            let lastSuccessAt = Date.now();
+            let lastAcceptedTs = '';
 
-                    const liveMap = Object.create(null);
-                    payload.ranking.forEach(item => {
-                        if (item && item.name) liveMap[item.name] = item;
-                    });
+            function extractHmJs(rawTs) {
+                const s = String(rawTs || '').trim();
+                if (!s || s === '--:--') return '';
+                const t = s.indexOf(' ') >= 0 ? s.split(' ')[1] : (s.indexOf('T') >= 0 ? s.split('T')[1] : s);
+                return (t && t.length >= 5 && t.charAt(2) === ':') ? t.slice(0, 5) : '';
+            }
 
-                    const slotInfo = getJstSlotInfo();
+            function renderQuickLiveCell(cell, w, m, isOpenNow) {
+                if (!cell) return;
+                cell.textContent = '';
+                if (w + m > 0) {
+                    const sw = document.createElement('span');
+                    sw.style.color = 'var(--women)';
+                    sw.textContent = String(w);
+                    const sep = document.createElement('span');
+                    sep.style.color = 'var(--text-sub)';
+                    sep.textContent = '/';
+                    const sm = document.createElement('span');
+                    sm.style.color = 'var(--men)';
+                    sm.textContent = String(m);
+                    cell.appendChild(sw);
+                    cell.appendChild(sep);
+                    cell.appendChild(sm);
+                } else {
+                    const st = document.createElement('span');
+                    st.style.color = 'var(--text-sub)';
+                    st.textContent = isOpenNow ? '0/0' : '外';
+                    cell.appendChild(st);
+                }
+            }
+
+            function applyPriceLiveSnapshot(payload, onlyPanel) {
+                if (!payload || !Array.isArray(payload.ranking) || payload.ranking.length === 0) return;
+                const liveMap = Object.create(null);
+                const liveBySlug = Object.create(null);
+                payload.ranking.forEach(item => {
+                    if (!item) return;
+                    if (item.name) liveMap[item.name] = item;
+                    if (item.seo_name) liveMap[item.seo_name] = item;
+                    if (item.slug) liveBySlug[item.slug] = item;
+                });
+
+                const slotInfo = getJstSlotInfo();
+                const hm = extractHmJs(payload.timestamp);
+                if (!onlyPanel) {
                     const updatedEl = document.getElementById('live-updated-at');
                     if (updatedEl && payload.timestamp) {
-                        updatedEl.textContent = payload.timestamp;
+                        updatedEl.textContent = hm ? (hm + ' 観測') : payload.timestamp;
+                        if (updatedEl.parentElement && updatedEl.parentElement.classList.contains('portal-sensor-badge')) {
+                            updatedEl.parentElement.classList.remove('is-stale');
+                        }
                     }
                     const slotLabelEl = document.getElementById('live-slot-label');
                     if (slotLabelEl) {
                         slotLabelEl.textContent = slotInfo.slotLabel;
                     }
+                    if (payload.timestamp) {
+                        window.__initialObsClockText = '現在人数：' + (hm ? (hm + ' 観測') : (payload.timestamp + '時点'));
+                    }
+                }
 
-                    document.querySelectorAll('.cluster-panel').forEach(panel => {
-                        const rows = Array.from(panel.querySelectorAll('[data-live-store]'));
-                        let bestCandidate = null;
-                        let anyOpen = false;
+                const panels = onlyPanel ? [onlyPanel] : Array.from(document.querySelectorAll('.cluster-panel'));
+                panels.forEach(panel => {
+                    const rows = Array.from(panel.querySelectorAll('[data-live-store]'));
+                    const calcBySlug = Object.create(null);
+                    const calcByName = Object.create(null);
+                    let bestCandidate = null;
+                    let anyOpen = false;
 
-                        rows.forEach(row => {
-                            const sname = row.dataset.liveStore;
-                            const live = liveMap[sname] || {};
-                            const w = parseInt(live.women || 0, 10) || 0;
-                            const m = parseInt(live.men || 0, 10) || 0;
-                            const calc = computeStoreLiveVerdict(row.dataset, sname, w, m, slotInfo);
-                            if (calc.isOpenNow) anyOpen = true;
+                    rows.forEach(row => {
+                        const sname = row.dataset.liveStore;
+                        const slug = row.dataset.slug || '';
+                        const live = liveMap[sname] || (slug ? liveBySlug[slug] : null) || {};
+                        const w = Math.max(0, parseInt(live.women || 0, 10) || 0);
+                        const m = Math.max(0, parseInt(live.men || 0, 10) || 0);
+                        const calc = computeStoreLiveVerdict(row.dataset, sname, w, m, slotInfo);
+                        if (calc.isOpenNow) anyOpen = true;
+                        if (slug) calcBySlug[slug] = { w, m, calc };
+                        if (sname) calcByName[sname] = { w, m, calc };
 
-                            row.dataset.activeSsrLabel = slotInfo.shortLabel;
-                            row.dataset.activeSsrRate = calc.activeRate;
+                        row.dataset.activeSsrLabel = slotInfo.shortLabel;
+                        row.dataset.activeSsrRate = calc.activeRate;
 
-                            const crowdCell = row.querySelector('[data-crowd-cell]');
-                            if (crowdCell) {
-                                if (calc.total > 0) {
-                                    const lowNote = w < MIN_WOMEN_EVAL ? ' <span style="font-size: 0.72rem; color: var(--text-sub); font-weight: 500;">（少人数）</span>' : '';
-                                    crowdCell.innerHTML =
-                                        '<div class="apple-spec-label">現在の店内バランス</div>' +
-                                        '<div class="apple-spec-val-lg">女性比 ' + calc.wpct + '%' + lowNote + '</div>' +
-                                        '<div class="apple-spec-sub" style="font-weight: 700;">' +
-                                            '<span style="color: var(--women);">女性 ' + w + '名</span> / <span style="color: var(--men);">男性 ' + m + '名</span>' +
-                                        '</div>' +
-                                        '<div class="mini-ratio-bar" style="margin-top: 6px;"><div class="mini-ratio-fill" style="width: ' + calc.wpct + '%;"></div></div>';
-                                } else if (calc.isOpenNow) {
-                                    crowdCell.innerHTML =
-                                        '<div class="apple-spec-label">現在の店内バランス</div>' +
-                                        '<div class="apple-spec-val-lg">0 : 0</div>' +
-                                        '<div class="apple-spec-sub">営業中（本日 ' + calc.todayHoursLabel + '）</div>';
-                                } else {
-                                    crowdCell.innerHTML =
-                                        '<div class="apple-spec-label">現在の店内バランス</div>' +
-                                        '<div class="apple-spec-sub">営業時間外（本日 ' + calc.todayHoursLabel + '）</div>';
-                                }
-                            }
-
-                            const chosen = resolveSlotForDataset(row.dataset, window.__selectedPriceSlot);
-                            const sLabel = row.querySelector('[data-active-slot-label]');
-                            if (sLabel) sLabel.textContent = chosen.label;
-                            const sRate = row.querySelector('[data-active-slot-rate]');
-                            if (sRate) sRate.textContent = chosen.rate;
-                            const sUnit = row.querySelector('[data-slot-unit]');
-                            if (sUnit) sUnit.style.display = needsPer10mSuffix(row.dataset, chosen.rate) ? '' : 'none';
-
-                            const vBadge = row.querySelector('[data-verdict-badge]');
-                            if (vBadge) {
-                                vBadge.className = 'verdict-pill ' + calc.cls;
-                                vBadge.textContent = calc.badge;
-                            }
-                            const vComment = row.querySelector('[data-verdict-comment]');
-                            if (vComment) vComment.textContent = calc.comment;
-
-                            if (calc.meetsMin) {
-                                const cand = {
-                                    row,
-                                    topTier: w >= MIN_WOMEN_TOP ? 1 : 0,
-                                    score: calc.valueScore,
-                                    women: w,
-                                    seoName: row.dataset.seoName || sname,
-                                    slug: row.dataset.slug || '',
-                                    comment: calc.comment
-                                };
-                                if (
-                                    !bestCandidate ||
-                                    cand.topTier > bestCandidate.topTier ||
-                                    (cand.topTier === bestCandidate.topTier && cand.score > bestCandidate.score) ||
-                                    (cand.topTier === bestCandidate.topTier && cand.score === bestCandidate.score && cand.women > bestCandidate.women)
-                                ) {
-                                    bestCandidate = cand;
-                                }
-                            }
-                        });
-
-                        rows.forEach(row => {
-                            const isBest = Boolean(bestCandidate && bestCandidate.row === row);
-                            row.classList.toggle('best-row', isBest);
-                            const crown = row.querySelector('[data-crown-tag]');
-                            if (crown) crown.style.display = isBest ? 'inline-block' : 'none';
-                        });
-
-                        const banner = panel.querySelector('[data-best-banner]');
-                        if (banner) {
-                            const bTitle = banner.querySelector('[data-best-title]');
-                            const bSub = banner.querySelector('[data-best-sub]');
-                            const bLink = banner.querySelector('[data-best-link]');
-                            const cLabel = panel.dataset.clusterLabel || '';
-                            if (bestCandidate) {
-                                banner.classList.remove('is-standby');
-                                if (bTitle) bTitle.textContent = '現在のエリア推奨（母数・比率・単価バランス）：' + bestCandidate.seoName;
-                                if (bSub) bSub.textContent = bestCandidate.comment;
-                                if (bLink) {
-                                    bLink.href = '/store/' + bestCandidate.slug;
-                                    bLink.style.display = 'inline-block';
-                                }
+                        const crowdCell = row.querySelector('[data-crowd-cell]');
+                        if (crowdCell) {
+                            if (calc.total > 0) {
+                                const lowNote = w < MIN_WOMEN_EVAL ? ' <span style="font-size: 0.72rem; color: var(--text-sub); font-weight: 500;">（少人数）</span>' : '';
+                                crowdCell.innerHTML =
+                                    '<div class="apple-spec-label">現在の店内バランス</div>' +
+                                    '<div class="apple-spec-val-lg">女性比 ' + calc.wpct + '%' + lowNote + '</div>' +
+                                    '<div class="apple-spec-sub" style="font-weight: 700;">' +
+                                        '<span style="color: var(--women);">女性 ' + w + '名</span> / <span style="color: var(--men);">男性 ' + m + '名</span>' +
+                                    '</div>' +
+                                    '<div class="mini-ratio-bar" style="margin-top: 6px;"><div class="mini-ratio-fill" style="width: ' + calc.wpct + '%;"></div></div>';
+                            } else if (calc.isOpenNow) {
+                                crowdCell.innerHTML =
+                                    '<div class="apple-spec-label">現在の店内バランス</div>' +
+                                    '<div class="apple-spec-val-lg">0 : 0</div>' +
+                                    '<div class="apple-spec-sub">営業中（本日 ' + calc.todayHoursLabel + '）</div>';
                             } else {
-                                banner.classList.add('is-standby');
-                                if (bLink) bLink.style.display = 'none';
-                                if (anyOpen) {
-                                    if (bTitle) bTitle.textContent = '現在' + cLabel + 'は営業中です（全店 女性' + MIN_WOMEN_EVAL + '名未満）';
-                                    if (bSub) bSub.textContent = '公式営業時間内ですが、全店舗とも女性' + MIN_WOMEN_EVAL + '名未満（少人数または 0 : 0 空席）のため、席替え（次の相席候補）の余地を考慮して推奨店舗の選出を保留しています。下の比較シートで各店の現在人数・単価・入店条件を比較してください。';
-                                } else {
-                                    if (bTitle) bTitle.textContent = '現在' + cLabel + 'は営業時間外です';
-                                    if (bSub) bSub.textContent = '各店舗の公式オープン時刻後にリアルタイム男女人数と推奨判定が自動反映されます。事前の時間帯別料金・単独料金・入店条件の比較にご活用ください。';
-                                }
+                                crowdCell.innerHTML =
+                                    '<div class="apple-spec-label">現在の店内バランス</div>' +
+                                    '<div class="apple-spec-sub">営業時間外（本日 ' + calc.todayHoursLabel + '）</div>';
+                            }
+                        }
+
+                        const chosen = resolveSlotForDataset(row.dataset, window.__selectedPriceSlot);
+                        const sLabel = row.querySelector('[data-active-slot-label]');
+                        if (sLabel) sLabel.textContent = chosen.label;
+                        const sRate = row.querySelector('[data-active-slot-rate]');
+                        if (sRate) sRate.textContent = chosen.rate;
+                        const sUnit = row.querySelector('[data-slot-unit]');
+                        if (sUnit) sUnit.style.display = needsPer10mSuffix(row.dataset, chosen.rate) ? '' : 'none';
+
+                        const vBadge = row.querySelector('[data-verdict-badge]');
+                        if (vBadge) {
+                            vBadge.className = 'verdict-pill ' + calc.cls;
+                            vBadge.textContent = calc.badge;
+                        }
+                        const vComment = row.querySelector('[data-verdict-comment]');
+                        if (vComment) vComment.textContent = calc.comment;
+
+                        if (calc.meetsMin) {
+                            const cand = {
+                                row,
+                                topTier: w >= MIN_WOMEN_TOP ? 1 : 0,
+                                score: calc.valueScore,
+                                women: w,
+                                seoName: row.dataset.seoName || sname,
+                                slug: row.dataset.slug || '',
+                                comment: calc.comment
+                            };
+                            if (
+                                !bestCandidate ||
+                                cand.topTier > bestCandidate.topTier ||
+                                (cand.topTier === bestCandidate.topTier && cand.score > bestCandidate.score) ||
+                                (cand.topTier === bestCandidate.topTier && cand.score === bestCandidate.score && cand.women > bestCandidate.women)
+                            ) {
+                                bestCandidate = cand;
                             }
                         }
                     });
 
+                    // Sync top Quick Price Board rows inside this cluster panel (fixes P0-2 & P0-3)
+                    panel.querySelectorAll('[data-pq-row]').forEach(pqRow => {
+                        const slug = pqRow.dataset.pqRow || '';
+                        const pName = pqRow.dataset.pqName || '';
+                        const hit = (slug && calcBySlug[slug]) || (pName && calcByName[pName]);
+                        let w = 0, m = 0, isOpenNow = false, activeRate = '';
+                        if (hit) {
+                            w = hit.w;
+                            m = hit.m;
+                            isOpenNow = hit.calc.isOpenNow;
+                            activeRate = hit.calc.activeRate;
+                        } else {
+                            const live = (slug && liveBySlug[slug]) || (pName && liveMap[pName]) || {};
+                            w = Math.max(0, parseInt(live.women || 0, 10) || 0);
+                            m = Math.max(0, parseInt(live.men || 0, 10) || 0);
+                            isOpenNow = Boolean(live.is_open_now) || (w + m > 0);
+                        }
+                        if (activeRate) pqRow.dataset.activeSsrRate = activeRate;
+                        pqRow.dataset.pqLiveSummary = (w + m > 0)
+                            ? ('女性 ' + w + '名 / 男性 ' + m + '名')
+                            : (isOpenNow ? '営業中（0 : 0）' : '営業時間外');
+                        renderQuickLiveCell(pqRow.querySelector('[data-pq-live-val]'), w, m, isOpenNow);
+                    });
+
+                    rows.forEach(row => {
+                        const isBest = Boolean(bestCandidate && bestCandidate.row === row);
+                        row.classList.toggle('best-row', isBest);
+                        const crown = row.querySelector('[data-crown-tag]');
+                        if (crown) crown.style.display = isBest ? 'inline-block' : 'none';
+                    });
+
+                    const banner = panel.querySelector('[data-best-banner]');
+                    if (banner) {
+                        const bTitle = banner.querySelector('[data-best-title]');
+                        const bSub = banner.querySelector('[data-best-sub]');
+                        const bLink = banner.querySelector('[data-best-link]');
+                        const cLabel = panel.dataset.clusterLabel || '';
+                        if (bestCandidate) {
+                            banner.classList.remove('is-standby');
+                            if (bTitle) bTitle.textContent = '現在のエリア推奨（母数・比率・単価バランス）：' + bestCandidate.seoName;
+                            if (bSub) bSub.textContent = bestCandidate.comment;
+                            if (bLink) {
+                                bLink.href = '/store/' + bestCandidate.slug;
+                                bLink.style.display = 'inline-block';
+                            }
+                        } else {
+                            banner.classList.add('is-standby');
+                            if (bLink) bLink.style.display = 'none';
+                            if (anyOpen) {
+                                if (bTitle) bTitle.textContent = '現在' + cLabel + 'は営業中です（全店 女性' + MIN_WOMEN_EVAL + '名未満）';
+                                if (bSub) bSub.textContent = '公式営業時間内ですが、全店舗とも女性' + MIN_WOMEN_EVAL + '名未満（少人数または 0 : 0 空席）のため、席替え（次の相席候補）の余地を考慮して推奨店舗の選出を保留しています。下の比較シートで各店の現在人数・単価・入店条件を比較してください。';
+                            } else {
+                                if (bTitle) bTitle.textContent = '現在' + cLabel + 'は営業時間外です';
+                                if (bSub) bSub.textContent = '各店舗の公式オープン時刻後にリアルタイム男女人数と推奨判定が自動反映されます。事前の時間帯別料金・単独料金・入店条件の比較にご活用ください。';
+                            }
+                        }
+                    }
+                });
+
+                if (!onlyPanel) {
                     document.querySelectorAll('.verify-card[data-verify-store]').forEach(card => {
                         const sname = card.dataset.verifyStore;
                         const live = liveMap[sname] || {};
@@ -2281,33 +2422,55 @@
                         const vComment = card.querySelector('[data-verify-comment]');
                         if (vComment) vComment.textContent = calc.comment;
                     });
-                } catch (e) {
-                    // Ignore transient network errors
-                } finally {
-                    isSyncing = false;
                 }
+
+                syncQuickPriceBoards();
+            }
+            window.__applyPriceLiveSnapshot = applyPriceLiveSnapshot;
+
+            async function syncLiveCounts() {
+                if (inFlightPromise) return inFlightPromise;
+                const mySeq = ++syncReqSeq;
+                const isStaffTest = (new URLSearchParams(window.location.search || '').get('staff_test') === '1');
+                const statusUrl = '/api/status?t=' + Date.now() + (isStaffTest ? '&staff_test=1' : '');
+                inFlightPromise = (async () => {
+                    try {
+                        const res = await fetch(statusUrl, { cache: 'no-store' });
+                        if (!res.ok || mySeq !== syncReqSeq) return;
+                        const payload = await res.json();
+                        if (mySeq !== syncReqSeq) return;
+                        if (!payload || !Array.isArray(payload.ranking) || payload.ranking.length === 0) return;
+                        const incomingTs = payload.timestamp ? String(payload.timestamp).trim() : '';
+                        if (lastAcceptedTs && incomingTs && incomingTs < lastAcceptedTs) return;
+                        if (incomingTs) lastAcceptedTs = incomingTs;
+                        lastSuccessAt = Date.now();
+                        window.__latestPriceStatusPayload = payload;
+                        applyPriceLiveSnapshot(payload, null);
+                    } catch (e) {
+                        // Preserve existing values & do not advance lastSuccessAt on transient error (fixes P0-4)
+                    } finally {
+                        inFlightPromise = null;
+                    }
+                })();
+                return inFlightPromise;
             }
 
             const navEntry = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
             if (navEntry && navEntry.type === 'back_forward') {
                 syncLiveCounts();
             }
-            let lastSyncedAt = Date.now();
             setInterval(() => {
                 if (document.visibilityState !== 'hidden') {
-                    lastSyncedAt = Date.now();
                     syncLiveCounts();
                 }
             }, 60000);
             window.addEventListener('pageshow', (ev) => {
                 if (ev.persisted) {
-                    lastSyncedAt = Date.now();
                     syncLiveCounts();
                 }
             });
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible' && (Date.now() - lastSyncedAt > 45000)) {
-                    lastSyncedAt = Date.now();
+                if (document.visibilityState === 'visible' && (Date.now() - lastSuccessAt > 45000)) {
                     syncLiveCounts();
                 }
             });

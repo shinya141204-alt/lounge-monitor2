@@ -567,20 +567,27 @@
                         navigator.serviceWorker.controller.postMessage({ type: 'PURGE_HTML_CACHE' });
                     }
                 } catch (e) {}
-            } else if (!window.__swRegistered) {
+            } else if (!window.__swRegistered && !hasStaffTestQuery()) {
                 window.__swRegistered = true;
-                navigator.serviceWorker.register('/sw.js?v=146', { updateViaCache: 'none' }).then(function(reg) {
-                    // Throttle explicit SW update checks to once per 10 minutes per tab session
-                    try {
-                        var KEY = 'aiseki_sw_update_at';
-                        var last = Number(sessionStorage.getItem(KEY) || 0);
-                        var nowTs = Date.now();
-                        if (reg && reg.update && (!last || nowTs - last > 600000)) {
-                            sessionStorage.setItem(KEY, String(nowTs));
-                            reg.update().catch(function() {});
-                        }
-                    } catch (e) {}
-                }).catch(function() {});
+                var registerSwIdle = function() {
+                    navigator.serviceWorker.register('/sw.js?v=147', { updateViaCache: 'none' }).then(function(reg) {
+                        // Throttle explicit SW update checks to once per 10 minutes per tab session
+                        try {
+                            var KEY = 'aiseki_sw_update_at';
+                            var last = Number(sessionStorage.getItem(KEY) || 0);
+                            var nowTs = Date.now();
+                            if (reg && reg.update && (!last || nowTs - last > 600000)) {
+                                sessionStorage.setItem(KEY, String(nowTs));
+                                reg.update().catch(function() {});
+                            }
+                        } catch (e) {}
+                    }).catch(function() {});
+                };
+                if (typeof window.requestIdleCallback === 'function') {
+                    window.requestIdleCallback(registerSwIdle, { timeout: 2000 });
+                } else {
+                    setTimeout(registerSwIdle, 500);
+                }
             }
         }
         if (canBackgroundPrefetch()) {

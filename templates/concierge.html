@@ -662,14 +662,14 @@
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
-                transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+                transition: opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.24s;
                 z-index: 2147482999;
             }
             .concierge-sheet-backdrop.is-open {
                 opacity: 1;
                 visibility: visible;
                 pointer-events: auto;
-                transition: opacity 0.2s ease, visibility 0s linear 0s;
+                transition: opacity 0.36s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
             }
             .concierge-ctrl-groups {
                 display: block !important;
@@ -689,16 +689,23 @@
                 transform: translateY(105%);
                 visibility: hidden;
                 pointer-events: none;
-                box-shadow: none;
-                transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
+                box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.38);
+                transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.24s;
                 z-index: 2147483000;
             }
             .concierge-ctrl-groups.is-sheet-open {
                 transform: translateY(0);
                 visibility: visible;
                 pointer-events: auto;
-                box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.38);
-                transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+                transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .concierge-sheet-backdrop,
+                .concierge-sheet-backdrop.is-open,
+                .concierge-ctrl-groups,
+                .concierge-ctrl-groups.is-sheet-open {
+                    transition: none !important;
+                }
             }
             .cms-sheet-header {
                 display: flex;
@@ -971,7 +978,7 @@
             color: var(--text-sub);
         }
     </style>
-    <link rel="stylesheet" href="/static/calm.css?v=75">
+    <link rel="stylesheet" href="/static/calm.css?v=76">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

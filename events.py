@@ -562,6 +562,19 @@ def _parse_oriental_roundup_article(article_url: str, date_str: str):
     return sub_events
 
 
+_AREA_ALIASES_LOWER_CACHE = None
+
+
+def _get_area_aliases_lower():
+    global _AREA_ALIASES_LOWER_CACHE
+    if _AREA_ALIASES_LOWER_CACHE is None:
+        _AREA_ALIASES_LOWER_CACHE = [
+            (key.lower(), frozenset(a.lower() for a in aliases), tuple(a.lower() for a in aliases))
+            for key, aliases in AREA_ALIASES.items()
+        ]
+    return _AREA_ALIASES_LOWER_CACHE
+
+
 def _store_matches_area(store_name: str, area_keyword: str) -> bool:
     """Accurately match store with event area keywords without cross-contamination."""
     clean_store = store_name.upper().replace(' ', '')
@@ -631,9 +644,9 @@ def _store_matches_area(store_name: str, area_keyword: str) -> bool:
     # 7. Alias mapping match
     sn = store_name.lower().replace(' ', '')
     ak = area_keyword.lower().replace(' ', '')
-    for key, aliases in AREA_ALIASES.items():
-        if key.lower() == ak or ak in [a.lower() for a in aliases]:
-            if any(alias.lower() in sn for alias in aliases):
+    for key_l, alias_set, alias_tup in _get_area_aliases_lower():
+        if key_l == ak or ak in alias_set:
+            if any(alias_l in sn for alias_l in alias_tup):
                 return True
 
     return False

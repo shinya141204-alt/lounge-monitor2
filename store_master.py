@@ -313,6 +313,24 @@ def slug_of(store_name: str) -> str:
     return s or urllib.parse.quote(s_raw)
 
 
+_slug_reverse_cache = {"master_id": None, "map": {}}
+_internal_name_cache = {"master_id": None, "map": {}}
+
+
+def _get_slug_reverse_map(master: dict) -> dict:
+    m_id = id(master)
+    if _slug_reverse_cache["master_id"] == m_id and _slug_reverse_cache["map"]:
+        return _slug_reverse_cache["map"]
+    rev = {}
+    for sname in master.keys():
+        sl = slug_of(sname)
+        if sl:
+            rev.setdefault(sl, sname)
+    _slug_reverse_cache["master_id"] = m_id
+    _slug_reverse_cache["map"] = rev
+    return rev
+
+
 def store_by_slug(slug: str, live_stores=None) -> str:
     """URLスラッグから現役稼働中の内部店舗名（例: 'OLG 新宿'）を逆引きする。閉店済み旧店舗は返さない。"""
     if not slug:
@@ -321,15 +339,15 @@ def store_by_slug(slug: str, live_stores=None) -> str:
     if not slug_clean:
         return None
     master = load()
-    live_names = {s.get("name", "") for s in (live_stores or []) if s.get("name")}
+    live_names = {s.get("name", "") for s in (live_stores or []) if s.get("name")} if live_stores else set()
     if slug_clean in _SLUG_TO_STORE:
         candidate = _SLUG_TO_STORE[slug_clean]
         if candidate in master or candidate in live_names:
             return candidate
         return None
-    for sname in master.keys():
-        if slug_of(sname) == slug_clean:
-            return sname
+    slug_rev = _get_slug_reverse_map(master)
+    if slug_clean in slug_rev:
+        return slug_rev[slug_clean]
     for sname in live_names:
         if slug_of(sname) == slug_clean or sname == slug_clean:
             return sname
@@ -369,13 +387,25 @@ def to_internal_store_name(name_or_slug: str) -> str:
     if not name_or_slug:
         return ""
     name_clean = str(name_or_slug).strip()
+    if not name_clean:
+        return ""
     master = load()
     if name_clean in master:
         return name_clean
+    m_id = id(master)
+    cache_map = _internal_name_cache["map"]
+    if _internal_name_cache["master_id"] != m_id:
+        cache_map = {}
+        _internal_name_cache["master_id"] = m_id
+        _internal_name_cache["map"] = cache_map
+    elif name_clean in cache_map:
+        return cache_map[name_clean]
     from_slug = store_by_slug(name_clean)
-    if from_slug:
-        return from_slug
-    return _resolve_alias_without_slug_lookup(name_clean)
+    res = from_slug if from_slug else _resolve_alias_without_slug_lookup(name_clean)
+    if len(cache_map) >= 4096:
+        cache_map.clear()
+    cache_map[name_clean] = res
+    return res
 
 
 def romanized_name(store_name: str) -> str:

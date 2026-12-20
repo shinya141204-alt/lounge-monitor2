@@ -1903,41 +1903,61 @@
         function _playListFlipAnimation(prevTopMap, flipReason = '') {
             if (!prevTopMap || prevTopMap.size === 0 || _prefersReducedMotion()) return;
             const isDesktopMultiColPinned = (window.innerWidth || 900) > 768;
+            const fadeJobs = [];
+            const moveJobs = [];
+            // Phase 1: Batch all DOM geometry reads first (zero interleaved read/write layout thrash)
             prevTopMap.forEach((prevInfo, el) => {
                 if (!el || !el.isConnected || typeof el.animate !== 'function') return;
                 const parentId = el.parentElement ? el.parentElement.id : '';
                 if (parentId !== 'pinned-list' && parentId !== 'ranking-list') return;
                 const crossedContainer = prevInfo.parentId && prevInfo.parentId !== parentId;
-                if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
-                    try { el._anFlipAnim.cancel(); } catch (e) {}
-                }
                 if (isDesktopMultiColPinned && (crossedContainer || flipReason === 'pin')) {
-                    // PC #ranking-list is a 2-column grid below 1-column #pinned-list:
-                    // keep geometric hit-boxes 100% stationary from frame 0 on pin/unpin so rapid clicks never miss.
-                    if (crossedContainer) {
-                        try {
-                            el._anFlipAnim = el.animate(
-                                [{ opacity: 0.76 }, { opacity: 1 }],
-                                { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-                            );
-                        } catch (e) {}
-                    }
+                    if (crossedContainer) fadeJobs.push(el);
                     return;
                 }
                 const newRect = el.getBoundingClientRect();
                 if (newRect.height <= 0) return;
                 const dy = prevInfo.top - newRect.top;
-                if (Math.abs(dy) < 4 || Math.abs(dy) > 960) return;
+                if (Math.abs(dy) < 3 || Math.abs(dy) > 960) return;
+                moveJobs.push({ el, dy });
+            });
+            // Phase 2: Start compositor-only WAAPI animations
+            const dur = flipReason === 'reorder' ? 320 : 240;
+            const curve = 'cubic-bezier(0.32, 0.72, 0, 1)';
+            for (let i = 0; i < fadeJobs.length; i++) {
+                const el = fadeJobs[i];
+                if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
+                    try { el._anFlipAnim.cancel(); } catch (e) {}
+                }
                 try {
-                    el._anFlipAnim = el.animate(
+                    el._anFlipAnim = el.animate([{ opacity: 0.76 }, { opacity: 1 }], { duration: 150, easing: curve });
+                } catch (e) {}
+            }
+            for (let i = 0; i < moveJobs.length; i++) {
+                const { el, dy } = moveJobs[i];
+                if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
+                    try { el._anFlipAnim.cancel(); } catch (e) {}
+                }
+                try {
+                    el.style.willChange = 'transform';
+                    const anim = el.animate(
                         [
                             { transform: `translate3d(0, ${dy}px, 0)` },
                             { transform: 'translate3d(0, 0, 0)' }
                         ],
-                        { duration: 210, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                        { duration: dur, easing: curve }
                     );
-                } catch (e) {}
-            });
+                    el._anFlipAnim = anim;
+                    const clearWc = () => { el.style.willChange = ''; };
+                    if (anim && anim.finished && typeof anim.finished.then === 'function') {
+                        anim.finished.then(clearWc, clearWc);
+                    } else {
+                        setTimeout(clearWc, dur + 30);
+                    }
+                } catch (e) {
+                    el.style.willChange = '';
+                }
+            }
         }
 
         function _setStaticCountText(el, val) {
@@ -1958,7 +1978,8 @@
             const pNum = Number(prevVal);
             const nNum = Number(nextVal);
             const nextStr = String(nextVal);
-            if (!Number.isFinite(pNum) || !Number.isFinite(nNum) || pNum === nNum || _prefersReducedMotion()) {
+            const prevStr = Number.isFinite(pNum) ? String(pNum) : '';
+            if (!Number.isFinite(pNum) || !Number.isFinite(nNum) || pNum === nNum || prevStr.length > nextStr.length || _prefersReducedMotion()) {
                 _setStaticCountText(el, nextVal);
                 return;
             }
@@ -1967,12 +1988,9 @@
                 el._odoTimer = null;
             }
 
-            const prevStr = String(pNum);
             const dirUp = nNum > pNum;
             const targetLen = nextStr.length;
-            const pAligned = prevStr.length >= targetLen
-                ? prevStr.slice(prevStr.length - targetLen)
-                : prevStr.padStart(targetLen, ' ');
+            const pAligned = prevStr.padStart(targetLen, ' ');
 
             const wrap = document.createElement('span');
             wrap.className = 'odo-wrap';
@@ -2016,7 +2034,7 @@
                 el._odoTimer = null;
                 el._odoActive = false;
                 el.textContent = nextStr;
-            }, 450);
+            }, 340);
         }
         window._animateOdometerCount = _animateOdometerCount;
 
@@ -2453,6 +2471,18 @@
                         _syncPrevStoreCounts(window.INITIAL_STATUS_DATA.ranking);
                         syncPrAlternativesSection(window.INITIAL_STATUS_DATA.ranking);
                         appendDeferredSsrStores(window.INITIAL_STATUS_DATA);
+                        const byNameInit = new Map();
+                        (window.INITIAL_STATUS_DATA.ranking || []).forEach(st => {
+                            if (st && st.name) byNameInit.set(String(st.name).trim(), String(st.slug || st.id || st.name || '').trim());
+                        });
+                        const initDomStores = (window.INITIAL_STATUS_DATA.ranking || []).filter(s => s && !_isKoreaStore(s));
+                        const initAllClosed = !window.INITIAL_STATUS_DATA.is_seed && initDomStores.length > 0 && initDomStores.every(s => !s.is_open_now && ((s.women || 0) + (s.men || 0)) === 0);
+                        window._heldRankingOrderKeys = Array.from(rankingListEl.querySelectorAll(':scope > .ranking-item[data-store]'))
+                            .map((el, idx) => {
+                                const nm = String(el.getAttribute('data-store') || '').trim();
+                                return byNameInit.get(nm) || nm || `__idx_${idx}`;
+                            });
+                        window._heldOrderContextSig = `${currentAudience}#${currentFilter}#${currentSort}#${currentSearch}#${pinnedStores.join(',')}#${initAllClosed ? '1' : '0'}`;
                         Promise.resolve().then(() => {
                             if (typeof syncPcInspector === 'function') {
                                 syncPcInspector(_orderStoresForInitialInspector(window.INITIAL_STATUS_DATA));
@@ -2517,6 +2547,18 @@
                         _syncPrevStoreCounts(window.INITIAL_STATUS_DATA.ranking);
                         syncPrAlternativesSection(window.INITIAL_STATUS_DATA.ranking);
                         appendDeferredSsrStores(window.INITIAL_STATUS_DATA);
+                        const byNameInit = new Map();
+                        (window.INITIAL_STATUS_DATA.ranking || []).forEach(st => {
+                            if (st && st.name) byNameInit.set(String(st.name).trim(), String(st.slug || st.id || st.name || '').trim());
+                        });
+                        const initDomStores = (window.INITIAL_STATUS_DATA.ranking || []).filter(s => s && !_isKoreaStore(s));
+                        const initAllClosed = !window.INITIAL_STATUS_DATA.is_seed && initDomStores.length > 0 && initDomStores.every(s => !s.is_open_now && ((s.women || 0) + (s.men || 0)) === 0);
+                        window._heldRankingOrderKeys = Array.from(rankingListEl.querySelectorAll(':scope > .ranking-item[data-store]'))
+                            .map((el, idx) => {
+                                const nm = String(el.getAttribute('data-store') || '').trim();
+                                return byNameInit.get(nm) || nm || `__idx_${idx}`;
+                            });
+                        window._heldOrderContextSig = `${currentAudience}#${currentFilter}#${currentSort}#${currentSearch}#${pinnedStores.join(',')}#${initAllClosed ? '1' : '0'}`;
                         Promise.resolve().then(() => {
                             if (typeof syncPcInspector === 'function') {
                                 syncPcInspector(_orderStoresForInitialInspector(window.INITIAL_STATUS_DATA));
@@ -3220,6 +3262,7 @@
                 refs.rankBadge.textContent = (typeof displayRank === 'number')
                     ? String(displayRank).padStart(2, '0')
                     : displayRank;
+                refs.rankBadge.classList.toggle('is-rank-drifted', Boolean(!isPinned && !isKoreaStore && !isPreopenCard && store._isRankDrifted));
             }
 
             const brandInfo = detectBrandInfo(store);
@@ -3918,7 +3961,7 @@
                 }
             }
             const nextSig = _computeUiSignature(data) + `#stale:${staleState}`;
-            if (nextSig === _lastRenderedSignature && (rankingList.children.length > 0 || (pinnedList && pinnedList.children.length > 0))) {
+            if (!_pendingListFlipReason && nextSig === _lastRenderedSignature && (rankingList.children.length > 0 || (pinnedList && pinnedList.children.length > 0))) {
                 return;
             }
             _lastRenderedSignature = nextSig;
@@ -4217,7 +4260,8 @@
                 todayArenaBar.classList.toggle('hidden', allClosedMode);
             }
 
-            // 3-Company Consensus: Hold row order during background 60s polls so targets never move under the user's thumb
+            // 3-Company Consensus: Hold row order during background 60s polls so targets never move under the user's thumb,
+            // while updating .rank-badge to the true live rank (fixes P1-1 visual rank/headcount inversion).
             const pendingReorderBar = document.getElementById('pending-reorder-bar');
             const holdContextSig = `${currentAudience}#${currentFilter}#${currentSort}#${currentSearch}#${pinnedStores.join(',')}#${allClosedMode ? '1' : '0'}`;
             const _holdKeyOf = (it, fallbackIdx) => {
@@ -4226,9 +4270,20 @@
                 return k || `__idx_${fallbackIdx}`;
             };
             const freshOrderKeys = mainRankingItems.map((it, idx) => _holdKeyOf(it, idx));
+            const actualRankMap = new Map();
+            freshOrderKeys.forEach((k, idx) => {
+                if (!actualRankMap.has(k)) actualRankMap.set(k, idx);
+            });
+            const isAtTopIdle = (
+                !isInitialLoad &&
+                (window.scrollY || 0) <= 64 &&
+                (typeof _anyModalOpen !== 'function' || !_anyModalOpen()) &&
+                (Date.now() - (window._lastRankingUserActivityAt || 0) >= 15000)
+            );
             const shouldResetHeldOrder = (
                 IS_STAFF ||
                 isInitialLoad ||
+                isAtTopIdle ||
                 Boolean(_pendingListFlipReason) ||
                 window._heldOrderContextSig !== holdContextSig ||
                 !Array.isArray(window._heldRankingOrderKeys) ||
@@ -4281,14 +4336,20 @@
             const allowHero = !IS_STAFF && !allClosedMode && staleState !== 'halted';
             if (canPatchRankingInPlace) {
                 mainRankingItems.forEach((item, idx) => {
+                    const hk = _holdKeyOf(item, idx);
+                    const actualIdx = actualRankMap.has(hk) ? actualRankMap.get(hk) : idx;
+                    item.store._isRankDrifted = (actualIdx !== idx);
                     const hasGuests = ((item.store.women || 0) + (item.store.men || 0)) > 0;
-                    renderStore(item.store, idx, null, false, idx, item.isDup, allowHero && idx === 0 && hasGuests);
+                    renderStore(item.store, idx, null, false, actualIdx, item.isDup, allowHero && idx === 0 && hasGuests);
                 });
             } else {
                 const rankingFrag = document.createDocumentFragment();
                 mainRankingItems.forEach((item, idx) => {
+                    const hk = _holdKeyOf(item, idx);
+                    const actualIdx = actualRankMap.has(hk) ? actualRankMap.get(hk) : idx;
+                    item.store._isRankDrifted = (actualIdx !== idx);
                     const hasGuests = ((item.store.women || 0) + (item.store.men || 0)) > 0;
-                    renderStore(item.store, idx, rankingFrag, false, idx, item.isDup, allowHero && idx === 0 && hasGuests);
+                    renderStore(item.store, idx, rankingFrag, false, actualIdx, item.isDup, allowHero && idx === 0 && hasGuests);
                 });
                 rankingList.replaceChildren(rankingFrag);
             }
@@ -7242,39 +7303,43 @@
             deactivateModalA11y('events-modal');
         }
 
-        // Close on clicking background
-        document.getElementById('analysis-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('analysis-modal')) closeModal();
-        });
-        document.getElementById('comparison-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('comparison-modal')) closeComparisonModal();
-        });
-        document.getElementById('legal-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('legal-modal')) closeLegalModal();
-        });
-        document.getElementById('guide-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('guide-modal')) closeGuideModal();
-        });
-        document.getElementById('articles-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('articles-modal')) closeArticlesModal();
-        });
-        document.getElementById('sns-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('sns-modal')) closeSnsModal();
-        });
-        document.getElementById('events-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('events-modal')) closeEventsModal();
-        });
-        document.getElementById('how-to-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('how-to-modal')) closeHowToModal();
-        });
-        document.getElementById('menu-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('menu-modal')) closeMenuModal();
-        });
-        document.getElementById('pwa-guide-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === ('pwa-guide-modal')) closePwaGuideModal();
+        // Close on clicking background ONLY when pointer gesture both started and ended on backdrop (fixes P1-3 drag-out mis-close)
+        function _bindModalBackdropClose(modalId, closeFn) {
+            const modalEl = document.getElementById(modalId);
+            if (!modalEl) return;
+            let startedOnBackdrop = false;
+            modalEl.addEventListener('pointerdown', (e) => {
+                startedOnBackdrop = (e.target === modalEl);
+            }, { passive: true });
+            modalEl.addEventListener('pointercancel', () => {
+                startedOnBackdrop = false;
+            }, { passive: true });
+            modalEl.addEventListener('click', (e) => {
+                const validBackdropClick = (e.target === modalEl) && (startedOnBackdrop || e.detail === 0);
+                startedOnBackdrop = false;
+                if (validBackdropClick) closeFn();
+            });
+        }
+        _bindModalBackdropClose('analysis-modal', closeModal);
+        _bindModalBackdropClose('comparison-modal', closeComparisonModal);
+        _bindModalBackdropClose('legal-modal', closeLegalModal);
+        _bindModalBackdropClose('guide-modal', closeGuideModal);
+        _bindModalBackdropClose('articles-modal', closeArticlesModal);
+        _bindModalBackdropClose('sns-modal', closeSnsModal);
+        _bindModalBackdropClose('events-modal', closeEventsModal);
+        _bindModalBackdropClose('how-to-modal', closeHowToModal);
+        _bindModalBackdropClose('menu-modal', closeMenuModal);
+        _bindModalBackdropClose('pwa-guide-modal', closePwaGuideModal);
+
+        window._lastRankingUserActivityAt = Date.now();
+        ['pointerdown', 'wheel', 'touchmove', 'keydown'].forEach((evtName) => {
+            window.addEventListener(evtName, () => {
+                window._lastRankingUserActivityAt = Date.now();
+            }, { passive: true });
         });
         function applyPendingReorder() {
             window._heldRankingOrderKeys = null;
+            _lastRenderedSignature = '';
             _pendingListFlipReason = 'reorder';
             document.getElementById('pending-reorder-bar')?.classList.add('hidden');
             if (window.lastData) updateUI(window.lastData);

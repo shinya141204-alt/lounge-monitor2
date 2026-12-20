@@ -1,5 +1,5 @@
 // Service Worker — Supersedes aiseki-navi-v47 .. (all generations older than CACHE_NAME below; purged automatically on activate)
-const CACHE_NAME = 'aiseki-navi-v146';
+const CACHE_NAME = 'aiseki-navi-v147';
 const SHELL_KEY = '/';
 const LIVE_FRESH_TTL_MS = 45000;
 const LIVE_MAX_STALE_MS = 600000; // Never serve live headcount HTML older than 10 minutes
@@ -36,11 +36,11 @@ const LIVE_SSR_PREFIXES = [
 ];
 const CORE_ASSETS = [
   '/static/style.css?v=20261221_1',
-  '/static/calm.css?v=75',
+  '/static/calm.css?v=76',
   '/static/portal.css?v=25',
   '/static/guide.css?v=3',
   '/static/store_detail.css?v=8',
-  '/static/app.js?v=20261221_1',
+  '/static/app.js?v=20261221_2',
   '/static/cta_tracker.js?v=9',
   '/static/affiliate_config.js?v=18',
   '/static/manifest.json?v=3'
@@ -98,7 +98,7 @@ self.addEventListener('install', (event) => {
       await Promise.all(
         CORE_ASSETS.map(async (assetUrl) => {
           try {
-            const resp = await fetch(assetUrl, { cache: 'reload', credentials: 'same-origin' });
+            const resp = await fetch(assetUrl, { cache: 'no-cache', credentials: 'same-origin' });
             if (resp && resp.ok) {
               await cache.put(assetUrl, resp);
               return;
@@ -216,8 +216,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Always bypass Service Worker for staff monitor, affiliate redirects, dynamic OGP/carousel images, and crawler metadata files
+  // Always bypass Service Worker for staff monitor, non-contaminating staff_test probes, affiliate redirects, dynamic OGP/carousel images, and crawler metadata files
   if (
+    reqUrl.searchParams.get('staff_test') === '1' ||
     reqUrl.pathname.startsWith('/staff') ||
     reqUrl.pathname === '/link' ||
     reqUrl.pathname.startsWith('/link/') ||
@@ -250,7 +251,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         try {
-          const existing = await caches.match(pfKey);
+          const activeCache = await caches.open(CACHE_NAME);
+          const existing = await activeCache.match(pfKey);
           const maxDedupMs = isFastEditorialPath(reqUrl.pathname) ? EDITORIAL_MAX_AGE_MS : PREFETCH_DEDUP_MS;
           if (existing && getCachedAgeMs(existing) < maxDedupMs) {
             return new Response('', { status: 204 });
@@ -279,7 +281,8 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(networkPromise.catch(() => {}));
       event.respondWith(
         (async () => {
-          const cached = await caches.match(cacheKey);
+          const activeCache = await caches.open(CACHE_NAME);
+          const cached = await activeCache.match(cacheKey);
           if (!hasTrackingParam && cached && getCachedAgeMs(cached) < EDITORIAL_MAX_AGE_MS) {
             return cached;
           }
@@ -287,7 +290,7 @@ self.addEventListener('fetch', (event) => {
             return await networkPromise;
           } catch (e) {
             if (cached) return cached;
-            const pathFallback = await caches.match(reqUrl.pathname);
+            const pathFallback = await activeCache.match(reqUrl.pathname);
             if (pathFallback) return pathFallback;
             throw e;
           }
@@ -302,7 +305,8 @@ self.addEventListener('fetch', (event) => {
     const pageCacheKey = cacheKey;
     event.respondWith(
       (async () => {
-        const cachedFresh = await caches.match(pageCacheKey);
+        const activeCache = await caches.open(CACHE_NAME);
+        const cachedFresh = await activeCache.match(pageCacheKey);
         if (!hasTrackingParam && cachedFresh && getCachedAgeMs(cachedFresh) < LIVE_FRESH_TTL_MS) {
           const bgPromise = fetchAndCache(event, pageCacheKey, isLiveSsr, false);
           event.waitUntil(bgPromise.catch(() => {}));
@@ -323,7 +327,7 @@ self.addEventListener('fetch', (event) => {
             return await networkPromise;
           } catch (e2) {
             if (cachedFresh && (!isLiveSsr || cachedAge < LIVE_MAX_STALE_MS)) return cachedFresh;
-            const fallback = await caches.match(reqUrl.pathname === '/' ? SHELL_KEY : reqUrl.pathname);
+            const fallback = await activeCache.match(reqUrl.pathname === '/' ? SHELL_KEY : reqUrl.pathname);
             if (fallback && (!isLiveSsr || getCachedAgeMs(fallback) < LIVE_MAX_STALE_MS)) return fallback;
             throw e2;
           }

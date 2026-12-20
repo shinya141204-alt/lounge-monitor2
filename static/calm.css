@@ -3388,11 +3388,11 @@ body.theme-light [style*="color:#8fb89d"] {
     }
 }
 
-/* 1) ヘッダー1分自動更新インジケーターの静かなライブ呼吸（画面内で常時呼吸するのはこの1点のみ） */
+/* 1) ヘッダー1分自動更新インジケーター：常時パルス廃止（Apple計器基準・静止ドットと観測時刻で鮮度を表現） */
 .live-indicator .dot {
     position: relative;
-    animation: calmLiveDotBreath 3.8s ease-in-out infinite !important;
-    will-change: transform, opacity;
+    animation: none !important;
+    will-change: auto;
 }
 
 /* 2) 案A：桁別スロットロール（Per-Digit Odometer Roll） */
@@ -13220,6 +13220,33 @@ body.theme-light .ranking-common-status-note {
     margin: 4px 0 10px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .pending-reorder-bar:not(.hidden) .pending-reorder-pill {
+        transition: opacity 0.2s cubic-bezier(0.32, 0.72, 0, 1), transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    @starting-style {
+        .pending-reorder-bar:not(.hidden) .pending-reorder-pill {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+    }
+}
+
+/* ホールド中の実順位バッジ：位置固定のまま実順位を更新し、塗りを枠線トーンに変えて未整列を静かに伝達 */
+body:not(.theme-light) .ranking-item .rank-badge.is-rank-drifted {
+    background: transparent !important;
+    border: 1.5px solid rgba(244, 244, 245, 0.56) !important;
+    color: #f4f4f5 !important;
+    box-shadow: none !important;
+}
+
+body.theme-light .ranking-item .rank-badge.is-rank-drifted {
+    background: transparent !important;
+    border: 1.5px solid rgba(24, 24, 27, 0.52) !important;
+    color: #18181b !important;
+    box-shadow: none !important;
+}
+
 .pending-reorder-bar.hidden {
     display: none !important;
 }
@@ -16791,13 +16818,13 @@ body.theme-light .sor-val {
     #menu-modal.is-sheet-closing {
         pointer-events: none !important;
         background: rgba(0, 0, 0, 0) !important;
-        transition: background-color 0.15s ease !important;
+        transition: background-color 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
     }
 
     #analysis-modal.is-sheet-closing .modal-content,
     #menu-modal.is-sheet-closing .modal-content {
         transform: translate3d(0, 104%, 0) !important;
-        transition: transform 0.15s cubic-bezier(0.32, 0, 0.67, 0) !important;
+        transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1) !important;
     }
 }
 

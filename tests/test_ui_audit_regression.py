@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=75"
+        expected_calm = "/static/calm.css?v=76"
         expected_portal = "/static/portal.css?v=25"
         expected_guide_css = "/static/guide.css?v=3"
         expected_store_detail_css = "/static/store_detail.css?v=8"
-        expected_app_js = "/static/app.js?v=20261221_1"
+        expected_app_js = "/static/app.js?v=20261221_2"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
         expected_style = "/static/style.css?v=20261221_1"
-        expected_sw_url = "/sw.js?v=146"
-        expected_cache_name = "aiseki-navi-v146"
+        expected_sw_url = "/sw.js?v=147"
+        expected_cache_name = "aiseki-navi-v147"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4532,6 +4532,216 @@ class UiAuditRegressionTests(unittest.TestCase):
         self.assertIn('id="concierge-open-sheet-btn"', conc_html)
         self.assertIn('<span class="u-nowrap">本命店</span>', conc_html)
         self.assertNotIn("/100</span>", conc_html)
+
+    def test_3ai_bug_speed_and_apple_motion_round2_consensus(self):
+        """Verify 3-company Round 2 fixes: O(1) slug reverse index, price-comparison live sync & query preservation, held-order live rank badges, digit-decrease odometer guard, and backdrop pointerdown guard."""
+        import copy
+        import cProfile
+        import pstats
+        import store_master
+
+        # 1) O(1) store_by_slug & to_internal_store_name exact equivalence across all 63 stores + slug_of call bound on GET /
+        master = store_master.load()
+        self.assertGreaterEqual(len(master), 60)
+        for sname in master.keys():
+            sl = store_master.slug_of(sname)
+            self.assertEqual(store_master.store_by_slug(sl), sname)
+            self.assertEqual(store_master.to_internal_store_name(sl), sname)
+            seo_n = store_master.seo_name(sname)
+            self.assertEqual(store_master.to_internal_store_name(seo_n), sname)
+        for non_store_kw in ("新宿", "渋谷", "全国", "関西", "unknown-nonexistent-slug"):
+            self.assertIsNone(store_master.store_by_slug(non_store_kw))
+
+        # Prime reverse cache once, then profile uncached GET / -> slug_of must be <= 250 calls (down from 403,327!)
+        self.client.get("/?staff_test=1")
+        app_module.clear_fast_http_caches()
+        pr = cProfile.Profile()
+        pr.enable()
+        r_idx = self.client.get("/?staff_test=1")
+        pr.disable()
+        self.assertEqual(r_idx.status_code, 200)
+        slug_calls = sum(
+            stat[0]
+            for (fname, _line, func_name), stat in pstats.Stats(pr).stats.items()
+            if fname.endswith("store_master.py") and func_name == "slug_of"
+        )
+        self.assertLessEqual(slug_calls, 250, f"Expected <= 250 slug_of calls on GET /, got {slug_calls}")
+
+        # 2) SW must bypass `?staff_test=1` and scope matches to activeCache
+        import pathlib
+        sw_src = (pathlib.Path(__file__).resolve().parents[1] / "static" / "sw.js").read_text(encoding="utf-8")
+        self.assertIn("reqUrl.searchParams.get('staff_test') === '1'", sw_src)
+        self.assertIn("activeCache.match(", sw_src)
+
+        # 3) Real Chromium browser verification of P0-1..P0-4 & P1-1..P1-3
+        try:
+            from playwright.sync_api import sync_playwright
+        except Exception:
+            self.skipTest("playwright not available")
+
+        sample_stores = [
+            {
+                "name": "OLG 新宿",
+                "source": "oriental",
+                "region": "Kanto",
+                "women": 26,
+                "men": 16,
+                "total": 42,
+                "ratio": 1.62,
+                "timestamp": "2026-12-20 21:15:00",
+                "is_open_now": True,
+            },
+            {
+                "name": "JIS SHINJUKU",
+                "source": "jis",
+                "region": "Kanto",
+                "women": 18,
+                "men": 14,
+                "total": 32,
+                "ratio": 1.28,
+                "timestamp": "2026-12-20 21:15:00",
+                "is_open_now": True,
+            },
+            {
+                "name": "OLG 福岡",
+                "source": "oriental",
+                "region": "Kyushu",
+                "women": 12,
+                "men": 10,
+                "total": 22,
+                "ratio": 1.20,
+                "timestamp": "2026-12-20 21:15:00",
+                "is_open_now": True,
+            },
+        ]
+        with patch.object(app_module, "trigger_background_fetch_if_needed", lambda *a, **kw: None):
+            with app_module.data_lock:
+                app_module.latest_data["full_data"] = copy.deepcopy(sample_stores)
+                app_module.latest_data["top5"] = copy.deepcopy(sample_stores)
+                app_module.latest_data["last_updated"] = "2026-12-20 21:15:00"
+                app_module.latest_data["status"] = "ok"
+            app_module.clear_fast_http_caches()
+
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                try:
+                    ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+
+                    def _route(route):
+                        url = route.request.url
+                        if not url.startswith("http://aiseki.local"):
+                            return route.abort()
+                        path = url.replace("http://aiseki.local", "") or "/"
+                        if path.startswith("/api/track"):
+                            return route.fulfill(status=204, body=b"")
+                        resp = self.client.get(path, follow_redirects=True)
+                        route.fulfill(
+                            status=resp.status_code,
+                            body=resp.data,
+                            headers={"Content-Type": resp.headers.get("Content-Type", "text/html")},
+                        )
+
+                    ctx.route("**/*", _route)
+                    page = ctx.new_page()
+
+                    # A. /price-comparison: P0-1 query param preservation + P0-2 quick board & clock sync + P0-3 lazy template fresh mount
+                    page.goto("http://aiseki.local/price-comparison?area=shinjuku&staff_test=1&utm_source=x_test#top", wait_until="domcontentloaded")
+                    pc_check = page.evaluate("""() => {
+                        window.__latestPriceStatusPayload = {
+                            timestamp: '2026-12-21 22:45:00',
+                            ranking: [
+                                { name: 'オリエンタルラウンジ 新宿', slug: 'oriental-lounge-shinjuku', women: 44, men: 19, is_open_now: true },
+                                { name: 'オリエンタルラウンジ 福岡', slug: 'oriental-lounge-fukuoka', women: 37, men: 15, is_open_now: true }
+                            ]
+                        };
+                        window.__applyPriceLiveSnapshot(window.__latestPriceStatusPayload, null);
+                        const shinjukuQuick = document.querySelector('#cluster-shinjuku [data-pq-row="oriental-lounge-shinjuku"] [data-pq-live-val]').textContent.trim();
+                        const clockObs = document.getElementById('price-clock-obs').textContent.trim();
+                        switchClusterTab('fukuoka');
+                        const fukuokaQuick = document.querySelector('#cluster-fukuoka [data-pq-row="oriental-lounge-fukuoka"] [data-pq-live-val]').textContent.trim();
+                        return {
+                            href: window.location.pathname + window.location.search + window.location.hash,
+                            shinjukuQuick,
+                            clockObs,
+                            fukuokaQuick
+                        };
+                    }""")
+                    self.assertIn("area=fukuoka", pc_check["href"])
+                    self.assertIn("staff_test=1", pc_check["href"])
+                    self.assertIn("utm_source=x_test", pc_check["href"])
+                    self.assertTrue(pc_check["href"].endswith("#top"))
+                    self.assertEqual(pc_check["shinjukuQuick"], "44/19")
+                    self.assertIn("22:45 観測", pc_check["clockObs"])
+                    self.assertEqual(pc_check["fukuokaQuick"], "37/15")
+
+                    # B. /: P1-1 held-order live rank badge, P1-2 digit-count change odometer guard, P1-3 backdrop pointerdown guard
+                    page.evaluate("() => { try { localStorage.removeItem('aiseki_active_city'); } catch (e) {} }")
+                    page.goto("http://aiseki.local/?staff_test=1", wait_until="domcontentloaded")
+                    page.wait_for_timeout(120)
+                    top_check = page.evaluate("""async () => {
+                        // Simulate user scrolled down & active so background poll holds row order
+                        Object.defineProperty(window, 'scrollY', { value: 240, configurable: true });
+                        window._lastRankingUserActivityAt = Date.now();
+                        const nextData = JSON.parse(JSON.stringify(window.lastData));
+                        nextData.timestamp = '2026-12-20 21:16:00';
+                        // Make 2nd store overtake 1st store
+                        nextData.ranking.forEach(s => {
+                            if (s.slug === 'oriental-lounge-shinjuku') { s.women = 14; s.men = 16; }
+                            if (s.slug === 'jis-shinjuku') { s.women = 39; s.men = 12; }
+                        });
+                        window.lastData = nextData;
+                        updateUI(nextData);
+                        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                        const rowsBefore = Array.from(document.querySelectorAll('#ranking-list > .ranking-item')).map(el => ({
+                            store: el.getAttribute('data-store'),
+                            badge: el.querySelector('.rank-badge').textContent.trim(),
+                            drifted: el.querySelector('.rank-badge').classList.contains('is-rank-drifted')
+                        }));
+                        const barVisible = !document.getElementById('pending-reorder-bar').classList.contains('hidden');
+                        applyPendingReorder();
+                        const rowsAfter = Array.from(document.querySelectorAll('#ranking-list > .ranking-item')).map(el => ({
+                            store: el.getAttribute('data-store'),
+                            badge: el.querySelector('.rank-badge').textContent.trim(),
+                            drifted: el.querySelector('.rank-badge').classList.contains('is-rank-drifted')
+                        }));
+
+                        // P1-2: digit-count decrease 10 -> 9 must immediately set '9' without upper-digit slice
+                        const dummy = document.createElement('span');
+                        dummy.textContent = '10';
+                        window._animateOdometerCount(dummy, 10, 9);
+                        const odoNine = dummy.textContent.trim();
+
+                        // P1-3: drag starting inside modal content and clicking backdrop must NOT close modal
+                        window.openModal(rowsAfter[0].store);
+                        const mdl = document.getElementById('analysis-modal');
+                        const inner = mdl.querySelector('.modal-content');
+                        inner.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                        mdl.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+                        const openAfterInnerDrag = !mdl.classList.contains('hidden');
+                        mdl.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                        mdl.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+                        return {
+                            rowsBefore,
+                            barVisible,
+                            rowsAfter,
+                            odoNine,
+                            openAfterInnerDrag
+                        };
+                    }""")
+                    self.assertTrue(top_check["barVisible"])
+                    self.assertEqual(top_check["rowsBefore"][0]["store"], "オリエンタルラウンジ 新宿")
+                    self.assertEqual(top_check["rowsBefore"][0]["badge"], "02")
+                    self.assertTrue(top_check["rowsBefore"][0]["drifted"])
+                    self.assertEqual(top_check["rowsBefore"][1]["store"], "JIS（ジス）新宿")
+                    self.assertEqual(top_check["rowsBefore"][1]["badge"], "01")
+                    self.assertTrue(top_check["rowsBefore"][1]["drifted"])
+                    self.assertEqual(top_check["rowsAfter"][0]["store"], "JIS（ジス）新宿")
+                    self.assertEqual(top_check["rowsAfter"][0]["badge"], "01")
+                    self.assertFalse(top_check["rowsAfter"][0]["drifted"])
+                    self.assertEqual(top_check["odoNine"], "9")
+                    self.assertTrue(top_check["openAfterInnerDrag"])
+                finally:
+                    browser.close()
 
 
 if __name__ == "__main__":
