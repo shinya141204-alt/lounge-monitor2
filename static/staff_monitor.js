@@ -370,7 +370,8 @@
         networkOffline: false,
         fetchGen: 0,
         areaFilter: 'All',
-        sortBy: 'women', // 'women' | 'men' | 'gap' | 'momentum'
+        sortBy: 'women', // 'women' | 'men' | 'gap' | 'momentum' | 'usual' | 'forecast'
+        sortDir: 'desc', // 'desc' | 'asc'
         search: '',
         viewMode: 'table', // 'table' | 'cards'
         showEvents: false, // Positive logic, default false in staff mode
@@ -441,19 +442,45 @@
 
     function computeSortedAllStores(stores) {
         const list = Array.isArray(stores) ? [...stores] : [];
+        const dirMul = state.sortDir === 'asc' ? -1 : 1;
+        const forecastVal = s => {
+            const fc = s && s.forecast_60m;
+            return (fc && fc.pred_60m_wpct != null && Number.isFinite(Number(fc.pred_60m_wpct)))
+                ? Number(fc.pred_60m_wpct)
+                : -9999;
+        };
+        const usualVal = s => {
+            const u = parseSignedNumber(s && s.usual_w_diff);
+            return u === null ? -9999 : u;
+        };
         list.sort((a, b) => {
             const aw = Math.max(0, Number(a.women || 0));
             const am = Math.max(0, Number(a.men || 0));
             const bw = Math.max(0, Number(b.women || 0));
             const bm = Math.max(0, Number(b.men || 0));
-            if (state.sortBy === 'men') return (bm - am) || (bw - aw);
-            if (state.sortBy === 'gap') return ((bw - bm) - (aw - am)) || (bw - aw);
-            if (state.sortBy === 'momentum') {
+            let cmp = 0;
+            if (state.sortBy === 'men') cmp = (bm - am) || (bw - aw);
+            else if (state.sortBy === 'gap') cmp = ((bw - bm) - (aw - am)) || (bw - aw);
+            else if (state.sortBy === 'momentum') {
                 const ad = Number(a.women_diff || 0);
                 const bd = Number(b.women_diff || 0);
-                return (bd - ad) || (bw - aw);
+                cmp = (bd - ad) || (bw - aw);
+            } else if (state.sortBy === 'usual') {
+                const au = usualVal(a);
+                const bu = usualVal(b);
+                if (au === -9999 && bu !== -9999) return 1;
+                if (bu === -9999 && au !== -9999) return -1;
+                cmp = (bu - au) || (bw - aw);
+            } else if (state.sortBy === 'forecast') {
+                const af = forecastVal(a);
+                const bf = forecastVal(b);
+                if (af === -9999 && bf !== -9999) return 1;
+                if (bf === -9999 && af !== -9999) return -1;
+                cmp = (bf - af) || (bw - aw);
+            } else {
+                cmp = (bw - aw) || (bm - am);
             }
-            return (bw - aw) || (bm - am);
+            return cmp * dirMul;
         });
         const rankMap = Object.create(null);
         list.forEach((s, idx) => {
@@ -850,6 +877,7 @@
         if (totEl) totEl.textContent = `合計 女 ${sumW}名 : 男 ${sumM}名（女性比 ${sumPct}%）`;
 
         renderRightInspector(stores, freshInfo, nowMs);
+        refreshOpenMobileSheetIfVisible();
     }
 
     // =======================================================================
@@ -877,6 +905,7 @@
                     if (state.selectedStoreKey === storeKey) {
                         const freshInfo = computeFreshnessState(state.data, Date.now(), state.networkOffline);
                         renderRightInspector((state.data && state.data.ranking) || [], freshInfo, Date.now());
+                        refreshOpenMobileSheetIfVisible();
                     }
                 }
             })
@@ -1020,10 +1049,8 @@
             </div>
 
             <div class="sp-insp-card" style="margin-top:10px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                    <strong style="font-size:12px;">曜日・時間帯平均推移</strong>
-                    <div class="sp-day-strip">${dayBtns}</div>
-                </div>
+                <strong style="font-size:12px;display:block;">曜日・時間帯平均推移</strong>
+                <div class="sp-day-strip">${dayBtns}</div>
                 ${buildHourlyWaveformSvg(cachedAna, activeDay, w, m, stale)}
             </div>
 
@@ -1188,14 +1215,62 @@
         return _chartJsPromise;
     }
 
-    function openModalEl(id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('hidden');
+    function prefersReducedMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
-    function closeModalEl(id) {
+    const _closeTimers = Object.create(null);
+
+    function openModalEl(id) {
         const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
+        if (!el) return;
+        if (_closeTimers[id]) {
+            clearTimeout(_closeTimers[id]);
+            delete _closeTimers[id];
+        }
+        el.classList.remove('is-sheet-closing', 'is-sheet-dragging', 'hidden');
+        el.style.backgroundColor = '';
+        const mc = el.querySelector('.modal-content');
+        if (mc) {
+            mc.style.transform = '';
+            mc.style.transition = '';
+            mc.scrollTop = 0;
+        }
+    }
+
+    function closeModalEl(id, opts) {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) return;
+        const mc = el.querySelector('.modal-content');
+        const animateSheet = ((window.innerWidth || 1280) <= 1100)
+            && !prefersReducedMotion()
+            && !(opts && opts.immediate)
+            && !el.classList.contains('is-sheet-closing');
+        if (animateSheet) {
+            el.classList.remove('is-sheet-dragging');
+            el.style.backgroundColor = '';
+            if (mc) mc.style.transition = '';
+            el.classList.add('is-sheet-closing');
+            if (_closeTimers[id]) clearTimeout(_closeTimers[id]);
+            _closeTimers[id] = setTimeout(() => {
+                delete _closeTimers[id];
+                el.classList.add('hidden');
+                el.classList.remove('is-sheet-closing');
+                if (mc) mc.style.transform = '';
+            }, 215);
+            return;
+        }
+        if (_closeTimers[id]) {
+            clearTimeout(_closeTimers[id]);
+            delete _closeTimers[id];
+        }
+        el.classList.remove('is-sheet-closing', 'is-sheet-dragging');
+        el.style.backgroundColor = '';
+        if (mc) {
+            mc.style.transform = '';
+            mc.style.transition = '';
+        }
+        el.classList.add('hidden');
     }
 
     function bindSafeBackdropClose(id) {
@@ -1584,25 +1659,295 @@
         }
     }
 
+    let _sheetResizeObserver = null;
+
+    function syncMobileSheetPadding() {
+        const sheet = document.getElementById('staff-mobile-sheet');
+        const isOpen = Boolean(sheet && !sheet.classList.contains('hidden') && !sheet.classList.contains('is-sheet-closing'));
+        document.body.classList.toggle('has-mobile-sheet-open', isOpen);
+        if (isOpen && sheet) {
+            const h = Math.max(220, Math.ceil(sheet.getBoundingClientRect().height || 0));
+            document.documentElement.style.setProperty('--sp-open-sheet-h', `${h + 24}px`);
+        } else {
+            document.documentElement.style.removeProperty('--sp-open-sheet-h');
+        }
+    }
+
+    function refreshOpenMobileSheetIfVisible() {
+        const sheet = document.getElementById('staff-mobile-sheet');
+        const body = document.getElementById('staff-mobile-sheet-body');
+        if (!sheet || !body || sheet.classList.contains('hidden') || sheet.classList.contains('is-sheet-closing')) return;
+        const stores = (state.data && state.data.ranking) || [];
+        const target = stores.find(s => matchesStoreIdentity(s, state.selectedStoreKey));
+        if (!target) return;
+        const freshInfo = computeFreshnessState(state.data, Date.now(), state.networkOffline);
+        body.innerHTML = buildStoreDetailCardHtml(target, stores, freshInfo, Date.now(), true);
+        syncMobileSheetPadding();
+    }
+
     function openMobileSheet(storeKey) {
         const stores = (state.data && state.data.ranking) || [];
-        const target = stores.find(s => resolveStoreDisplay(s).key === storeKey);
+        const target = stores.find(s => matchesStoreIdentity(s, storeKey));
         const sheet = document.getElementById('staff-mobile-sheet');
         const body = document.getElementById('staff-mobile-sheet-body');
         if (!target || !sheet || !body) return;
+        if (_closeTimers['staff-mobile-sheet']) {
+            clearTimeout(_closeTimers['staff-mobile-sheet']);
+            delete _closeTimers['staff-mobile-sheet'];
+        }
+        sheet.classList.remove('is-sheet-closing', 'is-sheet-dragging');
+        sheet.style.transform = '';
+        sheet.style.transition = '';
+        const disp = resolveStoreDisplay(target);
         const freshInfo = computeFreshnessState(state.data, Date.now(), state.networkOffline);
-        ensureStoreAnalysisLoaded(resolveStoreDisplay(target).rawName, storeKey);
+        ensureStoreAnalysisLoaded(disp.rawName, disp.key);
         body.innerHTML = buildStoreDetailCardHtml(target, stores, freshInfo, Date.now(), true);
         sheet.classList.remove('hidden');
+        syncMobileSheetPadding();
+
+        if (!_sheetResizeObserver && typeof window.ResizeObserver === 'function') {
+            _sheetResizeObserver = new window.ResizeObserver(() => syncMobileSheetPadding());
+            _sheetResizeObserver.observe(sheet);
+        }
+
+        // Ensure the tapped row is scrolled above the half-sheet so it never disappears behind the sheet
+        requestAnimationFrame(() => {
+            syncMobileSheetPadding();
+            if (!window.CSS || typeof window.CSS.escape !== 'function') return;
+            const rowEl = document.querySelector(`.ranking-item[data-store="${window.CSS.escape(disp.key)}"]`);
+            if (!rowEl || sheet.classList.contains('hidden')) return;
+            const rr = rowEl.getBoundingClientRect();
+            const sr = sheet.getBoundingClientRect();
+            if (sr.height > 0 && rr.bottom > sr.top - 8) {
+                const delta = rr.bottom - (sr.top - 16);
+                window.scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            }
+        });
     }
 
-    function selectStoreRow(storeKey) {
+    function closeMobileSheet(opts) {
+        const sheet = document.getElementById('staff-mobile-sheet');
+        if (!sheet || sheet.classList.contains('hidden')) return;
+        const animate = !prefersReducedMotion()
+            && !(opts && opts.immediate)
+            && !sheet.classList.contains('is-sheet-closing');
+        document.body.classList.remove('has-mobile-sheet-open');
+        document.documentElement.style.removeProperty('--sp-open-sheet-h');
+        if (animate) {
+            sheet.classList.remove('is-sheet-dragging');
+            sheet.style.transition = '';
+            sheet.classList.add('is-sheet-closing');
+            if (_closeTimers['staff-mobile-sheet']) clearTimeout(_closeTimers['staff-mobile-sheet']);
+            _closeTimers['staff-mobile-sheet'] = setTimeout(() => {
+                delete _closeTimers['staff-mobile-sheet'];
+                sheet.classList.add('hidden');
+                sheet.classList.remove('is-sheet-closing');
+                sheet.style.transform = '';
+            }, 215);
+            return;
+        }
+        if (_closeTimers['staff-mobile-sheet']) {
+            clearTimeout(_closeTimers['staff-mobile-sheet']);
+            delete _closeTimers['staff-mobile-sheet'];
+        }
+        sheet.classList.remove('is-sheet-closing', 'is-sheet-dragging');
+        sheet.style.transform = '';
+        sheet.style.transition = '';
+        sheet.classList.add('hidden');
+    }
+
+    function selectStoreRow(storeKey, opts) {
         if (!storeKey) return;
+        const isCompact = (window.innerWidth || 1280) <= 1100;
+        const sheet = document.getElementById('staff-mobile-sheet');
+        const sheetAlreadyOpen = Boolean(sheet && !sheet.classList.contains('hidden') && !sheet.classList.contains('is-sheet-closing'));
+        // On Mobile/Tablet, tapping the already-selected row while its detail sheet is open toggles the sheet closed
+        if (isCompact && sheetAlreadyOpen && !(opts && opts.forceOpen) && state.selectedStoreKey === storeKey) {
+            closeMobileSheet();
+            return;
+        }
         state.selectedStoreKey = storeKey;
         state.inspectorTab = 'store';
         renderWorkspace({ allowFlip: false });
-        if ((window.innerWidth || 1280) < 1100) {
+        if (isCompact) {
             openMobileSheet(storeKey);
+        }
+    }
+
+    // Unified 1:1 Apple Sheet Swipe-to-Close + Pointer Handle Drag-to-Close
+    function bindSwipeDismissSurface(containerId, closeFn, isModalBackdrop) {
+        const host = document.getElementById(containerId);
+        if (!host) return;
+        const movable = isModalBackdrop ? host.querySelector('.modal-content') : host;
+        if (!movable) return;
+
+        let tracking = false;
+        let dragging = false;
+        let startedOnHandleOrHeader = false;
+        let startX = 0;
+        let startY = 0;
+        let startTime = 0;
+        let dragDy = 0;
+
+        function isOpen() {
+            return !host.classList.contains('hidden') && !host.classList.contains('is-sheet-closing');
+        }
+
+        function canStartTouch(rawTarget) {
+            if (!isOpen()) return false;
+            if (isModalBackdrop && (window.innerWidth || 1280) > 1100) return false;
+            const target = (rawTarget && rawTarget.nodeType === 3) ? rawTarget.parentElement : rawTarget;
+            if (!target || !target.closest) return false;
+            const onHandle = Boolean(target.closest('.sp-sheet-handle-btn, .sp-sheet-handle'));
+            if (onHandle) {
+                startedOnHandleOrHeader = true;
+                return true;
+            }
+            if (target.closest('input, select, textarea, canvas, a, button')) return false;
+            const onHeader = Boolean(target.closest('.sp-insp-head, .sp-modal-head'));
+            startedOnHandleOrHeader = onHeader;
+            if (onHeader) return true;
+            return movable.scrollTop <= 2;
+        }
+
+        function snapBack() {
+            host.classList.remove('is-sheet-dragging');
+            if (isModalBackdrop) host.style.backgroundColor = '';
+            if (prefersReducedMotion()) {
+                movable.style.transform = '';
+                return;
+            }
+            movable.style.transition = 'transform 180ms cubic-bezier(0.32, 0.72, 0, 1)';
+            movable.style.transform = 'translate3d(0, 0, 0)';
+            setTimeout(() => {
+                if (!host.classList.contains('is-sheet-dragging')) {
+                    movable.style.transition = '';
+                    movable.style.transform = '';
+                }
+            }, 190);
+        }
+
+        movable.addEventListener('touchstart', e => {
+            if (!e.touches || e.touches.length !== 1 || !canStartTouch(e.target)) {
+                tracking = false;
+                dragging = false;
+                return;
+            }
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            startTime = performance.now();
+            dragDy = 0;
+            tracking = true;
+            dragging = false;
+        }, { passive: true });
+
+        movable.addEventListener('touchmove', e => {
+            if (!tracking || !e.touches || e.touches.length !== 1) return;
+            const curX = e.touches[0].clientX;
+            const curY = e.touches[0].clientY;
+            const dx = Math.abs(curX - startX);
+            const dy = curY - startY;
+
+            if (!dragging) {
+                if (dy < 0 || (dx > 16 && dx > dy * 0.9)) {
+                    tracking = false;
+                    return;
+                }
+                if (!startedOnHandleOrHeader && movable.scrollTop > 2) {
+                    tracking = false;
+                    return;
+                }
+                if (dy > 8 && dy > dx * 1.2) {
+                    dragging = true;
+                    movable.style.transition = '';
+                    host.classList.add('is-sheet-dragging');
+                } else {
+                    return;
+                }
+            }
+
+            if (e.cancelable) e.preventDefault();
+            dragDy = Math.max(0, dy);
+            movable.style.transform = `translate3d(0, ${dragDy}px, 0)`;
+            if (isModalBackdrop) {
+                const isLight = document.body.classList.contains('theme-light');
+                const baseAlpha = isLight ? 0.42 : 0.56;
+                const nextAlpha = Math.max(0.06, baseAlpha * (1 - Math.min(0.86, dragDy / 260)));
+                host.style.backgroundColor = `rgba(0, 0, 0, ${nextAlpha.toFixed(3)})`;
+            }
+        }, { passive: false });
+
+        function endTouch() {
+            if (!tracking) return;
+            const wasDragging = dragging;
+            const elapsed = Math.max(1, performance.now() - startTime);
+            const vy = dragDy / elapsed;
+            tracking = false;
+            dragging = false;
+            if (!wasDragging) return;
+            host.classList.remove('is-sheet-dragging');
+            if (dragDy > 72 || (dragDy > 26 && vy > 0.50)) {
+                closeFn();
+            } else {
+                snapBack();
+            }
+        }
+
+        movable.addEventListener('touchend', endTouch, { passive: true });
+        movable.addEventListener('touchcancel', endTouch, { passive: true });
+
+        // Pointer drag + single-tap dismiss on .sp-sheet-handle-btn (works with mouse, trackpad, pen, & touch)
+        const handleBtn = movable.querySelector('.sp-sheet-handle-btn');
+        if (handleBtn) {
+            let pDown = false;
+            let pMoved = false;
+            let pStartY = 0;
+            let pStartTime = 0;
+            let pDy = 0;
+
+            handleBtn.addEventListener('pointerdown', e => {
+                if (e.pointerType === 'touch' || e.button !== 0) return;
+                if (!isOpen() || (isModalBackdrop && (window.innerWidth || 1280) > 1100)) return;
+                pDown = true;
+                pMoved = false;
+                pStartY = e.clientY;
+                pStartTime = performance.now();
+                pDy = 0;
+                try { handleBtn.setPointerCapture(e.pointerId); } catch (err) {}
+            });
+
+            handleBtn.addEventListener('pointermove', e => {
+                if (!pDown) return;
+                const dy = e.clientY - pStartY;
+                if (!pMoved && Math.abs(dy) > 4) {
+                    pMoved = true;
+                    movable.style.transition = '';
+                    host.classList.add('is-sheet-dragging');
+                }
+                if (!pMoved) return;
+                pDy = Math.max(0, dy);
+                movable.style.transform = `translate3d(0, ${pDy}px, 0)`;
+            });
+
+            const finishPointer = () => {
+                if (!pDown) return;
+                const didDrag = pMoved;
+                pDown = false;
+                pMoved = false;
+                if (!didDrag) return;
+                handleBtn._suppressNextClick = true;
+                setTimeout(() => { handleBtn._suppressNextClick = false; }, 80);
+                host.classList.remove('is-sheet-dragging');
+                const vy = pDy / Math.max(1, performance.now() - pStartTime);
+                if (pDy > 64 || (pDy > 24 && vy > 0.45)) {
+                    closeFn();
+                } else {
+                    snapBack();
+                }
+            };
+
+            handleBtn.addEventListener('pointerup', finishPointer);
+            handleBtn.addEventListener('pointercancel', finishPointer);
         }
     }
 
@@ -1614,8 +1959,15 @@
         window.addEventListener('pointerdown', e => {
             state.pointerDownActive = true;
             state.lastInteractionAt = Date.now();
-            const row = e.target && e.target.closest ? e.target.closest('.ranking-item[data-store]') : null;
+            const pt = (e.target && e.target.nodeType === 3) ? e.target.parentElement : e.target;
+            const row = pt && pt.closest ? pt.closest('.ranking-item[data-store]') : null;
             state.pointerDownRowKey = row ? (row.getAttribute('data-store') || '') : '';
+            const dd = document.getElementById('staff-dropdown-menu');
+            if (dd && !dd.classList.contains('hidden') && pt && pt.closest && !pt.closest('.sp-menu-anchor')) {
+                dd.classList.add('hidden');
+                const mb = document.getElementById('staff-menu-btn');
+                if (mb) mb.setAttribute('aria-expanded', 'false');
+            }
         }, { passive: true });
         const clearPointer = () => {
             state.pointerDownActive = false;
@@ -1652,15 +2004,23 @@
             });
         }
 
-        // Column header sort & mobile sort
-        const applySort = (sortKey) => {
-            state.sortBy = sortKey || 'women';
+        // Column header sort (click active column again to toggle desc/asc) & mobile sort
+        const applySort = (sortKey, fromSelect) => {
+            const nextKey = sortKey || 'women';
+            if (!fromSelect && state.sortBy === nextKey) {
+                state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                state.sortBy = nextKey;
+                state.sortDir = 'desc';
+            }
+            const arrowChar = state.sortDir === 'asc' ? '▴' : '▾';
+            const ariaSortVal = state.sortDir === 'asc' ? 'ascending' : 'descending';
             document.querySelectorAll('[data-sort-col]').forEach(th => {
                 const active = th.getAttribute('data-sort-col') === state.sortBy;
                 th.classList.toggle('active', active);
-                th.setAttribute('aria-sort', active ? 'descending' : 'none');
+                th.setAttribute('aria-sort', active ? ariaSortVal : 'none');
                 const arr = th.querySelector('.sp-sort-arrow');
-                if (arr) arr.textContent = active ? '▾' : '';
+                if (arr) arr.textContent = active ? arrowChar : '';
             });
             const spSort = document.getElementById('sp-mobile-sort-select');
             if (spSort && spSort.value !== state.sortBy) spSort.value = state.sortBy;
@@ -1669,11 +2029,11 @@
         };
 
         document.querySelectorAll('[data-sort-col]').forEach(th => {
-            th.addEventListener('click', () => applySort(th.getAttribute('data-sort-col')));
+            th.addEventListener('click', () => applySort(th.getAttribute('data-sort-col'), false));
         });
         const spSortSel = document.getElementById('sp-mobile-sort-select');
         if (spSortSel) {
-            spSortSel.addEventListener('change', () => applySort(spSortSel.value));
+            spSortSel.addEventListener('change', () => applySort(spSortSel.value, true));
         }
 
         // Search inputs (PC & Mobile)
@@ -1702,9 +2062,11 @@
             });
         }
 
-        // Refresh & Retry buttons
+        // Refresh, Freshness Chip & Retry buttons
         const refreshBtn = document.getElementById('staff-refresh-btn');
         if (refreshBtn) refreshBtn.addEventListener('click', () => fetchLiveStatus({ allowFlip: true, showToast: true }));
+        const freshChipBtn = document.getElementById('staff-fresh-chip');
+        if (freshChipBtn) freshChipBtn.addEventListener('click', () => fetchLiveStatus({ allowFlip: true, showToast: true }));
         const retryBtn = document.getElementById('staff-halt-retry-btn');
         if (retryBtn) retryBtn.addEventListener('click', () => fetchLiveStatus({ allowFlip: false, showToast: true }));
 
@@ -1777,11 +2139,20 @@
 
         // Global delegated click handler (with pointerdown Store-ID mis-tap guard!)
         document.addEventListener('click', e => {
-            const t = e.target;
+            const t = (e.target && e.target.nodeType === 3) ? e.target.parentElement : e.target;
             if (!t || !t.closest) return;
 
             if (menuEl && !menuEl.classList.contains('hidden') && !t.closest('.sp-menu-anchor')) {
                 closeDropdown();
+            }
+
+            const dismissHandle = t.closest('[data-sheet-dismiss]');
+            if (dismissHandle) {
+                if (dismissHandle._suppressNextClick) return;
+                const targetId = dismissHandle.getAttribute('data-sheet-dismiss');
+                if (targetId === 'staff-mobile-sheet') closeMobileSheet();
+                else if (targetId) closeModalEl(targetId);
+                return;
             }
 
             const closeModalBtn = t.closest('[data-close-modal]');
@@ -1790,7 +2161,7 @@
                 return;
             }
             if (t.closest('[data-close-mobile-sheet]')) {
-                document.getElementById('staff-mobile-sheet')?.classList.add('hidden');
+                closeMobileSheet();
                 return;
             }
 
@@ -1847,15 +2218,16 @@
 
             const jumpBtn = t.closest('[data-jump-store]');
             if (jumpBtn) {
-                selectStoreRow(jumpBtn.getAttribute('data-jump-store'));
+                selectStoreRow(jumpBtn.getAttribute('data-jump-store'), { forceOpen: true });
                 return;
             }
 
-            const pinBtn = t.closest('.pin-btn');
+            const pinBtn = t.closest('.pin-btn, .sp-pin-cell');
             if (pinBtn) {
                 e.stopPropagation();
                 const row = pinBtn.closest('.ranking-item[data-store]');
-                const key = (row && row.getAttribute('data-store')) || pinBtn.getAttribute('data-pin-store') || '';
+                const btnEl = pinBtn.classList.contains('pin-btn') ? pinBtn : pinBtn.querySelector('.pin-btn');
+                const key = (row && row.getAttribute('data-store')) || (btnEl && btnEl.getAttribute('data-pin-store')) || '';
                 togglePinStore(key);
                 return;
             }
@@ -1870,6 +2242,13 @@
                     return;
                 }
                 selectStoreRow(rowKey);
+                return;
+            }
+
+            // On Mobile/Tablet, tapping empty non-interactive header/background outside #staff-mobile-sheet dismisses the open sheet
+            const mobSheet = document.getElementById('staff-mobile-sheet');
+            if (mobSheet && !mobSheet.classList.contains('hidden') && !t.closest('#staff-mobile-sheet, .modal')) {
+                closeMobileSheet();
             }
         });
 
@@ -1887,7 +2266,7 @@
                 }
                 const mobSheet = document.getElementById('staff-mobile-sheet');
                 if (mobSheet && !mobSheet.classList.contains('hidden')) {
-                    mobSheet.classList.add('hidden');
+                    closeMobileSheet();
                     return;
                 }
                 if (menuEl && !menuEl.classList.contains('hidden')) {
@@ -1895,7 +2274,7 @@
                     return;
                 }
                 if (state.selfStoreKey) {
-                    selectStoreRow(state.selfStoreKey);
+                    selectStoreRow(state.selfStoreKey, { forceOpen: true });
                 }
                 return;
             }
@@ -1929,7 +2308,11 @@
             }
         });
 
-        ['analysis-modal', 'report-modal', 'comparison-modal', 'events-modal', 'sns-modal'].forEach(bindSafeBackdropClose);
+        ['analysis-modal', 'report-modal', 'comparison-modal', 'events-modal', 'sns-modal'].forEach(id => {
+            bindSafeBackdropClose(id);
+            bindSwipeDismissSurface(id, () => closeModalEl(id), true);
+        });
+        bindSwipeDismissSurface('staff-mobile-sheet', () => closeMobileSheet(), false);
 
         // Sleep/wake & tab return instant freshness check + status refresh
         document.addEventListener('visibilitychange', () => {

@@ -27,6 +27,7 @@
     --sp-flash-bg: rgba(255, 255, 255, 0.18);
     --sp-modal-bg: #1a1a1e;
     --sp-backdrop: rgba(0, 0, 0, 0.56);
+    --sp-open-sheet-h: 58vh;
     --sp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
 }
 
@@ -99,24 +100,23 @@ body.staff-pro-body {
     outline-offset: 2px;
 }
 
+html {
+    scroll-padding-top: 96px;
+    scroll-padding-bottom: 48px;
+}
+
+html:has(body.has-mobile-sheet-open) {
+    scroll-padding-bottom: var(--sp-open-sheet-h, 58vh);
+}
+
 .sp-shell {
     position: relative;
     max-width: 1480px;
     margin: 0 auto;
-    overflow-x: clip;
 }
 
-/* --- Master 6-Pillar Flush 44px Top Bar Override (Master rankTop <= 132px) --- */
+/* --- Master 6-Pillar Flush 44px Top Bar Override (Desktop >= 1101px; Tablet/Mobile uses safe 2-row dock) --- */
 body.staff-pro-body.is-master .master-global-dock {
-    position: sticky;
-    top: 0;
-    z-index: 95;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 44px;
-    padding: 0 16px;
     margin: 0;
     border: 0;
     border-bottom: 1px solid var(--sp-hairline);
@@ -125,40 +125,79 @@ body.staff-pro-body.is-master .master-global-dock {
     background: var(--surface);
 }
 
-body.staff-pro-body.is-master .master-dock-top {
-    display: contents;
+@media (min-width: 1101px) {
+    body.staff-pro-body.is-master .master-global-dock {
+        position: sticky;
+        top: 0;
+        z-index: 95;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        padding: 0 16px;
+    }
+
+    body.staff-pro-body.is-master .master-dock-top {
+        display: contents;
+    }
+
+    body.staff-pro-body.is-master .master-brand-group {
+        order: 1;
+        flex-shrink: 0;
+    }
+
+    body.staff-pro-body.is-master .master-global-tabs {
+        order: 2;
+        flex: 1 1 0%;
+        min-width: 0;
+        padding-top: 0;
+        gap: 2px;
+    }
+
+    body.staff-pro-body.is-master .master-tab-link {
+        min-height: 43px;
+        padding: 0 11px;
+        border-radius: 0;
+        font-size: 12px;
+    }
+
+    body.staff-pro-body.is-master .master-dock-actions {
+        order: 3;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+    }
+
+    body.staff-pro-body.is-master .master-util-btn {
+        min-height: 30px;
+        padding: 2px 9px;
+        font-size: 12px;
+    }
 }
 
-body.staff-pro-body.is-master .master-brand-group {
-    order: 1;
-    flex-shrink: 0;
-}
-
-body.staff-pro-body.is-master .master-global-tabs {
-    order: 2;
-    flex: 1;
-    min-width: 0;
-    padding-top: 0;
-    gap: 2px;
-}
-
-body.staff-pro-body.is-master .master-tab-link {
-    min-height: 43px;
-    padding: 0 11px;
-    border-radius: 0;
-    font-size: 12px;
-}
-
-body.staff-pro-body.is-master .master-dock-actions {
-    order: 3;
-    flex-shrink: 0;
-    flex-wrap: nowrap;
-}
-
-body.staff-pro-body.is-master .master-util-btn {
-    min-height: 28px;
-    padding: 2px 9px;
-    font-size: 12px;
+@media (max-width: 1100px) {
+    body.staff-pro-body.is-master .master-global-dock {
+        position: static;
+        padding: 6px 12px 0;
+    }
+    body.staff-pro-body.is-master .master-dock-top {
+        padding-bottom: 6px;
+        gap: 6px;
+    }
+    body.staff-pro-body.is-master .master-dock-actions {
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    body.staff-pro-body.is-master .master-util-btn {
+        min-height: 34px;
+        padding: 4px 9px;
+        font-size: 12px;
+    }
+    body.staff-pro-body.is-master .master-tab-link {
+        min-height: 40px;
+        padding: 6px 11px 8px;
+        font-size: 12px;
+    }
 }
 
 /* --- Unified 52px Pro Toolbar (48px on Mobile) --- */
@@ -176,16 +215,27 @@ body.staff-pro-body.is-master .master-util-btn {
     border-bottom: 1px solid var(--sp-hairline);
 }
 
-body.staff-pro-body.is-master .sp-toolbar {
-    top: 44px;
+@media (min-width: 1101px) {
+    body.staff-pro-body.is-master .sp-toolbar {
+        top: 44px;
+    }
 }
 
-.sp-toolbar-left,
+.sp-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+}
+
 .sp-toolbar-right {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-width: 0;
+    gap: 7px;
+    flex: 0 0 auto;
+    flex-shrink: 0;
 }
 
 .sp-brand-title {
@@ -211,20 +261,27 @@ body.staff-pro-body.is-master .sp-toolbar {
     white-space: nowrap;
 }
 
-/* Two-Clock Provenance Sensor Chip */
+/* Two-Clock Provenance Sensor Chip (Interactive Refresh Trigger) */
 .sp-fresh-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 30px;
-    padding: 0 10px;
+    height: 32px;
+    padding: 0 9px;
     border-radius: 7px;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     background: var(--surface-2);
     color: var(--text);
     border: 1px solid var(--sp-hairline);
     white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.sp-fresh-chip:hover {
+    border-color: var(--sp-border-strong);
 }
 
 .sp-fresh-chip.is-stale {
@@ -245,13 +302,16 @@ body.staff-pro-body.is-master .sp-toolbar {
     background: var(--amber);
 }
 
-/* PC Inline Area Scope Strip */
+/* PC Inline Area Scope Strip (Flex-bounded so it never overlaps search input or pushes right buttons offscreen) */
 .sp-area-strip {
     display: flex;
     align-items: center;
-    gap: 3px;
-    margin-left: 4px;
+    gap: 2px;
+    margin-left: 2px;
+    flex: 1 1 0%;
+    min-width: 0;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
 }
 .sp-area-strip::-webkit-scrollbar {
@@ -259,8 +319,8 @@ body.staff-pro-body.is-master .sp-toolbar {
 }
 
 .sp-area-btn {
-    height: 30px;
-    padding: 0 10px;
+    height: 32px;
+    padding: 0 8px;
     border-radius: 7px;
     border: 1px solid transparent;
     background: transparent;
@@ -270,6 +330,7 @@ body.staff-pro-body.is-master .sp-toolbar {
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .sp-area-btn:hover {
@@ -290,9 +351,9 @@ body.staff-pro-body.is-master .sp-toolbar {
 }
 
 .sp-search-input {
-    width: 184px;
+    width: clamp(124px, 11.5vw, 176px);
     height: 32px;
-    padding: 0 26px 0 10px;
+    padding: 0 28px 0 10px;
     border-radius: 7px;
     border: 1px solid var(--sp-border-strong);
     background: var(--bg);
@@ -307,11 +368,11 @@ body.staff-pro-body.is-master .sp-toolbar {
 
 .sp-search-clear {
     position: absolute;
-    right: 4px;
-    width: 22px;
-    height: 22px;
+    right: 2px;
+    width: 28px;
+    height: 28px;
     border: 0;
-    border-radius: 5px;
+    border-radius: 6px;
     background: transparent;
     color: var(--sub);
     font-size: 12px;
@@ -323,8 +384,8 @@ body.staff-pro-body.is-master .sp-toolbar {
     align-items: center;
     justify-content: center;
     gap: 5px;
-    height: 32px;
-    padding: 0 11px;
+    height: 34px;
+    padding: 0 10px;
     border-radius: 7px;
     border: 1px solid var(--sp-border-strong);
     background: var(--bg);
@@ -335,6 +396,7 @@ body.staff-pro-body.is-master .sp-toolbar {
     cursor: pointer;
     white-space: nowrap;
     text-decoration: none;
+    flex-shrink: 0;
 }
 
 .sp-tool-btn:hover {
@@ -350,7 +412,9 @@ body.staff-pro-body.is-master .sp-toolbar {
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    width: 280px;
+    width: min(292px, calc(100vw - 24px));
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
     padding: 6px;
     border-radius: 12px;
     border: 1px solid var(--sp-border-strong);
@@ -374,8 +438,8 @@ body.staff-pro-body.is-master .sp-toolbar {
 
 .sp-dropdown-item {
     width: 100%;
-    min-height: 36px;
-    padding: 6px 10px;
+    min-height: 40px;
+    padding: 7px 10px;
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -429,8 +493,8 @@ body.staff-pro-body.is-master .sp-toolbar {
 }
 
 .sp-halt-retry-btn {
-    height: 26px;
-    padding: 0 10px;
+    min-height: 34px;
+    padding: 0 12px;
     border-radius: 6px;
     border: 1px solid var(--amber-border);
     background: transparent;
@@ -440,6 +504,7 @@ body.staff-pro-body.is-master .sp-toolbar {
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 /* --- 2-Pane Split Workspace --- */
@@ -532,14 +597,14 @@ body.staff-pro-body.is-master .sp-toolbar {
     gap: 8px;
 }
 
-/* 32px Column Header (Sortable Activity Monitor Style) */
+/* 36px Column Header (Full-Cell Clickable Sortable Activity Monitor Style) */
 .sp-col-header {
-    height: 32px;
+    height: 36px;
     padding: 0 16px;
     display: grid;
-    grid-template-columns: 34px 34px minmax(160px, 1fr) 86px 86px 74px 76px 96px;
+    grid-template-columns: 38px 34px minmax(150px, 1fr) 86px 86px 74px 76px 96px;
     column-gap: 8px;
-    align-items: center;
+    align-items: stretch;
     background: var(--bg);
     border-bottom: 1px solid var(--sp-hairline);
     color: var(--sub);
@@ -548,9 +613,22 @@ body.staff-pro-body.is-master .sp-toolbar {
     user-select: none;
 }
 
+.sp-col-header > span {
+    display: inline-flex;
+    align-items: center;
+}
+
+.sp-col-header > span[style*="right"] {
+    justify-content: flex-end;
+}
+
 .sp-sort-th {
-    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 36px;
+    padding: 0 4px;
     border: 0;
+    border-radius: 6px;
     background: transparent;
     color: var(--sub);
     font-family: inherit;
@@ -564,7 +642,11 @@ body.staff-pro-body.is-master .sp-toolbar {
     cursor: pointer;
 }
 
-.sp-sort-th:hover,
+.sp-sort-th:hover {
+    background: var(--sp-row-hover);
+    color: var(--text);
+}
+
 .sp-sort-th.active {
     color: var(--text);
 }
@@ -601,9 +683,9 @@ body.staff-pro-body.is-master .sp-toolbar {
 
 .sp-row-list .ranking-item {
     min-height: 44px;
-    padding: 5px 16px;
+    padding: 3px 16px;
     display: grid;
-    grid-template-columns: 34px 34px minmax(160px, 1fr) 86px 86px 74px 76px 96px;
+    grid-template-columns: 38px 34px minmax(150px, 1fr) 86px 86px 74px 76px 96px;
     column-gap: 8px;
     align-items: center;
     border-bottom: 1px solid var(--sp-hairline);
@@ -624,12 +706,18 @@ body.staff-pro-body.is-master .sp-toolbar {
     background: var(--sp-row-selected);
 }
 
+.sp-pin-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .pin-btn {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     padding: 0;
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     background: transparent;
     color: var(--sub);
     display: inline-flex;
@@ -889,17 +977,15 @@ body.staff-view-cards .occupancy-bar {
     display: block;
 }
 
-/* Activity Monitor Summary Footer */
+/* Activity Monitor Summary Footer (Normal flow so bottom visible row is never click-blocked) */
 .sp-summary-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 40;
-    min-height: 32px;
-    padding: 4px 16px;
+    min-height: 36px;
+    padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     background: var(--surface);
     border-top: 1px solid var(--sp-hairline);
     color: var(--sub);
@@ -987,9 +1073,9 @@ body.staff-pro-body.is-master .sp-right-pane {
 }
 
 .sp-self-set-btn {
-    min-height: 30px;
-    padding: 4px 10px;
-    border-radius: 7px;
+    min-height: 36px;
+    padding: 5px 12px;
+    border-radius: 8px;
     border: 1px solid var(--sp-border-strong);
     background: var(--surface);
     color: var(--text);
@@ -1048,16 +1134,18 @@ body.staff-pro-body.is-master .sp-right-pane {
 }
 
 .sp-day-strip {
-    display: flex;
-    align-items: center;
-    gap: 3px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    margin-top: 6px;
 }
 
 .sp-day-btn {
-    min-width: 28px;
-    height: 26px;
+    min-width: 32px;
+    min-height: 34px;
     padding: 0 6px;
-    border-radius: 6px;
+    border-radius: 7px;
     border: 1px solid var(--sp-hairline);
     background: var(--surface);
     color: var(--sub);
@@ -1065,6 +1153,9 @@ body.staff-pro-body.is-master .sp-right-pane {
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .sp-day-btn.active {
@@ -1184,8 +1275,8 @@ body.staff-pro-body.is-master .sp-right-pane {
 }
 
 .close-btn-pill {
-    min-height: 34px;
-    padding: 0 12px;
+    min-height: 36px;
+    padding: 0 13px;
     border-radius: 8px;
     border: 1px solid var(--sp-border-strong);
     background: var(--surface-2);
@@ -1194,6 +1285,7 @@ body.staff-pro-body.is-master .sp-right-pane {
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .close-btn-pill:focus-visible {
@@ -1259,6 +1351,48 @@ body.staff-pro-body.is-master .sp-right-pane {
     margin: 10px 0;
 }
 
+.sp-date-strip .sp-day-btn {
+    min-height: 36px;
+    padding: 0 11px;
+}
+
+/* Dedicated Drag & Single-Tap Dismiss Handle (WCAG 2.5.1 & Modern Web Guidance compliant) */
+.sp-sheet-handle-btn {
+    position: relative;
+    width: 100%;
+    height: 24px;
+    padding: 0;
+    margin: 0 0 4px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.sp-sheet-handle-btn:active {
+    cursor: grabbing;
+}
+
+.sp-sheet-handle-btn::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0 -10px 0;
+}
+
+.modal .sp-sheet-handle-btn {
+    display: none;
+}
+
+@keyframes spSheetEnter {
+    0% { transform: translate3d(0, 104%, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+}
+
 /* Mobile Non-Dimming Half-Height Telemetry Sheet */
 .sp-mobile-sheet {
     position: fixed;
@@ -1266,19 +1400,46 @@ body.staff-pro-body.is-master .sp-right-pane {
     z-index: 160;
     max-height: 58vh;
     overflow-y: auto;
-    padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+    padding: 6px 14px calc(18px + env(safe-area-inset-bottom, 0px));
     border-radius: 20px 20px 0 0;
     border-top: 1px solid var(--sp-border-strong);
     background: var(--surface);
     box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.36);
+    animation: spSheetEnter 220ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .sp-sheet-handle {
-    width: 36px;
-    height: 4px;
+    width: 40px;
+    height: 5px;
     border-radius: 999px;
     background: var(--sp-border-strong);
-    margin: 0 auto 10px;
+    display: block;
+}
+
+.sp-mobile-sheet.is-sheet-dragging,
+.modal.is-sheet-dragging,
+.modal.is-sheet-dragging .modal-content {
+    transition: none !important;
+    animation: none !important;
+    will-change: transform;
+}
+
+.sp-mobile-sheet.is-sheet-closing {
+    pointer-events: none !important;
+    transform: translate3d(0, 105%, 0) !important;
+    transition: transform 210ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.modal.is-sheet-closing {
+    pointer-events: none !important;
+    background-color: rgba(0, 0, 0, 0) !important;
+    transition: background-color 210ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.modal.is-sheet-closing .modal-content {
+    transform: translate3d(0, 105%, 0) !important;
+    transition: transform 210ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 /* Bottom Safe-Area Toast (Never covers header!) */
@@ -1298,7 +1459,7 @@ body.staff-pro-body.is-master .sp-right-pane {
     white-space: nowrap;
 }
 
-/* --- Responsive: Tablet (< 1100px) & Mobile (<= 768px) --- */
+/* --- Responsive: Tablet (<= 1100px) & Mobile (<= 768px) --- */
 @media (max-width: 1100px) {
     .sp-workspace {
         grid-template-columns: minmax(0, 1fr);
@@ -1306,8 +1467,60 @@ body.staff-pro-body.is-master .sp-right-pane {
     .sp-left-pane {
         border-right: 0;
     }
+    body.has-mobile-sheet-open .sp-left-pane {
+        padding-bottom: var(--sp-open-sheet-h, 58vh);
+    }
     .sp-right-pane {
         display: none;
+    }
+    .sp-summary-footer {
+        position: static;
+        padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    /* Bottom-Sheet Modal Presentation + Swipe Handle on Mobile & Tablet */
+    .modal {
+        align-items: flex-end;
+        padding: 0;
+    }
+    .modal .modal-content {
+        max-width: 100% !important;
+        max-height: 90vh;
+        overscroll-behavior: contain;
+        border-radius: 20px 20px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        padding: 8px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+        animation: spSheetEnter 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .modal .sp-sheet-handle-btn {
+        display: flex;
+    }
+    .sp-day-btn {
+        min-height: 40px;
+    }
+    .sp-date-strip .sp-day-btn {
+        min-height: 40px;
+        padding: 0 13px;
+    }
+    .sp-self-set-btn,
+    .close-btn-pill,
+    .sp-primary-cta,
+    .sp-secondary-cta {
+        min-height: 40px;
+    }
+}
+
+@media (pointer: coarse) {
+    .sp-day-btn,
+    .sp-self-set-btn,
+    .close-btn-pill,
+    .sp-dropdown-item {
+        min-height: 40px;
+    }
+    .pin-btn {
+        width: 44px;
+        height: 44px;
     }
 }
 
@@ -1334,12 +1547,15 @@ body.staff-pro-body.is-master .sp-right-pane {
     .sp-toolbar {
         top: 0 !important;
         height: 48px;
-        padding: 0 12px;
+        padding: 0 10px;
+        gap: 6px;
     }
 
     .sp-tool-btn.is-icon-sp {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        flex: 0 0 40px;
         padding: 0;
     }
 
@@ -1356,7 +1572,10 @@ body.staff-pro-body.is-master .sp-right-pane {
     }
 
     .sp-mobile-select {
-        height: 34px;
+        flex: 1 1 0%;
+        min-width: 0;
+        max-width: none;
+        height: 38px;
         padding: 0 8px;
         border-radius: 8px;
         border: 1px solid var(--sp-border-strong);
@@ -1365,7 +1584,6 @@ body.staff-pro-body.is-master .sp-right-pane {
         font-family: inherit;
         font-size: 12px;
         font-weight: 700;
-        max-width: 54%;
     }
 
     .sp-mobile-search-bar.is-open {
@@ -1497,6 +1715,12 @@ body.staff-pro-body.is-master .sp-right-pane {
     .sp-msub-right {
         text-align: right;
         white-space: nowrap;
+    }
+}
+
+@media (max-width: 389px) {
+    .sp-role-chip {
+        display: none;
     }
 }
 

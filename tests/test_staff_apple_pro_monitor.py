@@ -328,7 +328,108 @@ class StaffAppleProMonitorTests(unittest.TestCase):
                 self.assertGreaterEqual(sp_metrics['pinW'], 44)
                 self.assertGreaterEqual(sp_metrics['pinH'], 44)
                 self.assertEqual(sp_metrics['ovX'], 0)
+
+                # Mobile Half-Sheet: 1) bottom row scrolls clear above open sheet, 2) re-tapping selected row toggles close,
+                # 3) 1:1 touch swipe-down dismisses #staff-mobile-sheet, 4) 1:1 touch swipe-down dismisses modal bottom sheet
+                sp.locator('#ranking-list .ranking-item').first.click()
+                sp.wait_for_timeout(120)
+                sheet_reach = sp.evaluate("""() => {
+                    window.scrollTo(0, document.documentElement.scrollHeight);
+                    const sheet = document.getElementById('staff-mobile-sheet');
+                    const sr = sheet.getBoundingClientRect();
+                    const rows = Array.from(document.querySelectorAll('#ranking-list .ranking-item'));
+                    const lastRow = rows[rows.length - 1];
+                    const lr = lastRow.getBoundingClientRect();
+                    const hit = document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2);
+                    return {
+                        sheetOpen: !sheet.classList.contains('hidden'),
+                        lastRowAboveSheet: lr.bottom <= sr.top + 2,
+                        lastRowTappable: Boolean(hit && lastRow.contains(hit)),
+                    };
+                }""")
+                self.assertTrue(sheet_reach['sheetOpen'])
+                self.assertTrue(sheet_reach['lastRowAboveSheet'], f"Bottom row must scroll clear above open half-sheet: {sheet_reach}")
+                self.assertTrue(sheet_reach['lastRowTappable'], f"Bottom row must be tappable while half-sheet is open: {sheet_reach}")
+
+                swipe_sheet = sp.evaluate("""async () => {
+                    const sheet = document.getElementById('staff-mobile-sheet');
+                    const handle = sheet.querySelector('.sp-sheet-handle-btn');
+                    const r = handle.getBoundingClientRect();
+                    const mk = y => new Touch({ identifier: 1, target: handle, clientX: r.left + r.width / 2, clientY: y, pageX: r.left + r.width / 2, pageY: y });
+                    handle.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mk(r.top + 8)] }));
+                    handle.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mk(r.top + 28)] }));
+                    handle.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mk(r.top + 128)] }));
+                    const midTransform = sheet.style.transform;
+                    handle.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [] }));
+                    await new Promise(res => setTimeout(res, 250));
+                    return { midTransform, closed: sheet.classList.contains('hidden') };
+                }""")
+                self.assertIn('translate3d', swipe_sheet['midTransform'])
+                self.assertTrue(swipe_sheet['closed'], f"Downward swipe must dismiss #staff-mobile-sheet: {swipe_sheet}")
+
+                sp.click('#staff-menu-btn')
+                sp.click('[data-staff-action="open-events"]')
+                sp.wait_for_timeout(120)
+                swipe_modal = sp.evaluate("""async () => {
+                    const modal = document.getElementById('events-modal');
+                    const mc = modal.querySelector('.modal-content');
+                    const head = modal.querySelector('.sp-modal-head');
+                    const r = head.getBoundingClientRect();
+                    const mk = y => new Touch({ identifier: 2, target: head, clientX: r.left + 30, clientY: y, pageX: r.left + 30, pageY: y });
+                    head.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mk(r.top + 8)] }));
+                    handleMove: {
+                        head.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mk(r.top + 30)] }));
+                        head.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mk(r.top + 135)] }));
+                    }
+                    const midTransform = mc.style.transform;
+                    head.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [] }));
+                    await new Promise(res => setTimeout(res, 250));
+                    return { midTransform, closed: modal.classList.contains('hidden') };
+                }""")
+                self.assertIn('translate3d', swipe_modal['midTransform'])
+                self.assertTrue(swipe_modal['closed'], f"Downward swipe must dismiss modal sheet on mobile: {swipe_modal}")
                 ctx_sp.close()
+
+                # 3) Master 1280x820 & Tablet 820x1180: Zero offscreen/blocked toolbar buttons & full-cell sort toggle
+                app_module.clear_fast_http_caches()
+                with self.client.session_transaction() as sess:
+                    sess['is_staff'] = True
+                    sess['is_master'] = True
+                    sess['auth_gen'] = app_module._compute_session_auth_gen(True)
+                for vw, vh in ((1280, 820), (820, 1180)):
+                    ctx_m = browser.new_context(viewport={'width': vw, 'height': vh}, service_workers='block')
+                    self._attach_router(ctx_m, self.client)
+                    mp = ctx_m.new_page()
+                    mp.goto('http://aiseki.local/staff', wait_until='domcontentloaded')
+                    mp.wait_for_timeout(120)
+                    tb_check = mp.evaluate("""() => {
+                        const menuBtn = document.getElementById('staff-menu-btn');
+                        const refreshBtn = document.getElementById('staff-refresh-btn');
+                        const freshChip = document.getElementById('staff-fresh-chip');
+                        const checkHit = el => {
+                            const r = el.getBoundingClientRect();
+                            if (r.width <= 0 || r.left < 0 || r.right > window.innerWidth) return false;
+                            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                            return Boolean(hit && (el === hit || el.contains(hit)));
+                        };
+                        return {
+                            ovX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+                            menuClickable: checkHit(menuBtn),
+                            refreshClickable: checkHit(refreshBtn),
+                            freshClickable: checkHit(freshChip),
+                        };
+                    }""")
+                    self.assertEqual(tb_check['ovX'], 0, f"Zero horizontal overflow at {vw}px: {tb_check}")
+                    self.assertTrue(tb_check['menuClickable'], f"#staff-menu-btn must be inside viewport and clickable at {vw}px")
+                    self.assertTrue(tb_check['refreshClickable'], f"#staff-refresh-btn must be inside viewport and clickable at {vw}px")
+                    self.assertTrue(tb_check['freshClickable'], f"#staff-fresh-chip must be clickable at {vw}px")
+                    if vw == 1280:
+                        # Re-clicking active sort column toggles descending -> ascending, and forecast/usual columns are sortable
+                        mp.click('.sp-sort-th[data-sort-col="women"]')
+                        self.assertEqual(mp.get_attribute('.sp-sort-th[data-sort-col="women"]', 'aria-sort'), 'ascending')
+                        mp.click('.sp-sort-th[data-sort-col="forecast"]')
+                        self.assertEqual(mp.get_attribute('.sp-sort-th[data-sort-col="forecast"]', 'aria-sort'), 'descending')
+                    ctx_m.close()
             finally:
                 browser.close()
 

@@ -26,7 +26,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/static/staff_monitor.css?v=1">
+    <link rel="stylesheet" href="/static/staff_monitor.css?v=2">
 </head>
 {% set tp = top_provenance if (top_provenance is defined and top_provenance) else {} %}
 {% set tp_stale = tp.stale_state or 'live' %}
@@ -59,11 +59,11 @@
                 <h1 class="sp-brand-title">業務モニター</h1>
                 <span class="sp-role-chip">{% if is_master %}MASTER{% else %}STAFF{% endif %}</span>
 
-                <!-- Two-Clock Provenance Sensor Chip (Never suppressed in staff mode) -->
-                <div id="staff-fresh-chip" class="sp-fresh-chip tabular{% if tp_stale in ('delayed', 'halted') %} is-stale{% endif %}" data-stale="{{ tp_stale }}" role="status" aria-live="polite">
+                <!-- Two-Clock Provenance Sensor Chip (Tap to refresh live data) -->
+                <button type="button" id="staff-fresh-chip" class="sp-fresh-chip tabular{% if tp_stale in ('delayed', 'halted') %} is-stale{% endif %}" data-stale="{{ tp_stale }}" title="クリックで最新データに更新" aria-label="データ鮮度ステータス（クリックで最新データに更新）">
                     <span id="staff-fresh-dot" class="sp-fresh-dot{% if tp_daytime_10m and tp_stale == 'live' %} hidden{% endif %}" aria-hidden="true"></span>
-                    <span id="staff-fresh-text">{% if tp_stale == 'halted' %}{{ tp_last_hm }} 停止中{% elif tp_stale == 'delayed' %}{{ tp_last_hm }} 遅延{% elif tp_daytime_10m %}営業前 · 10分更新{% else %}{{ tp_last_hm }} 観測{% endif %}</span>
-                </div>
+                    <span id="staff-fresh-text" role="status" aria-live="polite">{% if tp_stale == 'halted' %}{{ tp_last_hm }} 停止中{% elif tp_stale == 'delayed' %}{{ tp_last_hm }} 遅延{% elif tp_daytime_10m %}営業前 · 10分更新{% else %}{{ tp_last_hm }} 観測{% endif %}</span>
+                </button>
 
                 <!-- PC Area Scope Strip (Filters lower #ranking-list only; Watch Deck stays persistent) -->
                 <nav class="sp-area-strip sp-desktop-only" aria-label="エリア絞り込み">
@@ -176,6 +176,8 @@
                 <option value="men">男性が多い順</option>
                 <option value="gap">男女差順</option>
                 <option value="momentum">15分純増順</option>
+                <option value="usual">同曜日普段比順</option>
+                <option value="forecast">60分予測順</option>
             </select>
         </div>
 
@@ -196,7 +198,7 @@
             <div class="sp-left-pane">
                 <!-- Empty Watch Guide (Shown only when zero stores are pinned / no self-store set) -->
                 <div id="watch-empty-guide" class="sp-watch-empty-guide">
-                    <span>左端の星アイコンまたは右ペインの「自店に設定」を押すと、自店と近隣競合を上段ウォッチデッキに固定できます。</span>
+                    <span>各店舗の星アイコンまたは詳細パネルの「自店に設定」を押すと、自店と近隣競合を上段ウォッチデッキに固定できます。</span>
                 </div>
 
                 <!-- Persistent Watch Deck (Self Store First + Fixed Rival Order) -->
@@ -214,7 +216,7 @@
                     <div id="pinned-list" class="sp-row-list"></div>
                 </section>
 
-                <!-- Sortable Column Header (32px on PC) -->
+                <!-- Sortable Column Header (36px full-cell clickable on PC) -->
                 <div class="sp-col-header" role="row">
                     <span>固定</span>
                     <span style="text-align:right;">順位</span>
@@ -228,8 +230,12 @@
                     <button type="button" class="sp-sort-th" data-sort-col="gap" aria-sort="none">
                         <span>男女差</span><span class="sp-sort-arrow"></span>
                     </button>
-                    <span style="text-align:right;">普段比</span>
-                    <span style="text-align:right;">60分予測</span>
+                    <button type="button" class="sp-sort-th" data-sort-col="usual" aria-sort="none">
+                        <span>普段比</span><span class="sp-sort-arrow"></span>
+                    </button>
+                    <button type="button" class="sp-sort-th" data-sort-col="forecast" aria-sort="none">
+                        <span>60分予測</span><span class="sp-sort-arrow"></span>
+                    </button>
                 </div>
 
                 <!-- Interaction Hold Indicator -->
@@ -501,15 +507,20 @@
         </main>
     </div>
 
-    <!-- Mobile Non-Dimming Half-Height Telemetry Sheet -->
+    <!-- Mobile Non-Dimming Half-Height Telemetry Sheet (1:1 Swipe-to-Close + Tap Handle to Close) -->
     <div id="staff-mobile-sheet" class="sp-mobile-sheet hidden" role="dialog" aria-label="店舗ライブ詳細">
-        <div class="sp-sheet-handle" aria-hidden="true"></div>
+        <button type="button" class="sp-sheet-handle-btn" data-sheet-dismiss="staff-mobile-sheet" aria-label="下にスワイプまたはタップして詳細シートを閉じる">
+            <span class="sp-sheet-handle" aria-hidden="true"></span>
+        </button>
         <div id="staff-mobile-sheet-body"></div>
     </div>
 
     <!-- Deep Analysis Modal (Hourly/Weekday Chart.js + Daily Historical Logs, 100% Opaque Surface) -->
     <div id="analysis-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="analysis-modal-title">
         <div class="modal-content">
+            <button type="button" class="sp-sheet-handle-btn" data-sheet-dismiss="analysis-modal" aria-label="下にスワイプまたはタップして閉じる">
+                <span class="sp-sheet-handle" aria-hidden="true"></span>
+            </button>
             <div class="sp-modal-head">
                 <div>
                     <h2 id="analysis-modal-title" class="sp-modal-title">店舗詳細ログ</h2>
@@ -547,6 +558,9 @@
     <!-- Weekly Report Modal -->
     <div id="report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
         <div class="modal-content">
+            <button type="button" class="sp-sheet-handle-btn" data-sheet-dismiss="report-modal" aria-label="下にスワイプまたはタップして閉じる">
+                <span class="sp-sheet-handle" aria-hidden="true"></span>
+            </button>
             <div class="sp-modal-head">
                 <div>
                     <h2 id="report-modal-title" class="sp-modal-title">週間レポート（全店集計・ピーク順位）</h2>
@@ -561,6 +575,9 @@
     <!-- Brand Comparison Modal -->
     <div id="comparison-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="comparison-modal-title">
         <div class="modal-content">
+            <button type="button" class="sp-sheet-handle-btn" data-sheet-dismiss="comparison-modal" aria-label="下にスワイプまたはタップして閉じる">
+                <span class="sp-sheet-handle" aria-hidden="true"></span>
+            </button>
             <div class="sp-modal-head">
                 <h2 id="comparison-modal-title" class="sp-modal-title">系列・ブランド横断比較（現在合計）</h2>
                 <button type="button" class="close-btn-pill" data-close-modal="comparison-modal">閉じる ✕</button>
@@ -575,6 +592,9 @@
     <!-- Official Events Modal -->
     <div id="events-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="events-modal-title">
         <div class="modal-content">
+            <button type="button" class="sp-sheet-handle-btn" data-sheet-dismiss="events-modal" aria-label="下にスワイプまたはタップして閉じる">
+                <span class="sp-sheet-handle" aria-hidden="true"></span>
+            </button>
             <div class="sp-modal-head">
                 <h2 id="events-modal-title" class="sp-modal-title">イベント・キャンペーン速報</h2>
                 <button type="button" class="close-btn-pill" data-close-modal="events-modal">閉じる ✕</button>
@@ -587,6 +607,9 @@
     <!-- Master-Only Public-Safe SNS Draft Copy Modal -->
     <div id="sns-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sns-modal-title">
         <div class="modal-content" style="max-width:560px;">
+            <button type="button" class="sp-sheet-handle-btn" data-sheet-dismiss="sns-modal" aria-label="下にスワイプまたはタップして閉じる">
+                <span class="sp-sheet-handle" aria-hidden="true"></span>
+            </button>
             <div class="sp-modal-head">
                 <h2 id="sns-modal-title" class="sp-modal-title">SNS速報テキスト作成（公開許可項目のみ）</h2>
                 <button type="button" class="close-btn-pill" data-close-modal="sns-modal">閉じる ✕</button>
@@ -613,6 +636,6 @@
         window.INITIAL_STATUS_DATA = {{ (initial_status_client if initial_status_client is defined else none) | tojson }};
         window.STAFF_STORE_META = {{ ns_meta.map | tojson }};
     </script>
-    <script src="/static/staff_monitor.js?v=1" defer></script>
+    <script src="/static/staff_monitor.js?v=2" defer></script>
 </body>
 </html>
