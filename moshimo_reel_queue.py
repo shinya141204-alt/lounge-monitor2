@@ -565,7 +565,7 @@ MOSHIMO_EPISODES = (
         "caption": (
             "昨日あんなに盛り上がった子から、翌朝10時15分に届いた1通の誤爆LINEと『送信取消』。\n\n"
             "「ゆかへ：昨日の2卓目の『黒ジャケットの人』からLINE来たんだけど、名前なんだっけ？笑」\n\n"
-            "相席ラウンジでは1晩で平均3組・計6名前後と連絡先を交換するため、定型の「昨日はありがとう！」だけだと翌朝には誰かわからなくなります。\n"
+            "一晩で複数のテーブルと連絡先を交換した翌朝は、定型の「昨日はありがとう！」だけだと誰かわからなくなりがちです。\n"
             "翌朝スルーされないLINE1通目の作り方と、全国63店舗のリアルタイム男女比はプロフィールの『相席ナビ』で公開しています。\n"
             "#LINE誤爆 #恋愛ホラー #送信取消 #あるある #相席ラウンジ #相席ナビ"
         ),
@@ -584,15 +584,15 @@ MOSHIMO_EPISODES = (
         "thumb_offset_ms": 500,
         "pinned_comment": (
             "22時半の「今日まだ何も食べてなくて〜♪」、信じる派ですか？それとも脳内警報が鳴る派ですか？笑\n"
-            "▼ 10分従量課金の損益分岐『45分ルール』と全国63店のリアルタイム男女比は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+            "▼ 10分従量課金の引き際データ考察と全国63店のリアルタイム男女比は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
         ),
         "caption": (
             "金曜22時30分。\n"
             "女「今日まだ何も食べてなくてぇ♪ パフェも頼んでいいですかぁ？」\n"
             "男（表）「いいよいいよ！好きなだけ頼みなよ！」\n"
             "男（脳内）「22時半まで飲まず食わずなわけあるか！！メニュー表としか目が合ってない！！」\n\n"
-            "10分単位の従量課金ラウンジでは、会話が噛み合わないテーブルで粘るより『45分』を目安に切り替えるのが鉄則です。\n"
-            "フード目的ペアの見極め境界線コラムと、今すぐ入れる穴場店舗のリアルタイム男女比はプロフィールの『相席ナビ』から。\n"
+            "10分単位の従量課金ラウンジでは、会話のテンポが合わないテーブルでの引き際と移動先の見極め方で満足度が変わります。\n"
+            "引き際の見極めコラムと、今すぐ入れる近隣店舗のリアルタイム男女比はプロフィールの『相席ナビ』から。\n"
             "#心の声 #あるある #恋愛コント #相席ラウンジ #脳内ダメージ計測 #相席ナビ"
         ),
     },
@@ -610,14 +610,14 @@ MOSHIMO_EPISODES = (
         "thumb_offset_ms": 500,
         "pinned_comment": (
             "一緒に行く友達と自分、Lv.1・Lv.45（ドーム帰り推し活勢）・Lv.100のどれですか？（推し活帰りの人に「誰推しですか？」は本当に一番盛り上がります！）\n"
-            "▼ 女子ペアがいま受付待ちゼロで入れる店舗一覧は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
+            "▼ 女子ペアがいまスムーズに入りやすい店舗一覧は、チャンネルトップ（@aiseki_navi）のリンク『相席ナビ』から"
         ),
         "caption": (
             "金曜23時の相席ラウンジにいる女子ペア、Lv.1からLv.100までの進化図鑑！\n\n"
             "・Lv.1：無料パフェの値段に遠慮してサラダだけ頼み、全員にフルネームで敬語を使う初来店ペア\n"
-            "・Lv.45：ドームライブ終演45分後に余韻120%で突入し、推しが尊すぎて男の名前は1ミリも覚えていない推し活勢（※「誰推しですか？」と聞くと100点）\n"
-            "・Lv.100：店に着く前の電車内で『女子すぐ入れる店』を特定し、受付待ち0秒で当たり店へ直行する女王\n\n"
-            "女性向けの安心ガイドと、いま受付待ちゼロで入れる店舗ボードはプロフィールの『相席ナビ』からすぐ見られます。\n"
+            "・Lv.45：ドームライブ終演後に余韻たっぷりで合流し、推しの話で盛り上がる推し活勢（※「誰推しですか？」と聞くと盛り上がります）\n"
+            "・Lv.100：店に着く前の電車内で男性先行の店舗をチェックし、混雑を避けてスマートに合流する常連ペア\n\n"
+            "女性向けの安心ガイドと、いま男性先行でスムーズに入りやすい店舗ボードはプロフィールの『相席ナビ』からすぐ見られます。\n"
             "#偏見図鑑 #女子会 #推し活 #あるある #モンスター図鑑 #相席ラウンジ #相席ナビ"
         ),
     },
@@ -1083,9 +1083,37 @@ def publish_moshimo_episode_to_instagram(
             logging.error(f"[moshimo_reel_queue] {err_detail}")
             return {"status": "error", "ok": False, "detail": err_detail, "ep_id": resolved_ep_id}
 
-        instagram_poster.refresh_ig_token_if_needed(force=False)
         raw_cap = (custom_caption or ep["caption"] or "").strip()
         caption = reel_generator.enforce_brand_rule(raw_cap)
+
+        # Fail-closed Shorts Studio v2 Release Gate (checks status=='release_ok', MP4 SHA-256, Copy SHA-256, G2/G3/G6)
+        import shorts_release_gate
+        if shorts_release_gate.is_release_gate_enforced():
+            try:
+                gate_obj = shorts_release_gate.load_release_gate()
+                allowed, gate_reason = shorts_release_gate.evaluate_candidate_release(
+                    ep,
+                    gate=gate_obj,
+                    mp4_path=local_path,
+                    title_override=str(ep.get("youtube_title") or ep.get("title") or ""),
+                    caption_override=caption if custom_caption else str(ep.get("caption") or ""),
+                    pinned_override=str(ep.get("pinned_comment") or ""),
+                )
+            except shorts_release_gate.ReleaseGateError as gate_exc:
+                allowed = False
+                gate_reason = str(gate_exc)
+            if not allowed:
+                logging.warning(f"[moshimo_reel_queue] Blocked IG Reel '{resolved_ep_id}' by release gate: {gate_reason}")
+                return {
+                    "status": "skipped",
+                    "ok": False,
+                    "skipped": True,
+                    "quarantined": True,
+                    "reason": f"Blocked by shorts_release_gate: {gate_reason}",
+                    "ep_id": resolved_ep_id,
+                }
+
+        instagram_poster.refresh_ig_token_if_needed(force=False)
         video_url = f"{instagram_poster.SITE_URL}{ep['static_rel_path']}?v={resolved_ep_id}"
         thumb_ms = int(ep.get("thumb_offset_ms", 500))
         eff_share_feed = bool(share_to_feed)

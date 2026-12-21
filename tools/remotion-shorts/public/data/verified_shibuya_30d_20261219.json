@@ -1,0 +1,58 @@
+{
+  "dataset": "llms-facts.json:hourly_waveform_30d.h22",
+  "observed_at": "2026-12-19 11:29:09",
+  "stores": [
+    {
+      "name": "オリエンタルラウンジ 渋谷本店",
+      "seo_name": "オリエンタルラウンジ 渋谷本店",
+      "slug": "oriental-lounge-shibuya-honten",
+      "brand": "オリエンタルラウンジ",
+      "female": 62,
+      "male": 37,
+      "avg_women_exact": 61.7,
+      "avg_men_exact": 36.6,
+      "female_ratio_pct": 62.7,
+      "samples": 176,
+      "window": "直近30日・22時台実測平均"
+    },
+    {
+      "name": "ag（アグ）渋谷",
+      "seo_name": "ag（アグ）渋谷",
+      "slug": "ag-shibuya",
+      "brand": "ag（アグ）",
+      "female": 53,
+      "male": 39,
+      "avg_women_exact": 53.0,
+      "avg_men_exact": 39.1,
+      "female_ratio_pct": 57.6,
+      "samples": 176,
+      "window": "直近30日・22時台実測平均"
+    },
+    {
+      "name": "オリエンタルラウンジ 新宿",
+      "seo_name": "オリエンタルラウンジ 新宿",
+      "slug": "oriental-lounge-shinjuku",
+      "brand": "オリエンタルラウンジ",
+      "female": 48,
+      "male": 39,
+      "avg_women_exact": 47.6,
+      "avg_men_exact": 38.6,
+      "female_ratio_pct": 55.2,
+      "samples": 176,
+      "window": "直近30日・22時台実測平均"
+    },
+    {
+      "name": "ASOBIBAR（アソビバー）渋谷",
+      "seo_name": "ASOBIBAR（アソビバー）渋谷",
+      "slug": "asobibar-shibuya",
+      "brand": "ASOBIBAR（アソビバー）",
+      "female": 24,
+      "male": 34,
+      "avg_women_exact": 24.1,
+      "avg_men_exact": 34.4,
+      "female_ratio_pct": 41.2,
+      "samples": 176,
+      "window": "直近30日・22時台実測平均"
+    }
+  ]
+}

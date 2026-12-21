@@ -1,0 +1,106 @@
+{
+  "schema_version": "shorts_license_policy_v2",
+  "allowed_engines": {
+    "remotion-4-free": {
+      "license": "Remotion Free License (<=3 team headcount commercial allowed)",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "wan2.1-apache2": {
+      "license": "Apache-2.0",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "first-party-foley-synth": {
+      "license": "First-Party Procedural Physical & FM Audio Synthesis (100% Owned)",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "first-party-human-voice": {
+      "license": "First-Party Consented Human Voice Recording (requires recorder + consent + sha256)",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "nano-banana-first-party": {
+      "license": "Google Gemini / Nano Banana Generated Asset",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "aiseki-verified-public-snapshot": {
+      "license": "Aiseki-Navi First-Party Public Observation Log",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "cosyvoice2-apache2": {
+      "license": "Apache-2.0 (preview only until weight & reference-audio provenance verified)",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": false
+    },
+    "kokoro-82m-apache2": {
+      "license": "Apache-2.0 (preview only until voice provenance verified)",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": false
+    },
+    "ace-step-apache2": {
+      "license": "Apache-2.0 / MIT",
+      "commercial_ok": true,
+      "preview_ok": true,
+      "release_ok": true
+    },
+    "macos-say-first-party-preview": {
+      "license": "Local Preview Only (strictly blocked from release_ok)",
+      "commercial_ok": false,
+      "preview_ok": true,
+      "release_ok": false
+    }
+  },
+  "allowed_python_imports": [
+    "argparse",
+    "ast",
+    "dataclasses",
+    "datetime",
+    "hashlib",
+    "imageio_ffmpeg",
+    "json",
+    "math",
+    "numpy",
+    "os",
+    "pathlib",
+    "re",
+    "shutil",
+    "subprocess",
+    "sys",
+    "tempfile",
+    "typing",
+    "wave"
+  ],
+  "blocked_python_imports": [
+    "edge_tts",
+    "audiocraft",
+    "mmaudio",
+    "fish_speech",
+    "gtts",
+    " bark"
+  ],
+  "blocked_substrings": [
+    "edge_tts",
+    "edge-tts",
+    "nanamineural",
+    "musicgen",
+    "audiocraft",
+    "mmaudio",
+    "fish-speech",
+    "fish_speech",
+    "jvnv",
+    "#06c755",
+    "line_official"
+  ]
+}

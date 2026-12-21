@@ -1,0 +1,33 @@
+{
+  "schema_version": "shorts_release_gate_v2",
+  "updated_at": "2026-12-21T18:35:00+09:00",
+  "policy_note": "Fail-closed release gate per 3-AI Shorts Studio v2 consensus. Only episodes with status='release_ok', matching mp4_sha256 + copy_sha256, and human speaker preview sign-off may be published.",
+  "episodes": {
+    "ep1_vanished": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep2_matching_app": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep3_women_free": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep4_last_train": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep5_crowd_paradox": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep6_rainy_payday": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep7_dome_live": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep8_no_change": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep9_sunday_night": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep10_solo_night": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep11_no_read_receipt": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep12_no_mirror": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep13_no_smartphone": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep14_no_tokyo_friday": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep15_no_live_count": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep16_no_early_bird": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep17_no_alcohol": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep18_no_small_lounge": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep19_no_wait_line": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep20_no_second_venue": {"status": "hold", "reason": "Evergreen re-air paused until Shorts Studio v2 G0-G9 re-certification"},
+    "ep21_skit_inner_voice_42s": {"status": "hold", "reason": "Quarantined legacy Colab render; awaiting Shorts Studio v2 replacement"},
+    "ep22_rpg_lv100_men": {"status": "hold", "reason": "Quarantined legacy Colab render; awaiting Shorts Studio v2 replacement"},
+    "ep23_line_unsend_black_jacket": {"status": "hold", "reason": "Quarantined legacy Colab render (JVNV/LINE UI/unverified stat); replaced by DraftFourTimes v2"},
+    "ep24_skit_first_stop_counter": {"status": "hold", "reason": "Quarantined 2026-12-21 20:00 slot per 3-AI audit (JVNV/unverified 45m claim/ad ending)"},
+    "ep25_rpg_lv100_women": {"status": "hold", "reason": "Quarantined 2026-12-22 20:00 slot per 3-AI audit (JVNV/attribute caricature/unverified 0s wait)"},
+    "ep26_line_three_thanks_panic": {"status": "hold", "reason": "Quarantined 2026-12-23 20:00 slot per 3-AI audit (JVNV/ad ending; awaiting Shorts Studio v2)"}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "audio_file": "audio/ep_v2_met_again.wav",
+  "hook_line": "「……また？」",
+  "flashback_badge": "40分前・1軒目の卓",
+  "male_role_badge": "男側の言い訳",
+  "male_excuse": "「明日、朝イチ会議で！」",
+  "female_role_badge": "女側の言い訳",
+  "female_excuse": "「私たち終電やばくて！」",
+  "navi_brand_label": "相席ナビ｜渋谷エリア",
+  "male_phone_badge": "男のスマホ（退店直後）",
+  "female_phone_badge": "女のスマホ（退店直後）",
+  "female_metric_label": "女性",
+  "male_metric_label": "男性",
+  "target_store": {
+    "seo_name": "オリエンタルラウンジ 渋谷本店",
+    "slug": "oriental-lounge-shibuya-honten",
+    "female": 62,
+    "male": 37,
+    "female_ratio_pct": 62.7,
+    "samples": 176,
+    "meta_caption": "女性比 62.7%（n=176）"
+  },
+  "citation_note": "2026-12-19実測（30日22時台平均）",
+  "punchline_male": "「朝イチ会議は？」",
+  "punchline_female": "「終電は？」"
+}

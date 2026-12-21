@@ -1,0 +1,193 @@
+{
+  "schema_version": "shorts_spec_v2",
+  "episode_id": "ep_v2_met_again_reunion",
+  "composition_id": "MetAgainReunion",
+  "source_tsx": "tools/remotion-shorts/src/MetAgainReunion.tsx",
+  "title": "店を変えたのに、また会った",
+  "duration_sec": 14.0,
+  "duration_frames": 840,
+  "fps": 60,
+  "first_event_sec": 0.1,
+  "release_stage": "preview_ok",
+  "butt_of_joke": "mutual_polite_exit_lie_exposed",
+  "max_loop_seam_mad": 10.0,
+  "output_mp4": "static/reels/samples/sample01_met_again_60fps.mp4",
+  "freeze_windows": [
+    {
+      "start_sec": 9.75,
+      "end_sec": 11.0,
+      "min_drop_lu": 15.0
+    }
+  ],
+  "fiction_numbers": [
+    {
+      "value": "40",
+      "role": "fictional_rewind_minutes"
+    },
+    {
+      "value": "1",
+      "role": "fictional_first_venue_ordinal"
+    },
+    {
+      "value": "2026-12-19",
+      "role": "verified_snapshot_date"
+    },
+    {
+      "value": "30",
+      "role": "verified_snapshot_window_days"
+    },
+    {
+      "value": "22",
+      "role": "verified_snapshot_hour"
+    }
+  ],
+  "story": {
+    "hook": "移動先の卓でグラスを置きかけた2人の手が同時に止まり『……また？』",
+    "setup": "40分前の1軒目、男は『明日、朝イチ会議で！』、女は『私たち終電やばくて！』と互いに見栄の嘘をついて退店",
+    "misdirection": "別々に逃げ切ったつもりで退店直後にスマホを開くが、男親指→女親指のマッチカットで全く同じ『オリエンタルラウンジ 渋谷本店（女62:男37）』をタップ",
+    "payoff": "移動先の卓で1.25秒の無音フリーズ後、『朝イチ会議は？』『終電は？』と双方の嘘が同時崩壊する",
+    "loop": "14.0秒の手元構図がそのまま0.0秒の『……また？』へシームレス接続",
+    "comment_prompt": "気まずくて店変えたのに移動先でまた同じ卓。このあと正直に飲む？ もう一回店変える？笑"
+  },
+  "observation": {
+    "used_in_video": true,
+    "dataset": "llms-facts.json:hourly_waveform_30d.h22",
+    "observed_at": "2026-12-19 11:29:09",
+    "snapshot_file": "tools/remotion-shorts/public/data/verified_shibuya_30d_20261219.json",
+    "displayed_stores": [
+      {
+        "store_name": "オリエンタルラウンジ 渋谷本店",
+        "female": 62,
+        "male": 37,
+        "female_ratio_pct": 62.7,
+        "samples": 176
+      }
+    ]
+  },
+  "voices": [],
+  "assets": [
+    {
+      "id": "remotion_v2_reunion_ui",
+      "engine_id": "remotion-4-free"
+    },
+    {
+      "id": "prop_reunion_hands_freeze",
+      "engine_id": "nano-banana-first-party",
+      "file": "public/assets/prop_reunion_hands_freeze.jpg",
+      "sha256": "2af20408ca13aef1f76a142749025fe9fd1d130dc4c270460e7abd6454f4b729"
+    },
+    {
+      "id": "broll_lounge_toast_pov",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/broll_lounge_toast_pov.mp4",
+      "sha256": "85c66280d49b61b6f6a443c6d9d3c82545110bb3a6ffa184250813b8abc7adfd"
+    },
+    {
+      "id": "broll_neon_crosswalk_rush",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/broll_neon_crosswalk_rush.mp4",
+      "sha256": "3e7a23a24302a3873281c69baa0deafd956fee9f5993df925e293120663fd763"
+    },
+    {
+      "id": "broll_vip_lounge_entrance",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/broll_vip_lounge_entrance.mp4",
+      "sha256": "2342ca4043e082bfea4873d605417cfcbc82e4098a9c00b8123c82f9ec90bf81"
+    },
+    {
+      "id": "shibuya_30d_snapshot",
+      "engine_id": "aiseki-verified-public-snapshot",
+      "file": "public/data/verified_shibuya_30d_20261219.json",
+      "sha256": "3d7bfa6a3ccc509439a9f771edc0b6d21ee22523e42ef5815905c96e2cc416cb"
+    },
+    {
+      "id": "dsp_audio_met_again_v2",
+      "engine_id": "first-party-foley-synth",
+      "file": "public/audio/ep_v2_met_again.wav",
+      "sha256": "d0f587a31bf32934dfb838a623fe3e5352ca71af140f75a5ffdf9f29b7f64a22"
+    }
+  ],
+  "typing_sequences": [],
+  "g8_keyframes": [
+    40,
+    150,
+    280,
+    420,
+    510,
+    740
+  ],
+  "events": [
+    {
+      "id": "hook_mata",
+      "at_sec": 0.1,
+      "stable_sec": 0.1,
+      "end_sec": 1.34,
+      "text": "「……また？」",
+      "is_punchline": false
+    },
+    {
+      "id": "male_lie",
+      "at_sec": 1.4,
+      "stable_sec": 1.44,
+      "end_sec": 3.5,
+      "text": "「明日、朝イチ会議で！」",
+      "is_punchline": false
+    },
+    {
+      "id": "female_lie",
+      "at_sec": 3.5,
+      "stable_sec": 3.54,
+      "end_sec": 5.8,
+      "text": "「私たち終電やばくて！」",
+      "is_punchline": false
+    },
+    {
+      "id": "store_card",
+      "at_sec": 5.8,
+      "stable_sec": 5.85,
+      "end_sec": 9.2,
+      "text": "オリエンタルラウンジ 渋谷本店",
+      "is_punchline": false
+    },
+    {
+      "id": "mutual_expose",
+      "at_sec": 11.0,
+      "stable_sec": 11.0,
+      "end_sec": 13.91,
+      "text": "「朝イチ会議は？」「終電は？」",
+      "is_punchline": true
+    }
+  ],
+  "audio_mastering": {
+    "sample_rate": 48000,
+    "normalization_type": "linear",
+    "output_i_lufs": -13.76,
+    "output_tp_dbtp": -6.55
+  },
+  "render_timeline": {
+    "audio_file": "audio/ep_v2_met_again.wav",
+    "hook_line": "「……また？」",
+    "flashback_badge": "40分前・1軒目の卓",
+    "male_role_badge": "男側の言い訳",
+    "male_excuse": "「明日、朝イチ会議で！」",
+    "female_role_badge": "女側の言い訳",
+    "female_excuse": "「私たち終電やばくて！」",
+    "navi_brand_label": "相席ナビ｜渋谷エリア",
+    "male_phone_badge": "男のスマホ（退店直後）",
+    "female_phone_badge": "女のスマホ（退店直後）",
+    "female_metric_label": "女性",
+    "male_metric_label": "男性",
+    "target_store": {
+      "seo_name": "オリエンタルラウンジ 渋谷本店",
+      "slug": "oriental-lounge-shibuya-honten",
+      "female": 62,
+      "male": 37,
+      "female_ratio_pct": 62.7,
+      "samples": 176,
+      "meta_caption": "女性比 62.7%（n=176）"
+    },
+    "citation_note": "2026-12-19実測（30日22時台平均）",
+    "punchline_male": "「朝イチ会議は？」",
+    "punchline_female": "「終電は？」"
+  }
+}

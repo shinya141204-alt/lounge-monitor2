@@ -1,0 +1,458 @@
+{
+  "schema_version": "shorts_spec_v2",
+  "episode_id": "ep_v2_draft_four_times",
+  "composition_id": "DraftFourTimes",
+  "source_tsx": "tools/remotion-shorts/src/DraftFourTimes.tsx",
+  "title": "下書き4回、返事1行",
+  "duration_sec": 15.0,
+  "duration_frames": 900,
+  "fps": 60,
+  "first_event_sec": 0.0,
+  "release_stage": "preview_ok",
+  "butt_of_joke": "self_consciousness_and_overthinking",
+  "output_mp4": "static/reels/samples/sample02_draft_four_times_60fps.mp4",
+  "freeze_windows": [
+    {
+      "start_sec": 10.0,
+      "end_sec": 11.25,
+      "min_drop_lu": 15.0
+    }
+  ],
+  "fiction_numbers": [
+    {
+      "value": "09:12",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "09:58",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "10:41",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "12:07",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "23:54",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "46",
+      "role": "fictional_elapsed_minutes"
+    },
+    {
+      "value": "29",
+      "role": "fictional_elapsed_minutes"
+    },
+    {
+      "value": "1/4",
+      "role": "draft_counter"
+    },
+    {
+      "value": "2/4",
+      "role": "draft_counter"
+    },
+    {
+      "value": "3/4",
+      "role": "draft_counter"
+    },
+    {
+      "value": "3",
+      "role": "fictional_elapsed_hours"
+    },
+    {
+      "value": "4",
+      "role": "draft_count"
+    },
+    {
+      "value": "1",
+      "role": "reply_line_count"
+    }
+  ],
+  "story": {
+    "hook": "翌朝09:12、ベッドで『昨日楽しすぎた！運命かも』の下書きと予測変換を見つめて猛スピードで全消しする",
+    "setup": "洗面台(09:58)→通勤電車(10:41)→昼デスク(12:07)と場所を変えながら4回書き直し、無難な『昨日はありがとう！』を送る",
+    "misdirection": "直後に既読がつき、1.25秒の完全無音フリーズで好感触の返信を期待させる",
+    "payoff": "返ってきた1行が『ごめん、黒ジャケットどっち？』（3時間悩んだ相手から個体識別すらされていなかったオチ）",
+    "loop": "15.0秒の余韻から0.0秒の朝09:12ベッド下書きへテンポよくループ再生",
+    "comment_prompt": "送らずに消した翌朝の下書き、正直にここに置いていってください笑"
+  },
+  "observation": {
+    "used_in_video": false
+  },
+  "voices": [],
+  "assets": [
+    {
+      "id": "remotion_v2_messenger_ui",
+      "engine_id": "remotion-4-free"
+    },
+    {
+      "id": "prop_morning_bed_912",
+      "engine_id": "nano-banana-first-party",
+      "file": "public/assets/prop_morning_bed_912.jpg",
+      "sha256": "b4dbcd916aed0745327afd67cd594fe0e49315eb4e8664b31de8c25a8106fb27"
+    },
+    {
+      "id": "prop_morning_washstand_958",
+      "engine_id": "nano-banana-first-party",
+      "file": "public/assets/prop_morning_washstand_958.jpg",
+      "sha256": "8fae04a21b6e0b4ffdcebf91e7d18512521aeffe010603ecaeb9cbb7324e6af6"
+    },
+    {
+      "id": "broll_train_window_morning",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/broll_train_window_night_phone.mp4",
+      "sha256": "c4a3cc3a9e819d978b7c63cfd7ee8c5fdf2b11a4cbfe6cf7955deed9bb84c8f9"
+    },
+    {
+      "id": "broll_noon_lunch_table",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/broll_roastbeef_parfait_closeup.mp4",
+      "sha256": "88146b52650b02292480ef177153ac784bf4cd9963f395e260b8b02765b3e433"
+    },
+    {
+      "id": "prop_noon_desk_1207",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/prop_noon_desk_1207.jpg",
+      "sha256": "131c987461f01d4c203e6936418a2cfafebc2f069289907c4c3a2d3a6d622283"
+    },
+    {
+      "id": "dsp_audio_draft4_v2",
+      "engine_id": "first-party-foley-synth",
+      "file": "public/audio/ep_v2_draft4.wav",
+      "sha256": "ebacf9ac5f524bb97d5b6e02a1c9b95552195a8f5b8d1f5c778dcaaacddc9859"
+    }
+  ],
+  "typing_sequences": [
+    {
+      "id": "d4_final_thanks",
+      "intervals_ms": [
+        49.6,
+        21.2,
+        43.3,
+        58.5,
+        21.6,
+        32.1,
+        50.7,
+        24.0
+      ]
+    }
+  ],
+  "g8_keyframes": [
+    60,
+    250,
+    430,
+    620,
+    780
+  ],
+  "events": [
+    {
+      "id": "d1_draft",
+      "at_sec": 0.0,
+      "stable_sec": 0.0,
+      "end_sec": 2.7,
+      "text": "昨日楽しすぎた！運命かも",
+      "is_punchline": false
+    },
+    {
+      "id": "d2_draft",
+      "at_sec": 3.2,
+      "stable_sec": 3.4,
+      "end_sec": 5.44,
+      "text": "昨日はありがとう！！！",
+      "is_punchline": false
+    },
+    {
+      "id": "d3_draft",
+      "at_sec": 5.8,
+      "stable_sec": 5.95,
+      "end_sec": 8.47,
+      "text": "昨晩は貴重なお時間を",
+      "is_punchline": false
+    },
+    {
+      "id": "d4_sent",
+      "at_sec": 8.6,
+      "stable_sec": 8.9,
+      "end_sec": 15.0,
+      "text": "昨日はありがとう！",
+      "is_punchline": false
+    },
+    {
+      "id": "punchline_reply",
+      "at_sec": 11.25,
+      "stable_sec": 11.25,
+      "end_sec": 15.0,
+      "text": "ごめん、黒ジャケットどっち？",
+      "is_punchline": true
+    }
+  ],
+  "audio_mastering": {
+    "sample_rate": 48000,
+    "normalization_type": "linear",
+    "output_i_lufs": -13.7,
+    "output_tp_dbtp": -6.06
+  },
+  "render_timeline": {
+    "audio_file": "audio/ep_v2_draft4.wav",
+    "partner_initial": "M",
+    "partner_name": "みう（昨日・渋谷）",
+    "partner_sub": "昨夜 23:54 に連絡先交換",
+    "context_badge": "相席の翌朝",
+    "read_label": "既読",
+    "sent_time_label": "12:07",
+    "placeholder_text": "メッセージを入力",
+    "deleting_label": "消去中…",
+    "select_all_label": "すべて選択 ▸ カット",
+    "sent_message": "昨日はありがとう！",
+    "punchline_reply": "ごめん、黒ジャケットどっち？",
+    "stages": [
+      {
+        "id": "d1",
+        "start_sec": 0.0,
+        "end_sec": 3.2,
+        "clock": "09:12",
+        "location": "自宅ベッド",
+        "stage_badge": "下書き 1/4",
+        "bg_image": "assets/prop_morning_bed_912.jpg",
+        "bg_video": "",
+        "ime_active_until_sec": 2.7,
+        "ime_candidates": [
+          "運命かも",
+          "運命って信じる？",
+          "運命"
+        ]
+      },
+      {
+        "id": "d2",
+        "start_sec": 3.2,
+        "end_sec": 5.8,
+        "clock": "09:58",
+        "location": "洗面台 +46分",
+        "stage_badge": "下書き 2/4",
+        "bg_image": "assets/prop_morning_washstand_958.jpg",
+        "bg_video": "",
+        "ime_active_until_sec": 5.44,
+        "ime_candidates": [
+          "ありがとう！！！",
+          "ありがとう！",
+          "感謝"
+        ]
+      },
+      {
+        "id": "d3",
+        "start_sec": 5.8,
+        "end_sec": 8.6,
+        "clock": "10:41",
+        "location": "通勤電車",
+        "stage_badge": "下書き 3/4",
+        "bg_image": "assets/prop_morning_train_1041.jpg",
+        "bg_video": "assets/broll_train_window_night_phone.mp4",
+        "ime_active_until_sec": 8.15,
+        "ime_candidates": [
+          "お時間をいただき",
+          "貴重なお時間を",
+          "御礼"
+        ]
+      },
+      {
+        "id": "d4",
+        "start_sec": 8.6,
+        "end_sec": 15.0,
+        "clock": "12:07",
+        "location": "昼デスク",
+        "stage_badge": "3時間悩んだ1通",
+        "bg_image": "assets/prop_noon_desk_1207.jpg",
+        "bg_video": "assets/broll_roastbeef_parfait_closeup.mp4",
+        "ime_active_until_sec": 9.8,
+        "ime_candidates": [
+          "昨日はありがとう！",
+          "ありがとう！"
+        ]
+      }
+    ],
+    "d1_full": "昨日楽しすぎた！運命かも",
+    "del1_steps": [
+      {
+        "text_so_far": "昨日楽しすぎた！運命か",
+        "at_sec": 2.7
+      },
+      {
+        "text_so_far": "昨日楽しすぎた！運命",
+        "at_sec": 2.7353
+      },
+      {
+        "text_so_far": "昨日楽しすぎた！運",
+        "at_sec": 2.7698
+      },
+      {
+        "text_so_far": "昨日楽しすぎた！",
+        "at_sec": 2.8035
+      },
+      {
+        "text_so_far": "昨日楽しすぎた",
+        "at_sec": 2.8365
+      },
+      {
+        "text_so_far": "昨日楽しすぎ",
+        "at_sec": 2.8687
+      },
+      {
+        "text_so_far": "昨日楽しす",
+        "at_sec": 2.9002
+      },
+      {
+        "text_so_far": "昨日楽し",
+        "at_sec": 2.931
+      },
+      {
+        "text_so_far": "昨日楽",
+        "at_sec": 2.961
+      },
+      {
+        "text_so_far": "昨日",
+        "at_sec": 2.9902
+      },
+      {
+        "text_so_far": "昨",
+        "at_sec": 3.0187
+      },
+      {
+        "text_so_far": "",
+        "at_sec": 3.0465
+      }
+    ],
+    "d2_initial": "昨日はありがとう",
+    "d2_steps": [
+      {
+        "char_index": 9,
+        "text_so_far": "昨日はありがとう！",
+        "at_sec": 3.23
+      },
+      {
+        "char_index": 10,
+        "text_so_far": "昨日はありがとう！！",
+        "at_sec": 3.3317
+      },
+      {
+        "char_index": 11,
+        "text_so_far": "昨日はありがとう！！！",
+        "at_sec": 3.3839
+      }
+    ],
+    "d2_full": "昨日はありがとう！！！",
+    "d2_dels": [
+      {
+        "text_so_far": "昨日はありがとう！！",
+        "at_sec": 5.44
+      },
+      {
+        "text_so_far": "昨日はありがとう！",
+        "at_sec": 5.468
+      },
+      {
+        "text_so_far": "昨日はありがとう",
+        "at_sec": 5.496
+      },
+      {
+        "text_so_far": "昨日はありがと",
+        "at_sec": 5.524
+      },
+      {
+        "text_so_far": "昨日はありが",
+        "at_sec": 5.552
+      },
+      {
+        "text_so_far": "昨日はあり",
+        "at_sec": 5.58
+      },
+      {
+        "text_so_far": "昨日はあ",
+        "at_sec": 5.608
+      },
+      {
+        "text_so_far": "昨日は",
+        "at_sec": 5.636
+      },
+      {
+        "text_so_far": "昨日",
+        "at_sec": 5.664
+      },
+      {
+        "text_so_far": "昨",
+        "at_sec": 5.692
+      },
+      {
+        "text_so_far": "",
+        "at_sec": 5.72
+      }
+    ],
+    "d3_steps": [
+      {
+        "char_index": 9,
+        "text_so_far": "昨晩は貴重なお時間",
+        "at_sec": 5.82
+      },
+      {
+        "char_index": 10,
+        "text_so_far": "昨晩は貴重なお時間を",
+        "at_sec": 5.94
+      }
+    ],
+    "d3_select_all_start": 8.15,
+    "d3_bulk_cut_sec": 8.47,
+    "d4_steps": [
+      {
+        "char_index": 1,
+        "text_so_far": "昨",
+        "at_sec": 8.62
+      },
+      {
+        "char_index": 2,
+        "text_so_far": "昨日",
+        "at_sec": 8.6696
+      },
+      {
+        "char_index": 3,
+        "text_so_far": "昨日は",
+        "at_sec": 8.6908
+      },
+      {
+        "char_index": 4,
+        "text_so_far": "昨日はあ",
+        "at_sec": 8.7341
+      },
+      {
+        "char_index": 5,
+        "text_so_far": "昨日はあり",
+        "at_sec": 8.7926
+      },
+      {
+        "char_index": 6,
+        "text_so_far": "昨日はありが",
+        "at_sec": 8.8142
+      },
+      {
+        "char_index": 7,
+        "text_so_far": "昨日はありがと",
+        "at_sec": 8.8463
+      },
+      {
+        "char_index": 8,
+        "text_so_far": "昨日はありがとう",
+        "at_sec": 8.897
+      },
+      {
+        "char_index": 9,
+        "text_so_far": "昨日はありがとう！",
+        "at_sec": 8.921
+      }
+    ],
+    "send_sec": 9.8,
+    "read_sec": 10.0,
+    "reply_sec": 11.25
+  }
+}

@@ -1095,6 +1095,43 @@ def publish_moshimo_episode_to_youtube(
 
         raw_title = (custom_title or ep.get("youtube_title") or f"{ep['title']} #もしもシリーズ #Shorts").strip()
         raw_desc = (custom_description or moshimo_reel_queue.build_youtube_shorts_description(ep)).strip()
+
+        # Fail-closed Shorts Studio v2 Release Gate (checks status=='release_ok', MP4 SHA-256, Copy SHA-256, G2/G3/G6)
+        import shorts_release_gate
+        if shorts_release_gate.is_release_gate_enforced():
+            try:
+                gate_obj = shorts_release_gate.load_release_gate()
+                allowed, gate_reason = shorts_release_gate.evaluate_candidate_release(
+                    ep,
+                    gate=gate_obj,
+                    mp4_path=local_path,
+                    title_override=raw_title,
+                    caption_override=custom_description if custom_description else str(ep.get("caption") or ""),
+                    pinned_override=str(ep.get("pinned_comment") or ""),
+                )
+                if allowed:
+                    desc_violations = shorts_release_gate.validate_public_copy_compliance(
+                        title=raw_title,
+                        caption=raw_desc,
+                        pinned_comment=str(ep.get("pinned_comment") or ""),
+                    )
+                    if desc_violations:
+                        allowed = False
+                        gate_reason = "; ".join(desc_violations)
+            except shorts_release_gate.ReleaseGateError as gate_exc:
+                allowed = False
+                gate_reason = str(gate_exc)
+            if not allowed:
+                logging.warning(f"[youtube_poster] Blocked YouTube Short '{resolved_ep_id}' by release gate: {gate_reason}")
+                return {
+                    "status": "skipped",
+                    "ok": False,
+                    "skipped": True,
+                    "quarantined": True,
+                    "reason": f"Blocked by shorts_release_gate: {gate_reason}",
+                    "ep_id": resolved_ep_id,
+                }
+
         style_tag = f"moshimo_{resolved_ep_id}"
         ep_reel_type = str(ep.get("reel_type") or "moshimo_3d")
         ep_tags = list(ep.get("youtube_tags") or DEFAULT_YOUTUBE_TAGS)

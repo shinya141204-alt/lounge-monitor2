@@ -1,0 +1,163 @@
+{
+  "schema_version": "shorts_spec_v2",
+  "episode_id": "ep_v2_ime_knows_secret",
+  "composition_id": "ImeKnowsSecret",
+  "source_tsx": "tools/remotion-shorts/src/ImeKnowsSecret.tsx",
+  "title": "変換候補は知っている",
+  "duration_sec": 8.0,
+  "duration_frames": 480,
+  "fps": 60,
+  "first_event_sec": 0.0,
+  "release_stage": "preview_ok",
+  "butt_of_joke": "self_exposed_by_keyboard_prediction_history",
+  "max_loop_seam_mad": 10.0,
+  "output_mp4": "static/reels/samples/sample03_ime_knows_secret_60fps.mp4",
+  "freeze_windows": [
+    {
+      "start_sec": 1.95,
+      "end_sec": 3.2,
+      "min_drop_lu": 15.0
+    }
+  ],
+  "fiction_numbers": [
+    {
+      "value": "23:47",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "23:48",
+      "role": "fictional_clock"
+    },
+    {
+      "value": "1",
+      "role": "ime_candidate_rank"
+    }
+  ],
+  "story": {
+    "hook": "解散直後23:48のタクシー、『気をつけて帰ってね！』に誠実な返信を打とうと『きょう…』と入力する",
+    "setup": "『きょうこ』まで打った瞬間、スマホの学習済み予測変換第1候補に普段の下心が丸裸になる1行がポップアップする",
+    "misdirection": "紳士的なお礼を返そうとしていた指が、自分のキーボード学習履歴の裏切りで1.25秒間完全停止する",
+    "payoff": "第1候補に輝く『今日これから家こない？』を猛連打で消し、何食わぬ顔で『今日はありがとう！』を送る8秒高速ループ",
+    "loop": "送信後の余韻から0.0秒の『気をつけて帰ってね！』着弾画面へ違和感なく直結",
+    "comment_prompt": "『きょう』って打ったときに出る予測変換の第1候補、正直に晒せる人いますか？笑"
+  },
+  "observation": {
+    "used_in_video": false
+  },
+  "voices": [],
+  "assets": [
+    {
+      "id": "remotion_v2_ime_ui",
+      "engine_id": "remotion-4-free"
+    },
+    {
+      "id": "broll_rain_neon_taxi",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/broll_rain_neon_freeze.mp4",
+      "sha256": "542a760d5088903dbfcb41162ac28e39e5c5f6d36419fcdd01ce744e6fce929c"
+    },
+    {
+      "id": "prop_taxi_night_2348",
+      "engine_id": "wan2.1-apache2",
+      "file": "public/assets/prop_taxi_night_2348.jpg",
+      "sha256": "886646d4d739032bfcb545b22382103e59d9b7061596e892e714304196b17a9d"
+    },
+    {
+      "id": "dsp_audio_ime_knows_v2",
+      "engine_id": "first-party-foley-synth",
+      "file": "public/audio/ep_v2_ime_knows.wav",
+      "sha256": "361d729bd6a4a01fd98b96244c86269d596abcc916b6f33dcf2fbb6cc8492301"
+    }
+  ],
+  "typing_sequences": [
+    {
+      "id": "taxi_kana_entry",
+      "intervals_ms": [
+        240.0,
+        300.0,
+        440.0
+      ]
+    }
+  ],
+  "g8_keyframes": [
+    30,
+    150,
+    260,
+    360,
+    420
+  ],
+  "events": [
+    {
+      "id": "incoming_care",
+      "at_sec": 0.0,
+      "stable_sec": 0.0,
+      "end_sec": 8.0,
+      "text": "気をつけて帰ってね！",
+      "is_punchline": false
+    },
+    {
+      "id": "ime_betrayal",
+      "at_sec": 1.75,
+      "stable_sec": 1.75,
+      "end_sec": 5.2,
+      "text": "今日これから家こない？",
+      "is_punchline": true
+    },
+    {
+      "id": "safe_coverup",
+      "at_sec": 5.58,
+      "stable_sec": 5.58,
+      "end_sec": 7.94,
+      "text": "今日はありがとう！",
+      "is_punchline": false
+    }
+  ],
+  "audio_mastering": {
+    "sample_rate": 48000,
+    "normalization_type": "linear",
+    "output_i_lufs": -13.82,
+    "output_tp_dbtp": -5.71
+  },
+  "render_timeline": {
+    "audio_file": "audio/ep_v2_ime_knows.wav",
+    "bg_image": "assets/prop_taxi_night_2348.jpg",
+    "bg_video": "assets/broll_rain_neon_freeze.mp4",
+    "clock": "23:48",
+    "context_badge": "退店直後のタクシー",
+    "partner_initial": "R",
+    "partner_name": "りな（渋谷・解散直後）",
+    "incoming_message": "気をつけて帰ってね！",
+    "incoming_time": "23:47",
+    "placeholder_text": "メッセージを入力",
+    "ime_history_tag": "学習履歴 第1候補",
+    "betrayal_candidate": "今日これから家こない？",
+    "safe_candidate": "今日はありがとう！",
+    "alt_candidate": "今日も楽しかった",
+    "kana_steps": [
+      {
+        "char_index": 1,
+        "text_so_far": "き",
+        "at_sec": 0.44
+      },
+      {
+        "char_index": 2,
+        "text_so_far": "きょ",
+        "at_sec": 0.68
+      },
+      {
+        "char_index": 3,
+        "text_so_far": "きょう",
+        "at_sec": 0.98
+      },
+      {
+        "char_index": 4,
+        "text_so_far": "きょうこ",
+        "at_sec": 1.42
+      }
+    ],
+    "betrayal_pop_sec": 1.75,
+    "panic_clear_sec": 5.2,
+    "safe_commit_sec": 5.58,
+    "safe_send_sec": 6.35
+  }
+}
