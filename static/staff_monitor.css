@@ -1,0 +1,1510 @@
+/* ==========================================================================
+   staff_monitor.css — 相席ナビ Apple Pro 社内業務モニター専用スタイル
+   3社合意仕様（Apple Stocks ウォッチ＆2ペイン × macOS Activity Monitor 数値規律）
+   Dark (#111113) & Light (#f6f6f7) 全サーフェス WCAG >= 5.8:1 準拠
+   ========================================================================== */
+
+:root {
+    --bg: #111113;
+    --surface: #18181c;
+    --surface-2: #202026;
+    --text: #f4f4f5;
+    --sub: #b8b8c2;
+    --rose: #f79bb8;
+    --blue: #7cc0ff;
+    --amber: #fcd34d;
+    --amber-bg: #2b2110;
+    --amber-border: rgba(245, 158, 11, 0.45);
+    --green: #4ade80;
+    --err-ink: #fecaca;
+    --sp-hairline: rgba(255, 255, 255, 0.085);
+    --sp-border-strong: rgba(255, 255, 255, 0.17);
+    --sp-row-hover: rgba(255, 255, 255, 0.035);
+    --sp-row-selected: #202026;
+    --sp-self-bg: #1c1c22;
+    --sp-cta-bg: #f4f4f5;
+    --sp-cta-ink: #111113;
+    --sp-flash-bg: rgba(255, 255, 255, 0.18);
+    --sp-modal-bg: #1a1a1e;
+    --sp-backdrop: rgba(0, 0, 0, 0.56);
+    --sp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+}
+
+html.theme-light,
+body.theme-light {
+    --bg: #f6f6f7;
+    --surface: #ffffff;
+    --surface-2: #ededf0;
+    --text: #18181b;
+    --sub: #4a4a52;
+    --rose: #9f1239;
+    --blue: #004ea3;
+    --amber: #78350f;
+    --amber-bg: #fef3c7;
+    --amber-border: rgba(180, 83, 9, 0.36);
+    --green: #15803d;
+    --err-ink: #7f1d1d;
+    --sp-hairline: rgba(24, 24, 27, 0.09);
+    --sp-border-strong: rgba(24, 24, 27, 0.18);
+    --sp-row-hover: rgba(24, 24, 27, 0.035);
+    --sp-row-selected: #ededf0;
+    --sp-self-bg: #f1f1f4;
+    --sp-cta-bg: #18181b;
+    --sp-cta-ink: #ffffff;
+    --sp-flash-bg: rgba(24, 24, 27, 0.12);
+    --sp-modal-bg: #ffffff;
+    --sp-backdrop: rgba(24, 24, 27, 0.42);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body.staff-pro-body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--sp-font);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+:where(a, button, select, input, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.sp-shell {
+    position: relative;
+    max-width: 1480px;
+    margin: 0 auto;
+    overflow-x: clip;
+}
+
+/* --- Master 6-Pillar Flush 44px Top Bar Override (Master rankTop <= 132px) --- */
+body.staff-pro-body.is-master .master-global-dock {
+    position: sticky;
+    top: 0;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 16px;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--sp-hairline);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--surface);
+}
+
+body.staff-pro-body.is-master .master-dock-top {
+    display: contents;
+}
+
+body.staff-pro-body.is-master .master-brand-group {
+    order: 1;
+    flex-shrink: 0;
+}
+
+body.staff-pro-body.is-master .master-global-tabs {
+    order: 2;
+    flex: 1;
+    min-width: 0;
+    padding-top: 0;
+    gap: 2px;
+}
+
+body.staff-pro-body.is-master .master-tab-link {
+    min-height: 43px;
+    padding: 0 11px;
+    border-radius: 0;
+    font-size: 12px;
+}
+
+body.staff-pro-body.is-master .master-dock-actions {
+    order: 3;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+}
+
+body.staff-pro-body.is-master .master-util-btn {
+    min-height: 28px;
+    padding: 2px 9px;
+    font-size: 12px;
+}
+
+/* --- Unified 52px Pro Toolbar (48px on Mobile) --- */
+.sp-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--sp-hairline);
+}
+
+body.staff-pro-body.is-master .sp-toolbar {
+    top: 44px;
+}
+
+.sp-toolbar-left,
+.sp-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sp-brand-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.sp-role-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: var(--surface-2);
+    color: var(--sub);
+    border: 1px solid var(--sp-hairline);
+    white-space: nowrap;
+}
+
+/* Two-Clock Provenance Sensor Chip */
+.sp-fresh-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--sp-hairline);
+    white-space: nowrap;
+}
+
+.sp-fresh-chip.is-stale {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: var(--amber);
+}
+
+.sp-fresh-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--green);
+    flex-shrink: 0;
+}
+
+.sp-fresh-chip.is-stale .sp-fresh-dot {
+    background: var(--amber);
+}
+
+/* PC Inline Area Scope Strip */
+.sp-area-strip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.sp-area-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.sp-area-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sub);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sp-area-btn:hover {
+    background: var(--sp-row-hover);
+    color: var(--text);
+}
+
+.sp-area-btn.active {
+    background: var(--sp-cta-bg);
+    color: var(--sp-cta-ink);
+    font-weight: 700;
+}
+
+.sp-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.sp-search-input {
+    width: 184px;
+    height: 32px;
+    padding: 0 26px 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.sp-search-input::placeholder {
+    color: var(--sub);
+}
+
+.sp-search-clear {
+    position: absolute;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--sub);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.sp-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.sp-tool-btn:hover {
+    background: var(--surface-2);
+}
+
+/* Consolidated Dropdown Popover */
+.sp-menu-anchor {
+    position: relative;
+}
+
+.sp-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 280px;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--surface);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+    z-index: 120;
+}
+
+.sp-dropdown-section {
+    padding: 4px 10px 3px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub);
+}
+
+.sp-dropdown-divider {
+    height: 1px;
+    margin: 5px 4px;
+    background: var(--sp-hairline);
+}
+
+.sp-dropdown-item {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.sp-dropdown-item:hover {
+    background: var(--surface-2);
+}
+
+.sp-dropdown-val {
+    color: var(--sub);
+    font-weight: 700;
+}
+
+/* Mobile-Only 44px Scope & Sort Bar */
+.sp-mobile-scope-bar {
+    display: none;
+}
+
+.sp-mobile-search-bar {
+    display: none;
+    padding: 6px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--sp-hairline);
+}
+
+/* Un-dismissible 36px Stale Halt Warning Banner */
+.sp-halt-banner {
+    min-height: 36px;
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--amber-bg);
+    border-bottom: 1px solid var(--amber-border);
+    color: var(--amber);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sp-halt-retry-btn {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--amber-border);
+    background: transparent;
+    color: var(--amber);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* --- 2-Pane Split Workspace --- */
+.sp-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 372px;
+    align-items: start;
+    min-height: calc(100vh - 52px);
+}
+
+.sp-left-pane {
+    min-width: 0;
+    border-right: 1px solid var(--sp-hairline);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Watch Deck (Self Store + Pinned Rivals, Fixed Order) */
+.sp-watch-deck {
+    background: var(--surface);
+    border-bottom: 1px solid var(--sp-border-strong);
+}
+
+.sp-watch-header {
+    padding: 8px 16px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.sp-watch-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.sp-watch-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.sp-watch-share {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+}
+
+.sp-watch-note {
+    font-size: 12px;
+    color: var(--sub);
+}
+
+.sp-watch-bar-wrap {
+    padding: 2px 16px 8px;
+}
+
+.sp-watch-bar {
+    height: 5px;
+    width: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+    background: var(--surface-2);
+}
+
+.sp-watch-seg {
+    height: 100%;
+    background: var(--sub);
+}
+
+.sp-watch-seg.is-self {
+    background: var(--rose);
+}
+
+.sp-watch-empty-guide {
+    padding: 7px 16px;
+    font-size: 12px;
+    color: var(--sub);
+    background: var(--surface);
+    border-bottom: 1px solid var(--sp-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* 32px Column Header (Sortable Activity Monitor Style) */
+.sp-col-header {
+    height: 32px;
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 34px 34px minmax(160px, 1fr) 86px 86px 74px 76px 96px;
+    column-gap: 8px;
+    align-items: center;
+    background: var(--bg);
+    border-bottom: 1px solid var(--sp-hairline);
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 700;
+    user-select: none;
+}
+
+.sp-sort-th {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sub);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    cursor: pointer;
+}
+
+.sp-sort-th:hover,
+.sp-sort-th.active {
+    color: var(--text);
+}
+
+/* Held-Order Indicator Bar (Appears only while interaction hold freezes rank changes) */
+.sp-hold-bar {
+    padding: 5px 16px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--sp-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text);
+}
+
+.sp-hold-apply-btn {
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* --- Telemetry Rows (.ranking-item) --- */
+.sp-row-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.sp-row-list .ranking-item {
+    min-height: 44px;
+    padding: 5px 16px;
+    display: grid;
+    grid-template-columns: 34px 34px minmax(160px, 1fr) 86px 86px 74px 76px 96px;
+    column-gap: 8px;
+    align-items: center;
+    border-bottom: 1px solid var(--sp-hairline);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.sp-row-list .ranking-item:hover {
+    background: var(--sp-row-hover);
+}
+
+.sp-row-list .ranking-item.is-self-row {
+    background: var(--sp-self-bg);
+}
+
+.sp-row-list .ranking-item.is-inspector-selected {
+    background: var(--sp-row-selected);
+}
+
+.pin-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.pin-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.pin-btn.active {
+    color: var(--text);
+}
+
+.pin-btn.active .star-icon {
+    fill: currentColor;
+}
+
+.rank-badge {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub);
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ranking-item.is-rank-drifted .rank-badge {
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid var(--sp-border-strong);
+    color: var(--text);
+}
+
+.store-info {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.store-title-row {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.store-name {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sp-self-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--sp-cta-bg);
+    color: var(--sp-cta-ink);
+    flex-shrink: 0;
+}
+
+.plan2-card-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--sub);
+    white-space: nowrap;
+}
+
+.sp-inline-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--sub);
+    border: 1px solid var(--sp-hairline);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.sp-inline-chip.is-stale-chip {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: var(--amber);
+}
+
+/* Flatten .stats-group into parent row grid on PC Table mode */
+.stats-group {
+    display: contents;
+    background: transparent;
+}
+
+.stat {
+    text-align: right;
+    padding: 2px 4px;
+    border-radius: 6px;
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.stat .label {
+    display: none;
+}
+
+.stat .count {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.stat.ladies .count {
+    color: var(--rose);
+}
+
+.stat.men .count {
+    color: var(--blue);
+}
+
+/* Ruling 1 Condition 3: Desaturate counts to neutral gray when stale/halted */
+.ranking-item.is-store-stale .stat.ladies .count,
+.ranking-item.is-store-stale .stat.men .count,
+body.is-global-halted .stat.ladies .count,
+body.is-global-halted .stat.men .count {
+    color: var(--sub);
+}
+
+.stat-diff {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+    min-width: 24px;
+    text-align: right;
+}
+
+.slim-gap-chip {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.sp-col-usual,
+.sp-col-forecast {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.occupancy-bar {
+    display: none;
+    height: 3px;
+    width: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-2);
+}
+
+.occupancy-bar .bar-fill-ladies {
+    height: 100%;
+    float: left;
+    background: var(--rose);
+}
+
+.occupancy-bar .bar-fill-men {
+    height: 100%;
+    float: left;
+    background: var(--blue);
+}
+
+.occupancy-bar.is-empty .bar-fill-ladies,
+.occupancy-bar.is-empty .bar-fill-men {
+    width: 0 !important;
+}
+
+/* Mobile 2nd-line container (hidden on PC table where columns are horizontal) */
+.sp-mobile-subline {
+    display: none;
+}
+
+/* 800ms Neutral Alpha Cell Tint on Changed Live Counts */
+@keyframes spCellNeutralFlash {
+    0% { background-color: var(--sp-flash-bg); }
+    100% { background-color: transparent; }
+}
+
+.stat.is-cell-tinted {
+    animation: spCellNeutralFlash 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Optional Secondary Card Grid Mode (Toggled via 表示形式 -> カード) */
+body.staff-view-cards .sp-col-header {
+    display: none;
+}
+
+body.staff-view-cards .sp-row-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    padding: 12px 16px;
+}
+
+body.staff-view-cards .sp-row-list .ranking-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--sp-border-strong);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+body.staff-view-cards .stats-group {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+body.staff-view-cards .stat .label {
+    display: inline;
+    font-size: 12px;
+    color: var(--sub);
+    margin-right: 3px;
+}
+
+body.staff-view-cards .stat .count {
+    font-size: 22px;
+}
+
+body.staff-view-cards .occupancy-bar {
+    display: block;
+}
+
+/* Activity Monitor Summary Footer */
+.sp-summary-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    min-height: 32px;
+    padding: 4px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--sp-hairline);
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* --- Right-Pane Sticky Live Inspector (372px) --- */
+.sp-right-pane {
+    position: sticky;
+    top: 52px;
+    max-height: calc(100vh - 52px);
+    overflow-y: auto;
+    padding: 14px 16px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+body.staff-pro-body.is-master .sp-right-pane {
+    top: 96px;
+    max-height: calc(100vh - 96px);
+}
+
+.sp-seg-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--bg);
+    border: 1px solid var(--sp-hairline);
+}
+
+.sp-seg-tabs.has-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sp-seg-btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--sub);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sp-seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.sp-insp-card {
+    padding: 12px;
+    border-radius: 11px;
+    background: var(--bg);
+    border: 1px solid var(--sp-hairline);
+}
+
+.sp-insp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sp-insp-meta {
+    font-size: 12px;
+    color: var(--sub);
+}
+
+.sp-insp-title {
+    margin: 2px 0 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.3;
+}
+
+.sp-self-set-btn {
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sp-self-set-btn.is-active {
+    background: var(--sp-cta-bg);
+    border-color: var(--sp-cta-bg);
+    color: var(--sp-cta-ink);
+}
+
+.sp-insp-counts {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.sp-insp-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+}
+
+.sp-insp-big {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.sp-insp-big.is-w {
+    color: var(--rose);
+}
+
+.sp-insp-big.is-m {
+    color: var(--blue);
+}
+
+.sp-insp-big.is-stale-num {
+    color: var(--sub);
+}
+
+.sp-insp-bar {
+    height: 5px;
+    width: 100%;
+    margin-top: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-2);
+}
+
+.sp-day-strip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.sp-day-btn {
+    min-width: 28px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid var(--sp-hairline);
+    background: var(--surface);
+    color: var(--sub);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sp-day-btn.active {
+    background: var(--sp-cta-bg);
+    border-color: var(--sp-cta-bg);
+    color: var(--sp-cta-ink);
+}
+
+.sp-kv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 12px;
+}
+
+.sp-kv-row + .sp-kv-row {
+    border-top: 1px solid var(--sp-hairline);
+}
+
+.sp-primary-cta {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--sp-cta-bg);
+    color: var(--sp-cta-ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.sp-secondary-cta {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sp-feed-item {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--sp-hairline);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    display: block;
+}
+
+.sp-feed-item + .sp-feed-item {
+    margin-top: 8px;
+}
+
+.sp-feed-item.is-warn {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: var(--amber);
+}
+
+/* --- Opaque Modals & Mobile Half-Height Sheets --- */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--sp-backdrop);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.modal .modal-content {
+    width: 100%;
+    max-width: 820px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--sp-modal-bg);
+    color: var(--text);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+}
+
+.sp-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--sp-hairline);
+}
+
+.sp-modal-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.close-btn-pill {
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--sp-border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.close-btn-pill:focus-visible {
+    outline: none;
+    border-color: var(--text);
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.report-table th,
+.report-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--sp-hairline);
+    text-align: left;
+}
+
+.report-table th {
+    color: var(--sub);
+    font-weight: 700;
+    background: var(--surface-2);
+}
+
+.rep-val-women {
+    color: var(--rose);
+    font-weight: 700;
+}
+
+.rep-val-men {
+    color: var(--blue);
+    font-weight: 700;
+}
+
+.sp-brand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.sp-brand-card {
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--sp-hairline);
+    background: var(--bg);
+}
+
+.sp-chart-box {
+    position: relative;
+    height: 230px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.sp-date-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0;
+}
+
+/* Mobile Non-Dimming Half-Height Telemetry Sheet */
+.sp-mobile-sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 160;
+    max-height: 58vh;
+    overflow-y: auto;
+    padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    border-top: 1px solid var(--sp-border-strong);
+    background: var(--surface);
+    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.36);
+}
+
+.sp-sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--sp-border-strong);
+    margin: 0 auto 10px;
+}
+
+/* Bottom Safe-Area Toast (Never covers header!) */
+.sp-bottom-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 250;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--sp-cta-bg);
+    color: var(--sp-cta-ink);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    white-space: nowrap;
+}
+
+/* --- Responsive: Tablet (< 1100px) & Mobile (<= 768px) --- */
+@media (max-width: 1100px) {
+    .sp-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .sp-left-pane {
+        border-right: 0;
+    }
+    .sp-right-pane {
+        display: none;
+    }
+}
+
+.sp-mobile-only {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .sp-desktop-only {
+        display: none !important;
+    }
+    .sp-mobile-only {
+        display: inline-flex;
+    }
+
+    body.staff-pro-body.is-master .master-global-dock {
+        position: static;
+        flex-wrap: wrap;
+        padding: 6px 12px 0;
+        min-height: 0;
+    }
+
+    /* Row 1: 48px Toolbar */
+    .sp-toolbar {
+        top: 0 !important;
+        height: 48px;
+        padding: 0 12px;
+    }
+
+    .sp-tool-btn.is-icon-sp {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+    }
+
+    /* Row 2: 44px Scope & Sort Bar (Total Mobile Top Chrome = 92px!) */
+    .sp-mobile-scope-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 44px;
+        padding: 0 12px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--sp-hairline);
+    }
+
+    .sp-mobile-select {
+        height: 34px;
+        padding: 0 8px;
+        border-radius: 8px;
+        border: 1px solid var(--sp-border-strong);
+        background: var(--surface);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        max-width: 54%;
+    }
+
+    .sp-mobile-search-bar.is-open {
+        display: block;
+    }
+
+    .sp-mobile-search-bar .sp-search-input {
+        width: 100%;
+        height: 36px;
+    }
+
+    .sp-col-header {
+        display: none;
+    }
+
+    .sp-watch-header {
+        padding: 6px 12px 4px;
+    }
+
+    .sp-watch-bar-wrap {
+        padding: 2px 12px 6px;
+    }
+
+    .sp-watch-note {
+        display: none;
+    }
+
+    /* Ruling 2: Standard 64px 2-Line Mobile Row; Self Store 72px / 22px */
+    body:not(.staff-view-cards) .sp-row-list .ranking-item {
+        min-height: 64px;
+        padding: 7px 6px 7px 12px;
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) 44px 44px 52px 44px;
+        grid-template-rows: auto auto;
+        column-gap: 4px;
+        row-gap: 2px;
+        align-items: center;
+    }
+
+    body:not(.staff-view-cards) .sp-row-list .ranking-item.is-self-row {
+        min-height: 72px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+
+    body:not(.staff-view-cards) .rank-badge {
+        grid-column: 1;
+        grid-row: 1;
+        text-align: left;
+    }
+
+    body:not(.staff-view-cards) .store-info {
+        grid-column: 2;
+        grid-row: 1;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    body:not(.staff-view-cards) .plan2-card-sub,
+    body:not(.staff-view-cards) .sp-pc-chip {
+        display: none;
+    }
+
+    body:not(.staff-view-cards) .stat.ladies {
+        grid-column: 3;
+        grid-row: 1;
+        padding: 0;
+    }
+
+    body:not(.staff-view-cards) .stat.men {
+        grid-column: 4;
+        grid-row: 1;
+        padding: 0;
+    }
+
+    body:not(.staff-view-cards) .stat .count {
+        font-size: 19px;
+    }
+
+    body:not(.staff-view-cards) .ranking-item.is-self-row .stat .count {
+        font-size: 22px;
+    }
+
+    body:not(.staff-view-cards) .stat-diff {
+        display: none;
+    }
+
+    body:not(.staff-view-cards) .slim-gap-chip {
+        grid-column: 5;
+        grid-row: 1;
+    }
+
+    body:not(.staff-view-cards) .sp-pin-cell {
+        grid-column: 6;
+        grid-row: 1 / span 2;
+        display: flex;
+        justify-content: center;
+    }
+
+    body:not(.staff-view-cards) .pin-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    body:not(.staff-view-cards) .sp-col-usual,
+    body:not(.staff-view-cards) .sp-col-forecast {
+        display: none;
+    }
+
+    body:not(.staff-view-cards) .sp-mobile-subline {
+        display: grid;
+        grid-column: 2 / 6;
+        grid-row: 2;
+        grid-template-columns: minmax(0, 1fr) 88px 68px;
+        column-gap: 4px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--sub);
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .sp-msub-left {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sp-msub-mid,
+    .sp-msub-right {
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

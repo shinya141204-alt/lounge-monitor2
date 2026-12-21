@@ -1077,6 +1077,7 @@ class UiAuditRegressionTests(unittest.TestCase):
                         sess["is_master"] = True
 
                     staff_routes = [
+                        "/staff",
                         "/?staff=1",
                         "/staff/sns-editorial",
                         "/staff/column-editorial",
@@ -1787,15 +1788,19 @@ class UiAuditRegressionTests(unittest.TestCase):
                                     ratio_100_to_50 = by_pv[100] / max(1.0, by_pv[50])
                                     self.assertAlmostEqual(ratio_100_to_50, 2.0, delta=0.06)
 
-                                # Also verify /staff master launcher layout & collapsible subpanels
+                                # Also verify /staff Apple Pro master 6-pillar nav & right-pane audit consolidation (zero duplicate quick-hub launcher)
                                 page.goto(base + "/staff", wait_until="domcontentloaded")
                                 staff_audit = page.evaluate("""() => {
                                     return {
-                                        launcherCards: document.querySelectorAll('.master-launcher-card').length,
+                                        masterTabs: document.querySelectorAll('.master-tab-link').length,
+                                        dupLauncherCards: document.querySelectorAll('.master-launcher-card').length,
+                                        auditSeg: Boolean(document.getElementById('insp-seg-audit')),
                                         docOverflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
                                     };
                                 }""")
-                                self.assertEqual(staff_audit["launcherCards"], 6)
+                                self.assertEqual(staff_audit["masterTabs"], 6)
+                                self.assertEqual(staff_audit["dupLauncherCards"], 0)
+                                self.assertTrue(staff_audit["auditSeg"])
                                 self.assertEqual(staff_audit["docOverflowX"], 0, f"Overflow on /staff at {vw}px")
                                 ctx.close()
                         finally:
@@ -3422,7 +3427,7 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertLessEqual(sp_stocks_state["docOV"], 0)
                     ctx_sp.close()
 
-                    # 3) PC Staff Monitor (1280x900, /staff) - Zero crushed store names, zero spec row, zero duplicate theme bar
+                    # 3) PC Staff Monitor (1280x900, /staff) - Apple Pro 2-Pane Telemetry Table + Live Inspector + Opaque Analysis Modal
                     app_module.clear_fast_http_caches()
                     with self.client.session_transaction() as sess:
                         sess["is_staff"] = True
@@ -3436,87 +3441,72 @@ class UiAuditRegressionTests(unittest.TestCase):
 
                     staff_state = st.evaluate("""() => {
                         const hdrThemeBar = document.querySelector('header .theme-switcher-bar');
-                        const rl = document.getElementById('ranking-list');
-                        const omnibar = document.getElementById('plan2-omnibar');
-                        const clovers = Array.from(document.querySelectorAll('#ranking-list .ranking-item'))
-                            .find(el => (el.getAttribute('data-store') || '').includes('CLOVERS'));
+                        const firstRow = document.querySelector('#pinned-list .ranking-item, #ranking-list .ranking-item');
+                        const clovers = Array.from(document.querySelectorAll('#pinned-list .ranking-item, #ranking-list .ranking-item'))
+                            .find(el => (el.getAttribute('data-store') || '').includes('CLOVERS')) || firstRow;
                         const cr = clovers.getBoundingClientRect();
                         const sn = clovers.querySelector('.store-name').getBoundingClientRect();
                         const specEl = clovers.querySelector('.store-spec-row');
                         const specDisp = specEl ? getComputedStyle(specEl).display : 'none';
                         const subTxt = clovers.querySelector('.plan2-card-sub')?.innerText.trim() || '';
                         const pbRect = clovers.querySelector('.pin-btn').getBoundingClientRect();
-                        const barH = clovers.querySelector('.occupancy-bar').getBoundingClientRect().height;
-                        const meterBg = getComputedStyle(clovers.querySelector('.stats-group')).backgroundColor;
                         const chip = clovers.querySelector('.slim-gap-chip');
                         const chipVisible = Boolean(chip && getComputedStyle(chip).display !== 'none' && chip.getBoundingClientRect().width > 0);
                         const wRect = clovers.querySelector('.stat.ladies .count').getBoundingClientRect();
                         const mRect = clovers.querySelector('.stat.men .count').getBoundingClientRect();
+                        const inspector = document.getElementById('staff-live-inspector');
+                        const freshChip = document.getElementById('staff-fresh-chip');
                         return {
                             hdrThemeBarDisp: hdrThemeBar ? getComputedStyle(hdrThemeBar).display : 'none',
-                            gridCols: rl ? getComputedStyle(rl).gridTemplateColumns.trim().split(/\\s+/).length : 0,
-                            omnibarDisplay: omnibar ? getComputedStyle(omnibar).display : 'none',
-                            cardRadius: getComputedStyle(clovers).borderTopLeftRadius,
+                            rankTop: firstRow ? Math.round(firstRow.getBoundingClientRect().top) : 999,
+                            rowH: Math.round(cr.height),
                             specDisp,
                             subTxt,
                             pinBtnW: Math.round(pbRect.width),
-                            barH: Math.round(barH),
-                            meterBg,
                             chipVisible,
                             snW: Math.round(sn.width),
                             snH: Math.round(sn.height),
                             countsInsideCard: (wRect.left >= cr.left - 1) && (mRect.right <= cr.right + 1) && (wRect.width > 0) && (mRect.width > 0),
+                            inspectorVisible: Boolean(inspector && getComputedStyle(inspector).display !== 'none' && inspector.getBoundingClientRect().width >= 320),
+                            freshChipVisible: Boolean(freshChip && freshChip.getBoundingClientRect().width > 0),
                             docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                         };
                     }""")
-                    self.assertEqual(staff_state["hdrThemeBarDisp"], "none", "Duplicate theme bar must be hidden in staff header")
-                    self.assertEqual(staff_state["gridCols"], 3, f"Staff PC must keep 3-column StoreSignalCard grid: {staff_state}")
-                    self.assertEqual(staff_state["omnibarDisplay"], "grid")
-                    self.assertEqual(staff_state["cardRadius"], "18px")
-                    self.assertEqual(staff_state["specDisp"], "none", "Consumer .store-spec-row must be hidden in staff-mode")
+                    self.assertEqual(staff_state["hdrThemeBarDisp"], "none", "Duplicate theme bar must not exist in staff header")
+                    self.assertLessEqual(staff_state["rankTop"], 168, f"Master PC rankTop must stay compact (<=168px including empty-watch hint): {staff_state}")
+                    self.assertLessEqual(staff_state["rowH"], 58, f"Staff PC row must be compact telemetry row: {staff_state}")
+                    self.assertEqual(staff_state["specDisp"], "none", "Consumer .store-spec-row must not exist in staff monitor")
                     self.assertNotIn("¥", staff_state["subTxt"], f"Consumer pricing must not leak into staff subtitle: {staff_state}")
-                    self.assertEqual(staff_state["pinBtnW"], 36)
-                    self.assertEqual(staff_state["barH"], 3)
-                    self.assertEqual(staff_state["meterBg"], "rgba(0, 0, 0, 0)")
-                    self.assertTrue(staff_state["chipVisible"], f"Staff active card must render slim gap chip: {staff_state}")
-                    self.assertGreaterEqual(staff_state["snW"], 140, f"CLOVERS store name must not be crushed: {staff_state}")
-                    self.assertLessEqual(staff_state["snH"], 32, f"CLOVERS store name must stay 1 line, not wrap 4 chars: {staff_state}")
-                    self.assertTrue(staff_state["countsInsideCard"], f"Staff card counts clipped outside card: {staff_state}")
+                    self.assertGreaterEqual(staff_state["pinBtnW"], 32)
+                    self.assertTrue(staff_state["chipVisible"], f"Staff telemetry row must render gap readout: {staff_state}")
+                    self.assertGreaterEqual(staff_state["snW"], 80, f"CLOVERS store name must not be crushed: {staff_state}")
+                    self.assertLessEqual(staff_state["snH"], 28, f"CLOVERS store name must stay 1 line: {staff_state}")
+                    self.assertTrue(staff_state["countsInsideCard"], f"Staff row counts clipped outside row: {staff_state}")
+                    self.assertTrue(staff_state["inspectorVisible"], f"PC Right-Pane Live Inspector must be permanently visible: {staff_state}")
+                    self.assertTrue(staff_state["freshChipVisible"], f"Staff freshness sensor chip must be visible: {staff_state}")
                     self.assertLessEqual(staff_state["docOV"], 0)
 
-                    # Staff list view (theme-list) & opaque modal / hidden consumer blocks
-                    st.evaluate("document.body.classList.add('theme-list')")
-                    st.wait_for_timeout(80)
-                    staff_list_state = st.evaluate("""() => {
-                        const first = document.querySelector('#ranking-list .ranking-item:not(.pr-card-item)');
-                        return {
-                            rowH: first ? Math.round(first.getBoundingClientRect().height) : 0,
-                            barH: first ? Math.round(first.querySelector('.occupancy-bar').getBoundingClientRect().height) : 0,
-                            docOV: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                        };
-                    }""")
-                    self.assertGreater(staff_list_state["rowH"], 0)
-                    self.assertLessEqual(staff_list_state["rowH"], 72, f"Staff list row must be compact Stocks row: {staff_list_state}")
-                    self.assertEqual(staff_list_state["barH"], 3)
-                    self.assertLessEqual(staff_list_state["docOV"], 0)
-
-                    st.evaluate("document.body.classList.remove('theme-list')")
-                    st.wait_for_timeout(60)
+                    # Clicking a row on PC updates Right-Pane Live Inspector WITHOUT opening a dimming modal; deep modal opens explicitly
                     st.click('#ranking-list .ranking-item')
+                    st.wait_for_timeout(80)
+                    self.assertTrue(st.evaluate("document.getElementById('analysis-modal').classList.contains('hidden')"))
+                    st.click('[data-open-deep-modal]')
                     st.wait_for_timeout(120)
                     staff_modal_state = st.evaluate("""() => {
                         const mc = document.querySelector('#analysis-modal .modal-content');
                         const detLink = document.getElementById('modal-store-detail-link');
                         const voteBox = document.getElementById('modal-crowd-vote-box');
                         return {
+                            modalHidden: document.getElementById('analysis-modal').classList.contains('hidden'),
                             modalBg: mc ? getComputedStyle(mc).backgroundColor : '',
                             detDisp: detLink ? getComputedStyle(detLink).display : 'none',
                             voteDisp: voteBox ? getComputedStyle(voteBox).display : 'none',
                         };
                     }""")
+                    self.assertFalse(staff_modal_state["modalHidden"])
                     self.assertEqual(staff_modal_state["modalBg"], "rgb(26, 26, 30)", f"Staff modal must be opaque #1a1a1e: {staff_modal_state}")
-                    self.assertEqual(staff_modal_state["detDisp"], "none", "Consumer store page banner must hide in staff modal")
-                    self.assertEqual(staff_modal_state["voteDisp"], "none", "Consumer crowd vote box must hide in staff modal")
+                    self.assertEqual(staff_modal_state["detDisp"], "none", "Consumer store page banner must not exist in staff modal")
+                    self.assertEqual(staff_modal_state["voteDisp"], "none", "Consumer crowd vote box must not exist in staff modal")
                     ctx_st.close()
                 finally:
                     browser.close()

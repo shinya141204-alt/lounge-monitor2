@@ -320,7 +320,7 @@ def main():
     else:
         tdir = os.path.join(REPO_ROOT, "templates")
         for fn in sorted(os.listdir(tdir)):
-            if fn.endswith(".html") and not fn.startswith("staff_"):
+            if fn.endswith(".html") and (not fn.startswith("staff_") or fn in ("staff_monitor.html", "staff_login.html")):
                 targets.append(os.path.join(tdir, fn))
 
     rows = [scan_file_for_ai_patterns(p) for p in targets]

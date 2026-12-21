@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% if is_master %}マスター店舗モニター｜相席ナビ{% else %}社内業務モニター｜相席ナビ{% endif %}</title>
+    <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
+    <link rel="apple-touch-icon" href="/static/icon.png?v=3">
+    <meta name="theme-color" content="#111113" id="meta-theme-color">
+    <script>
+        (function () {
+            try {
+                var sc = localStorage.getItem('aiseki_color_scheme');
+                var lg = localStorage.getItem('olg_view_theme');
+                var isLight = sc ? (sc === 'light') : (lg === 'light');
+                if (isLight) {
+                    document.documentElement.classList.add('theme-light');
+                    document.documentElement.setAttribute('data-theme', 'light');
+                    var mt = document.getElementById('meta-theme-color');
+                    if (mt) mt.setAttribute('content', '#f6f6f7');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/staff_monitor.css?v=1">
+</head>
+{% set tp = top_provenance if (top_provenance is defined and top_provenance) else {} %}
+{% set tp_stale = tp.stale_state or 'live' %}
+{% set tp_daytime_10m = tp.is_daytime_10m if (tp.is_daytime_10m is defined) else false %}
+{% set tp_total_stores = tp.total_monitored_stores or ((initial_status.ranking | length) if (initial_status and initial_status.ranking) else 63) %}
+{% set tp_last_hm = tp.last_hm or ((initial_status.timestamp.split(' ')[1][:5]) if (initial_status and initial_status.timestamp and ' ' in initial_status.timestamp) else '--:--') %}
+<body class="staff-pro-body staff-mode{% if is_master %} is-master{% endif %}{% if tp_stale == 'halted' %} is-global-halted{% endif %}">
+    <script>
+        (function () {
+            if (document.documentElement.classList.contains('theme-light')) {
+                document.body.classList.add('theme-light');
+            }
+            try {
+                if (localStorage.getItem('aiseki_staff_view_mode') === 'cards') {
+                    document.body.classList.add('staff-view-cards');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <div class="sp-shell">
+        {% if is_master %}
+        {% set master_active_tab = 'monitor' %}
+        {% include '_master_nav.html' %}
+        {% endif %}
+
+        <!-- Unified 52px (48px Mobile) Apple Pro Toolbar -->
+        <header class="sp-toolbar" role="banner">
+            <div class="sp-toolbar-left">
+                <h1 class="sp-brand-title">業務モニター</h1>
+                <span class="sp-role-chip">{% if is_master %}MASTER{% else %}STAFF{% endif %}</span>
+
+                <!-- Two-Clock Provenance Sensor Chip (Never suppressed in staff mode) -->
+                <div id="staff-fresh-chip" class="sp-fresh-chip tabular{% if tp_stale in ('delayed', 'halted') %} is-stale{% endif %}" data-stale="{{ tp_stale }}" role="status" aria-live="polite">
+                    <span id="staff-fresh-dot" class="sp-fresh-dot{% if tp_daytime_10m and tp_stale == 'live' %} hidden{% endif %}" aria-hidden="true"></span>
+                    <span id="staff-fresh-text">{% if tp_stale == 'halted' %}{{ tp_last_hm }} 停止中{% elif tp_stale == 'delayed' %}{{ tp_last_hm }} 遅延{% elif tp_daytime_10m %}営業前 · 10分更新{% else %}{{ tp_last_hm }} 観測{% endif %}</span>
+                </div>
+
+                <!-- PC Area Scope Strip (Filters lower #ranking-list only; Watch Deck stays persistent) -->
+                <nav class="sp-area-strip sp-desktop-only" aria-label="エリア絞り込み">
+                    <button type="button" class="sp-area-btn active" data-area-filter="All">全国</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="City:shibuya">渋谷・恵比寿</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="City:shinjuku">新宿</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="Kinki">関西</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="City:nagoya">名古屋</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="Kyushu">福岡・長崎</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="Kanto">関東全域</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="OtherDomestic">北海道・東北・中四国</button>
+                    <button type="button" class="sp-area-btn" data-area-filter="Korea">韓国</button>
+                </nav>
+            </div>
+
+            <div class="sp-toolbar-right">
+                <div class="sp-search-wrap sp-desktop-only">
+                    <label for="staff-search-input" class="sr-only">店舗名・駅名で検索</label>
+                    <input type="search" id="staff-search-input" class="sp-search-input" placeholder="店舗・駅名で検索 (/)" autocomplete="off">
+                    <button type="button" id="staff-search-clear" class="sp-search-clear hidden" aria-label="検索文字をクリア">✕</button>
+                </div>
+
+                <button type="button" id="staff-refresh-btn" class="sp-tool-btn is-icon-sp" title="最新データに更新" aria-label="最新データに更新">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                    </svg>
+                    <span class="sp-desktop-only">更新</span>
+                </button>
+
+                <button type="button" id="sp-mobile-search-btn" class="sp-tool-btn is-icon-sp sp-mobile-only" title="検索欄を開閉" aria-label="店舗検索を開閉">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </button>
+
+                <div class="sp-menu-anchor">
+                    <button type="button" id="staff-menu-btn" class="sp-tool-btn is-icon-sp" aria-haspopup="menu" aria-expanded="false" aria-label="分析ツール・表示設定メニュー">
+                        <span class="sp-desktop-only">分析・設定 ▾</span>
+                        <svg class="sp-mobile-only" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle>
+                        </svg>
+                    </button>
+
+                    <div id="staff-dropdown-menu" class="sp-dropdown hidden" role="menu" aria-label="現場分析ツールと表示設定">
+                        <div class="sp-dropdown-section">{% if is_master %}MASTER MONITOR ｜ 現場分析ツール{% else %}現場データ専用 モニタリングパネル{% endif %}</div>
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="open-report">
+                            <span>週間レポート（全店舗の集計・ピークランキング）</span><span>›</span>
+                        </button>
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="open-comparison">
+                            <span>系列・ブランド横断比較（現在合計）</span><span>›</span>
+                        </button>
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="open-events">
+                            <span>イベント・キャンペーン速報</span><span>›</span>
+                        </button>
+                        {% if is_master %}
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="open-sns">
+                            <span>SNS速報テキスト作成・コピー</span><span>›</span>
+                        </button>
+                        {% endif %}
+
+                        <div class="sp-dropdown-divider"></div>
+                        <div class="sp-dropdown-section">表示・外観設定</div>
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="toggle-view-mode">
+                            <span>表示形式</span>
+                            <span id="menu-view-mode-val" class="sp-dropdown-val">テーブル</span>
+                        </button>
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="toggle-events">
+                            <span>イベント表示</span>
+                            <span id="menu-events-val" class="sp-dropdown-val">オフ</span>
+                        </button>
+                        <button type="button" class="sp-dropdown-item" role="menuitem" data-staff-action="toggle-theme">
+                            <span>外観モード</span>
+                            <span id="menu-theme-val" class="sp-dropdown-val">ダーク</span>
+                        </button>
+
+                        <div class="sp-dropdown-divider"></div>
+                        {% if not is_master %}
+                        <a href="/staff?switch=1" class="sp-dropdown-item staff-master-switch-btn" role="menuitem">
+                            <span>マスター管理へ切替</span><span>›</span>
+                        </a>
+                        {% endif %}
+                        <form method="POST" action="/staff/logout" style="margin:0;">
+                            <button type="submit" class="sp-dropdown-item" role="menuitem">
+                                <span>ログアウト</span><span>↩</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mobile Row 2: 44px Scope & Sort Bar (Total Mobile Top Chrome = 92px) -->
+        <div class="sp-mobile-scope-bar" role="region" aria-label="モバイル絞り込みと並び順">
+            <label for="sp-mobile-area-select" class="sr-only">表示エリア</label>
+            <select id="sp-mobile-area-select" class="sp-mobile-select">
+                <option value="All">一覧：全国 ({{ tp_total_stores }}店)</option>
+                <option value="City:shibuya">一覧：渋谷・恵比寿</option>
+                <option value="City:shinjuku">一覧：新宿</option>
+                <option value="Kinki">一覧：関西（梅田・難波・京都・神戸）</option>
+                <option value="City:nagoya">一覧：名古屋</option>
+                <option value="Kyushu">一覧：九州・沖縄（福岡・長崎・熊本）</option>
+                <option value="Kanto">一覧：関東全域</option>
+                <option value="OtherDomestic">一覧：北海道・東北・中四国</option>
+                <option value="Korea">一覧：韓国</option>
+            </select>
+
+            <label for="sp-mobile-sort-select" class="sr-only">並び順</label>
+            <select id="sp-mobile-sort-select" class="sp-mobile-select">
+                <option value="women">女性が多い順</option>
+                <option value="men">男性が多い順</option>
+                <option value="gap">男女差順</option>
+                <option value="momentum">15分純増順</option>
+            </select>
+        </div>
+
+        <!-- Mobile Expandable Search Input -->
+        <div id="sp-mobile-search-bar" class="sp-mobile-search-bar">
+            <label for="sp-mobile-search-input" class="sr-only">店舗名・駅名で検索</label>
+            <input type="search" id="sp-mobile-search-input" class="sp-search-input" placeholder="店舗名・駅名で絞り込み" autocomplete="off">
+        </div>
+
+        <!-- Un-dismissible 36px Stale Halt Warning Banner (>= 10 min without fresh observation) -->
+        <div id="staff-halt-banner" class="sp-halt-banner{% if tp_stale != 'halted' %} hidden{% endif %}" role="alert">
+            <span id="staff-halt-text">データ取得が停止しています（最終観測 <span id="staff-halt-hm" class="tabular">{{ tp_last_hm }}</span>）。誤判断防止のため、15分純増減・60分後予測・シェア算出を停止しています。</span>
+            <button type="button" id="staff-halt-retry-btn" class="sp-halt-retry-btn">再試行</button>
+        </div>
+
+        <!-- Main 2-Pane Workspace -->
+        <main class="sp-workspace">
+            <div class="sp-left-pane">
+                <!-- Empty Watch Guide (Shown only when zero stores are pinned / no self-store set) -->
+                <div id="watch-empty-guide" class="sp-watch-empty-guide">
+                    <span>左端の星アイコンまたは右ペインの「自店に設定」を押すと、自店と近隣競合を上段ウォッチデッキに固定できます。</span>
+                </div>
+
+                <!-- Persistent Watch Deck (Self Store First + Fixed Rival Order) -->
+                <section id="pinned-list-container" class="sp-watch-deck hidden" aria-label="自店・近隣競合ウォッチデッキ">
+                    <div class="sp-watch-header">
+                        <div class="sp-watch-title-group">
+                            <h2 class="sp-watch-title">ウォッチデッキ</h2>
+                            <span id="watch-share-summary" class="sp-watch-share tabular"></span>
+                        </div>
+                        <span class="sp-watch-note">自動更新で並び順は動きません</span>
+                    </div>
+                    <div class="sp-watch-bar-wrap">
+                        <div id="watch-share-bar" class="sp-watch-bar" aria-hidden="true"></div>
+                    </div>
+                    <div id="pinned-list" class="sp-row-list"></div>
+                </section>
+
+                <!-- Sortable Column Header (32px on PC) -->
+                <div class="sp-col-header" role="row">
+                    <span>固定</span>
+                    <span style="text-align:right;">順位</span>
+                    <span id="lower-list-heading">全国一覧</span>
+                    <button type="button" class="sp-sort-th active" data-sort-col="women" aria-sort="descending">
+                        <span>女 (15分)</span><span class="sp-sort-arrow">▾</span>
+                    </button>
+                    <button type="button" class="sp-sort-th" data-sort-col="men" aria-sort="none">
+                        <span>男 (15分)</span><span class="sp-sort-arrow"></span>
+                    </button>
+                    <button type="button" class="sp-sort-th" data-sort-col="gap" aria-sort="none">
+                        <span>男女差</span><span class="sp-sort-arrow"></span>
+                    </button>
+                    <span style="text-align:right;">普段比</span>
+                    <span style="text-align:right;">60分予測</span>
+                </div>
+
+                <!-- Interaction Hold Indicator -->
+                <div id="staff-hold-bar" class="sp-hold-bar hidden" role="status" aria-live="polite">
+                    <span>操作中のため行の位置を固定しています（人数・実順位は最新）</span>
+                    <button type="button" id="staff-hold-apply-btn" class="sp-hold-apply-btn">新しい順位で整列</button>
+                </div>
+
+                <!-- All Stores Telemetry Rows (All 63 stores SSR-rendered on first paint) -->
+                {% set ns_meta = namespace(map={}) %}
+                <div id="ranking-list" class="sp-row-list" role="region" aria-label="リアルタイム店舗一覧">
+                    {% if initial_status and initial_status.ranking %}
+                    {% for s in initial_status.ranking %}
+                    {% set s_key = s.seo_name or (s.name | seo_store_name) or s.name %}
+                    {% set has_w = (s.women is defined and s.women is number and s.women >= 0) %}
+                    {% set has_m = (s.men is defined and s.men is number and s.men >= 0) %}
+                    {% set has_counts = (has_w and has_m) %}
+                    {% set s_w = (s.women | int) if has_w else none %}
+                    {% set s_m = (s.men | int) if has_m else none %}
+                    {% set s_tot = (s_w + s_m) if has_counts else none %}
+                    {% set s_gap = (s_w - s_m) if has_counts else none %}
+                    {% set has_wd = (s.women_diff is defined and s.women_diff is number) %}
+                    {% set has_md = (s.men_diff is defined and s.men_diff is number) %}
+                    {% set s_wd = (s.women_diff | int) if has_wd else none %}
+                    {% set s_md = (s.men_diff | int) if has_md else none %}
+                    {% set s_brand = s.ssr_brand or '' %}
+                    {% set s_branch = (s.ssr_disp if s.ssr_is_dup else s.ssr_title) or s_key %}
+                    {% set s_full = (s_brand ~ ' ' ~ s_branch) if (s_brand and not s_branch.startswith(s_brand)) else s_branch %}
+                    {% set s_area = (s.ssr_area or '') | replace('エリア', '') %}
+                    {% set s_uwd = ((s.usual_w_diff | round) | int) if (has_counts and s_tot > 0 and s.usual_w_diff is defined and s.usual_w_diff is number) else none %}
+                    {% set s_usual_short = (('+' ~ s_uwd ~ '名') if s_uwd > 0 else ((s_uwd ~ '名') if s_uwd < 0 else '±0名')) if (s_uwd is not none) else '—' %}
+                    {% set s_store_stale = (not has_counts) or (s.age_min is defined and s.age_min is number and (s.age_min | int) >= 8 and not tp_daytime_10m) %}
+                    {% set can_show_derived = (tp_stale in ('live', 'delayed')) and (not s_store_stale) and has_counts %}
+                    {% set s_fc_raw = s.plan2_forecast_text or '' %}
+                    {% set s_fc_short = (s_fc_raw | replace('60分後目安：', '') | replace('60分後予測：', '') | replace('女性', '女')) if (s_fc_raw and can_show_derived) else '—' %}
+                    {% set s_rk_int = (s.ssr_rank | int) if (s.ssr_rank is defined and s.ssr_rank is not none and (s.ssr_rank | int) > 0) else loop.index %}
+                    {% set _ = ns_meta.map.update({
+                        s_key: {
+                            'rawName': s.name,
+                            'seoName': s_key,
+                            'brand': s_brand,
+                            'branch': s_branch,
+                            'fullTitle': s_full,
+                            'area': s_area,
+                            'region': s.region or '',
+                            'slug': s.slug or ((s.name or '') | store_linkable_slug) or '',
+                            'hours': s.spec_hours_short or s.today_hours_label or ''
+                        }
+                    }) %}
+                    <div class="ranking-item{% if loop.first %} is-inspector-selected{% endif %}{% if s_store_stale %} is-store-stale{% endif %}"
+                         data-store="{{ s_key }}"
+                         data-raw-name="{{ s.name }}"
+                         data-full-title="{{ s_full }}"
+                         data-region="{{ s.region or '' }}"
+                         data-area="{{ s_area }}"
+                         tabindex="0">
+                        <div class="sp-pin-cell">
+                            <button type="button" class="pin-btn" data-pin-store="{{ s_key }}" aria-label="ウォッチ固定（{{ s_full }}）" aria-pressed="false" title="ウォッチデッキに固定">
+                                <svg class="star-icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="rank-badge">{{ '%02d' | format(s_rk_int) }}</div>
+                        <div class="store-info">
+                            <div class="store-title-row">
+                                <h3 class="store-name">{{ s_full }}</h3>
+                            </div>
+                            {% if s_area and not s.area_redundant_sp %}
+                            <p class="plan2-card-sub">{{ s_area }}</p>
+                            {% else %}
+                            <p class="plan2-card-sub"></p>
+                            {% endif %}
+                            {% if s.source_kind == 'jis_pos' and s.jis_wait_m_grp is defined and s.jis_wait_m_grp is not none and can_show_derived %}
+                            <span class="sp-inline-chip sp-pc-chip">POS男待 {{ s.jis_wait_m_grp }}組</span>
+                            {% endif %}
+                            {% if s_store_stale %}
+                            <span class="sp-inline-chip is-stale-chip sp-pc-chip">{{ s.freshness_short or '取得遅延' }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="stats-group{% if not has_counts or s_tot == 0 %} is-zero-total{% endif %}">
+                            <div class="stat ladies">
+                                <span class="label">女性</span>
+                                <span class="count">{{ s_w if has_w else '—' }}</span>
+                                <span class="stat-diff">{% if not can_show_derived or s_wd is none %}—{% elif s_wd > 0 %}+{{ s_wd }}{% elif s_wd < 0 %}{{ s_wd }}{% else %}±0{% endif %}</span>
+                            </div>
+                            <div class="stat men">
+                                <span class="label">男性</span>
+                                <span class="count">{{ s_m if has_m else '—' }}</span>
+                                <span class="stat-diff">{% if not can_show_derived or s_md is none %}—{% elif s_md > 0 %}+{{ s_md }}{% elif s_md < 0 %}{{ s_md }}{% else %}±0{% endif %}</span>
+                            </div>
+                            <span class="slim-gap-chip">{% if not has_counts %}—{% elif s_tot == 0 and not s.is_open_now %}時間外{% elif s_gap > 0 %}女+{{ s_gap }}{% elif s_gap < 0 %}男+{{ -s_gap }}{% else %}同数{% endif %}</span>
+                        </div>
+                        <div class="sp-col-usual">{% if not can_show_derived %}—{% else %}{{ s_usual_short }}{% endif %}</div>
+                        <div class="sp-col-forecast">{% if not can_show_derived %}—{% else %}{{ s_fc_short }}{% endif %}</div>
+                        <div class="occupancy-bar{% if not has_counts or s_tot == 0 %} is-empty{% endif %}">
+                            <div class="bar-fill-ladies" style="width: {{ s.ssr_ladies_pct if (has_counts and s_tot > 0) else 0 }}%"></div>
+                            <div class="bar-fill-men" style="width: {{ s.ssr_men_pct if (has_counts and s_tot > 0) else 0 }}%"></div>
+                        </div>
+                        <div class="sp-mobile-subline">
+                            <span class="sp-msub-left">{{ s_brand }}{% if s_area %} · {{ s_area }}{% endif %}</span>
+                            <span class="sp-msub-mid">{% if not can_show_derived or s_wd is none or s_md is none %}15分 —{% else %}15分 {{ ('+' ~ s_wd) if s_wd > 0 else s_wd }}/{{ ('+' ~ s_md) if s_md > 0 else s_md }}{% endif %}</span>
+                            <span class="sp-msub-right">{% if not can_show_derived %}—{% else %}{{ s_usual_short }}{% endif %}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+
+                <!-- Synchronous First-Paint Pin & Self-Store Hydration (Runs BEFORE external JS, zero black boxes!) -->
+                <script>
+                    (function () {
+                        try {
+                            var selfKey = (localStorage.getItem('aiseki_staff_self_store') || '').trim();
+                            var rawPinned = localStorage.getItem('olg_pinned_stores');
+                            var parsed = rawPinned ? JSON.parse(rawPinned) : [];
+                            var ordered = [];
+                            if (selfKey) ordered.push(selfKey);
+                            if (Array.isArray(parsed)) {
+                                for (var i = 0; i < parsed.length; i++) {
+                                    var k = String(parsed[i] || '').trim();
+                                    if (k && ordered.indexOf(k) === -1) ordered.push(k);
+                                }
+                            }
+                            if (ordered.length > 0) {
+                                var rList = document.getElementById('ranking-list');
+                                var pList = document.getElementById('pinned-list');
+                                var pCont = document.getElementById('pinned-list-container');
+                                var emptyGuide = document.getElementById('watch-empty-guide');
+                                if (rList && pList && pCont) {
+                                    var moved = 0;
+                                    for (var j = 0; j < ordered.length; j++) {
+                                        var targetKey = ordered[j];
+                                        var rows = rList.querySelectorAll('.ranking-item');
+                                        for (var r = 0; r < rows.length; r++) {
+                                            if (rows[r].getAttribute('data-store') === targetKey || rows[r].getAttribute('data-raw-name') === targetKey || rows[r].getAttribute('data-full-title') === targetKey) {
+                                                var rowEl = rows[r];
+                                                rowEl.classList.add('pinned-item');
+                                                if (selfKey && (rowEl.getAttribute('data-store') === selfKey || rowEl.getAttribute('data-raw-name') === selfKey || rowEl.getAttribute('data-full-title') === selfKey)) {
+                                                    rowEl.classList.add('is-self-row');
+                                                    var prevSel = document.querySelectorAll('.ranking-item.is-inspector-selected');
+                                                    for (var ps = 0; ps < prevSel.length; ps++) prevSel[ps].classList.remove('is-inspector-selected');
+                                                    rowEl.classList.add('is-inspector-selected');
+                                                }
+                                                var pb = rowEl.querySelector('.pin-btn');
+                                                if (pb) {
+                                                    pb.classList.add('active');
+                                                    pb.setAttribute('aria-pressed', 'true');
+                                                }
+                                                pList.appendChild(rowEl);
+                                                moved++;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (moved > 0) {
+                                        pCont.classList.remove('hidden');
+                                        if (emptyGuide) emptyGuide.classList.add('hidden');
+                                        window.__SSR_PINNED_HYDRATED = true;
+                                    }
+                                }
+                            }
+                        } catch (e) {}
+                    })();
+                </script>
+
+                <!-- Activity Monitor Aggregate Summary Footer -->
+                <footer id="staff-summary-footer" class="sp-summary-footer tabular" role="contentinfo">
+                    <span id="summary-store-count">表示 {{ (initial_status.ranking | length) if (initial_status and initial_status.ranking) else 0 }}店舗</span>
+                    <span id="summary-headcount-totals">集計中...</span>
+                </footer>
+            </div>
+
+            <!-- Right Pane: Store-ID Locked Sticky Live Inspector (PC / Landscape iPad >= 1100px) -->
+            <aside id="staff-live-inspector" class="sp-right-pane" aria-label="選択店舗のライブ詳細と異常・監査">
+                {% set audit_cnt = ((data_audit_report.summary.issue_count + data_audit_report.summary.warning_count) if (is_master and data_audit_report and data_audit_report.summary) else 0) %}
+                <div class="sp-seg-tabs{% if is_master %} has-three{% endif %}" role="tablist" aria-label="インスペクタ表示切替">
+                    <button type="button" role="tab" id="insp-seg-store" class="sp-seg-btn active" data-insp-tab="store" aria-selected="true">店舗詳細</button>
+                    <button type="button" role="tab" id="insp-seg-alerts" class="sp-seg-btn tabular" data-insp-tab="alerts" aria-selected="false">異常 (<span id="insp-alert-count">0</span>)</button>
+                    {% if is_master %}
+                    <button type="button" role="tab" id="insp-seg-audit" class="sp-seg-btn tabular" data-insp-tab="audit" aria-selected="false">監査 (<span id="insp-audit-count">{{ audit_cnt }}</span>)</button>
+                    {% endif %}
+                </div>
+
+                <div id="insp-panel-store" role="tabpanel" aria-labelledby="insp-seg-store"></div>
+                <div id="insp-panel-alerts" role="tabpanel" aria-labelledby="insp-seg-alerts" hidden="until-found"></div>
+                {% if is_master %}
+                <div id="insp-panel-audit" role="tabpanel" aria-labelledby="insp-seg-audit" hidden="until-found">
+                    <div class="sp-insp-card master-subpanel" style="margin-bottom:10px;">
+                        <div class="sp-kv-row">
+                            <strong>料金・営業時間データ自動監査</strong>
+                            {% if data_audit_report and data_audit_report.status == 'ok' %}
+                            <span class="tabular">全{{ data_audit_report.summary.total_master_stores }}店 整合OK</span>
+                            {% elif data_audit_report %}
+                            <span class="tabular" style="color:var(--amber);">要確認 {{ audit_cnt }}件</span>
+                            {% else %}
+                            <span>点検待機中</span>
+                            {% endif %}
+                        </div>
+                        {% if data_audit_report and data_audit_report.summary %}
+                        <p class="sp-insp-meta" style="margin:6px 0 0;">
+                            営業時間登録 {{ data_audit_report.summary.hours_registered }}/{{ data_audit_report.summary.total_master_stores }}店 ・ 国内料金表 {{ data_audit_report.summary.price_registered }}/{{ data_audit_report.summary.domestic_stores }}店 ・ 時間外ドリフト {{ data_audit_report.summary.hours_drift_count }}件
+                        </p>
+                        {% endif %}
+                        {% if data_audit_report and (data_audit_report.issues or data_audit_report.warnings) %}
+                        <div style="margin-top:8px;">
+                            {% for item in (data_audit_report.issues + data_audit_report.warnings)[:6] %}
+                            <div class="sp-feed-item is-warn" style="cursor:default;">
+                                {{ item.message }}
+                                {% if item.url %}
+                                <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:700;margin-left:6px;">公式確認 ↗</a>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if editorial_preview and editorial_preview.winner %}
+                    <div class="sp-insp-card master-subpanel" style="margin-bottom:10px;">
+                        <div class="sp-kv-row">
+                            <strong>SNS編集部（4役合議）最新採用案</strong>
+                            <span class="tabular">{{ editorial_preview.winner.total_score }}点</span>
+                        </div>
+                        <p class="sp-insp-meta" style="margin:6px 0 8px;">{{ editorial_preview.winner.style_label | clean_badge | strip_emoji }}</p>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;">
+                            <a href="/staff/sns-editorial?channel=x" style="color:var(--text);font-weight:700;">X合議 ↗</a>
+                            <a href="/staff/sns-editorial?channel=threads" style="color:var(--text);font-weight:700;">Threads合議 ↗</a>
+                            <a href="/staff/sns-editorial?channel=instagram" style="color:var(--text);font-weight:700;">Instagram合議 ↗</a>
+                            <a href="/staff/sns-kit" style="color:var(--text);font-weight:700;">週末画像キット ↗</a>
+                        </div>
+                        <a href="/staff/sns-editorial" class="sp-secondary-cta">SNS・動画編集部を開く ↗</a>
+                    </div>
+                    {% else %}
+                    <div class="sp-insp-card master-subpanel" style="margin-bottom:10px;">
+                        <div class="sp-kv-row">
+                            <strong>SNS編集部（4役合議）</strong>
+                            <a href="/staff/sns-kit" style="color:var(--text);font-weight:700;font-size:12px;">週末画像キット ↗</a>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px;font-size:12px;">
+                            <a href="/staff/sns-editorial?channel=x" style="color:var(--text);font-weight:700;">X合議 ↗</a>
+                            <a href="/staff/sns-editorial?channel=threads" style="color:var(--text);font-weight:700;">Threads合議 ↗</a>
+                            <a href="/staff/sns-editorial?channel=instagram" style="color:var(--text);font-weight:700;">Instagram合議 ↗</a>
+                        </div>
+                        <a href="/staff/sns-editorial" class="sp-secondary-cta">SNS・動画編集部を開く ↗</a>
+                    </div>
+                    {% endif %}
+
+                    {% if scheduled_queue %}
+                    <div class="sp-insp-card master-subpanel" style="margin-bottom:10px;">
+                        <div class="sp-kv-row">
+                            <strong>コラム予約公開キュー</strong>
+                            <span class="tabular">全{{ scheduled_queue | length }}件</span>
+                        </div>
+                        {% for item in scheduled_queue %}
+                        <div class="sp-kv-row">
+                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.short_title }}</span>
+                            <span class="tabular sp-insp-meta" style="white-space:nowrap;">{{ '公開済み' if item.published else ('予約待機中 · ' ~ item.publish_at_ja) }}</span>
+                        </div>
+                        {% endfor %}
+                        <a href="/staff/column-editorial" class="sp-secondary-cta" style="margin-top:8px;">コラム・note編集部を開く ↗</a>
+                    </div>
+                    {% endif %}
+
+                    <a href="/staff/ops" class="sp-primary-cta" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">運営・設定コンソール（/staff/ops）へ ↗</a>
+                </div>
+                {% endif %}
+            </aside>
+        </main>
+    </div>
+
+    <!-- Mobile Non-Dimming Half-Height Telemetry Sheet -->
+    <div id="staff-mobile-sheet" class="sp-mobile-sheet hidden" role="dialog" aria-label="店舗ライブ詳細">
+        <div class="sp-sheet-handle" aria-hidden="true"></div>
+        <div id="staff-mobile-sheet-body"></div>
+    </div>
+
+    <!-- Deep Analysis Modal (Hourly/Weekday Chart.js + Daily Historical Logs, 100% Opaque Surface) -->
+    <div id="analysis-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="analysis-modal-title">
+        <div class="modal-content">
+            <div class="sp-modal-head">
+                <div>
+                    <h2 id="analysis-modal-title" class="sp-modal-title">店舗詳細ログ</h2>
+                    <div id="analysis-modal-sub" class="sp-insp-meta"></div>
+                </div>
+                <button type="button" class="close-btn-pill" data-close-modal="analysis-modal">閉じる ✕</button>
+            </div>
+            <div id="analysis-modal-live-strip" class="sp-insp-card" style="margin-bottom:12px;"></div>
+
+            <div class="sp-insp-card" style="margin-bottom:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <strong>曜日×時間帯別の平均人数推移</strong>
+                    <div id="modal-weekday-strip" class="sp-day-strip"></div>
+                </div>
+                <div class="sp-chart-box">
+                    <canvas id="hourlyWeekdayChart"></canvas>
+                </div>
+            </div>
+
+            <div class="sp-insp-card" style="margin-bottom:12px;">
+                <strong>曜日別ピーク平均比較</strong>
+                <div class="sp-chart-box">
+                    <canvas id="weekdayChart"></canvas>
+                </div>
+            </div>
+
+            <div class="sp-insp-card">
+                <strong>日別実測ログ（過去履歴）</strong>
+                <div id="date-buttons" class="sp-date-strip"></div>
+                <div id="daily-log-table-wrap"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weekly Report Modal -->
+    <div id="report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+        <div class="modal-content">
+            <div class="sp-modal-head">
+                <div>
+                    <h2 id="report-modal-title" class="sp-modal-title">週間レポート（全店集計・ピーク順位）</h2>
+                    <div id="report-period" class="sp-insp-meta"></div>
+                </div>
+                <button type="button" class="close-btn-pill" data-close-modal="report-modal">閉じる ✕</button>
+            </div>
+            <div id="report-content"></div>
+        </div>
+    </div>
+
+    <!-- Brand Comparison Modal -->
+    <div id="comparison-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="comparison-modal-title">
+        <div class="modal-content">
+            <div class="sp-modal-head">
+                <h2 id="comparison-modal-title" class="sp-modal-title">系列・ブランド横断比較（現在合計）</h2>
+                <button type="button" class="close-btn-pill" data-close-modal="comparison-modal">閉じる ✕</button>
+            </div>
+            <div id="comparison-brand-summary" class="sp-brand-grid"></div>
+            <div class="sp-chart-box">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Events Modal -->
+    <div id="events-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="events-modal-title">
+        <div class="modal-content">
+            <div class="sp-modal-head">
+                <h2 id="events-modal-title" class="sp-modal-title">イベント・キャンペーン速報</h2>
+                <button type="button" class="close-btn-pill" data-close-modal="events-modal">閉じる ✕</button>
+            </div>
+            <div id="all-events-container"></div>
+        </div>
+    </div>
+
+    {% if is_master %}
+    <!-- Master-Only Public-Safe SNS Draft Copy Modal -->
+    <div id="sns-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sns-modal-title">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="sp-modal-head">
+                <h2 id="sns-modal-title" class="sp-modal-title">SNS速報テキスト作成（公開許可項目のみ）</h2>
+                <button type="button" class="close-btn-pill" data-close-modal="sns-modal">閉じる ✕</button>
+            </div>
+            <p class="sp-insp-meta" style="margin:0 0 8px;">社内限定指標・POS内部詳細は除外し、公開サイトのリアルタイム上位実測値のみで生成しています。</p>
+            <textarea id="sns-preview-textarea" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--sp-border-strong);background:var(--bg);color:var(--text);font-family:inherit;font-size:12px;line-height:1.6;"></textarea>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+                <button type="button" id="sns-copy-btn" class="sp-primary-cta">テキストをコピー</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Bottom Non-Obstructive Toast -->
+    <div id="staff-bottom-toast" class="sp-bottom-toast hidden" role="status" aria-live="polite"></div>
+
+    <script>
+        window.APP_CONFIG = {
+            isStaff: true,
+            isMaster: {{ 'true' if is_master else 'false' }},
+            isStaffSession: true
+        };
+        window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
+        window.INITIAL_STATUS_DATA = {{ (initial_status_client if initial_status_client is defined else none) | tojson }};
+        window.STAFF_STORE_META = {{ ns_meta.map | tojson }};
+    </script>
+    <script src="/static/staff_monitor.js?v=1" defer></script>
+</body>
+</html>

@@ -1913,14 +1913,12 @@ def staff_monitor():
                 staff_init_status, local_db_mod=local_db, is_testing=bool(app.testing)
             )
             return render_template(
-                'index.html',
+                'staff_monitor.html',
                 is_staff=True,
                 is_master=is_master,
                 initial_status=staff_init_status,
                 initial_status_client=_client_status_payload(staff_init_status),
-                deferred_card_pool=_build_deferred_card_pool(staff_init_status, is_staff=True),
                 top_provenance=staff_top_prov,
-                published_scheduled=scheduled_articles.get_published_articles(),
                 scheduled_queue=sched_queue,
                 data_audit_report=audit_report,
                 editorial_preview=editorial_preview,
