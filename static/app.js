@@ -863,6 +863,17 @@
             document.documentElement.classList.toggle('theme-light', isLight);
             document.documentElement.setAttribute('data-scheme', isLight ? 'light' : 'dark');
             document.documentElement.setAttribute('data-density', isList ? 'list' : 'card');
+            // Purge any in-flight pill glide ghosts carrying previous theme RGB background colors
+            document.querySelectorAll('.an-pill-glide-ghost').forEach(g => {
+                try {
+                    if (typeof g.getAnimations === 'function') {
+                        g.getAnimations().forEach(a => a.cancel());
+                    }
+                } catch (e) {}
+                g.remove();
+            });
+            document.querySelectorAll('.is-pill-receiving').forEach(el => el.classList.remove('is-pill-receiving'));
+            document.querySelectorAll('.an-pill-glide-host').forEach(el => el.classList.remove('an-pill-glide-host'));
             document.querySelectorAll('.theme-pill-btn').forEach(btn => {
                 const bt = btn.dataset.theme;
                 const active = (bt === 'list' && isList) || (bt === 'light' && isLight && !isList) || (bt === 'default' && !isLight && !isList);
@@ -1821,7 +1832,16 @@
 
         function _prefersReducedMotion() {
             try {
-                return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    return true;
+                }
+                if (document.body) {
+                    const cs = window.getComputedStyle(document.body);
+                    if (cs && cs.animationName === 'none' && cs.transitionProperty === 'none') {
+                        return true;
+                    }
+                }
+                return false;
             } catch (e) {
                 return false;
             }
@@ -1892,6 +1912,7 @@
                 if (rect.height > 0 && rect.bottom >= -160 && rect.top <= vh + 260) {
                     map.set(el, {
                         top: rect.top,
+                        left: rect.left,
                         parentId: el.parentElement ? el.parentElement.id : ''
                     });
                     if (map.size >= 22) break;
@@ -1905,7 +1926,15 @@
             const isDesktopMultiColPinned = (window.innerWidth || 900) > 768;
             const fadeJobs = [];
             const moveJobs = [];
-            // Phase 1: Batch all DOM geometry reads first (zero interleaved read/write layout thrash)
+            // Phase 0: Cancel any in-flight WAAPI FLIP transforms BEFORE measuring resting grid geometry
+            prevTopMap.forEach((_, el) => {
+                if (el && el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
+                    try { el._anFlipAnim.cancel(); } catch (e) {}
+                    el._anFlipAnim = null;
+                    el.style.willChange = '';
+                }
+            });
+            // Phase 1: Batch all resting DOM geometry reads (zero interleaved read/write layout thrash)
             prevTopMap.forEach((prevInfo, el) => {
                 if (!el || !el.isConnected || typeof el.animate !== 'function') return;
                 const parentId = el.parentElement ? el.parentElement.id : '';
@@ -1917,38 +1946,38 @@
                 }
                 const newRect = el.getBoundingClientRect();
                 if (newRect.height <= 0) return;
+                const dx = (typeof prevInfo.left === 'number') ? (prevInfo.left - newRect.left) : 0;
                 const dy = prevInfo.top - newRect.top;
-                if (Math.abs(dy) < 3 || Math.abs(dy) > 960) return;
-                moveJobs.push({ el, dy });
+                if ((Math.abs(dx) < 3 && Math.abs(dy) < 3) || Math.abs(dy) > 960 || Math.abs(dx) > 1200) return;
+                moveJobs.push({ el, dx, dy });
             });
-            // Phase 2: Start compositor-only WAAPI animations
+            // Phase 2: Start compositor-only 2D WAAPI animations
             const dur = flipReason === 'reorder' ? 320 : 240;
             const curve = 'cubic-bezier(0.32, 0.72, 0, 1)';
             for (let i = 0; i < fadeJobs.length; i++) {
                 const el = fadeJobs[i];
-                if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
-                    try { el._anFlipAnim.cancel(); } catch (e) {}
-                }
                 try {
                     el._anFlipAnim = el.animate([{ opacity: 0.76 }, { opacity: 1 }], { duration: 150, easing: curve });
                 } catch (e) {}
             }
             for (let i = 0; i < moveJobs.length; i++) {
-                const { el, dy } = moveJobs[i];
-                if (el._anFlipAnim && typeof el._anFlipAnim.cancel === 'function') {
-                    try { el._anFlipAnim.cancel(); } catch (e) {}
-                }
+                const { el, dx, dy } = moveJobs[i];
                 try {
                     el.style.willChange = 'transform';
                     const anim = el.animate(
                         [
-                            { transform: `translate3d(0, ${dy}px, 0)` },
+                            { transform: `translate3d(${dx}px, ${dy}px, 0)` },
                             { transform: 'translate3d(0, 0, 0)' }
                         ],
                         { duration: dur, easing: curve }
                     );
                     el._anFlipAnim = anim;
-                    const clearWc = () => { el.style.willChange = ''; };
+                    const clearWc = () => {
+                        if (el._anFlipAnim === anim) {
+                            el._anFlipAnim = null;
+                        }
+                        el.style.willChange = '';
+                    };
                     if (anim && anim.finished && typeof anim.finished.then === 'function') {
                         anim.finished.then(clearWc, clearWc);
                     } else {
@@ -4271,8 +4300,13 @@
             };
             const freshOrderKeys = mainRankingItems.map((it, idx) => _holdKeyOf(it, idx));
             const actualRankMap = new Map();
-            freshOrderKeys.forEach((k, idx) => {
-                if (!actualRankMap.has(k)) actualRankMap.set(k, idx);
+            const actualDisplayRankMap = new Map();
+            mainRankingItems.forEach((it, idx) => {
+                const k = _holdKeyOf(it, idx);
+                if (!actualRankMap.has(k)) {
+                    actualRankMap.set(k, idx);
+                    actualDisplayRankMap.set(k, typeof it.rank === 'number' ? it.rank : idx);
+                }
             });
             const isAtTopIdle = (
                 !isInitialLoad &&
@@ -4338,18 +4372,24 @@
                 mainRankingItems.forEach((item, idx) => {
                     const hk = _holdKeyOf(item, idx);
                     const actualIdx = actualRankMap.has(hk) ? actualRankMap.get(hk) : idx;
+                    const displayRank = actualDisplayRankMap.has(hk)
+                        ? actualDisplayRankMap.get(hk)
+                        : (typeof item.rank === 'number' ? item.rank : actualIdx);
                     item.store._isRankDrifted = (actualIdx !== idx);
                     const hasGuests = ((item.store.women || 0) + (item.store.men || 0)) > 0;
-                    renderStore(item.store, idx, null, false, actualIdx, item.isDup, allowHero && idx === 0 && hasGuests);
+                    renderStore(item.store, idx, null, false, displayRank, item.isDup, allowHero && idx === 0 && hasGuests);
                 });
             } else {
                 const rankingFrag = document.createDocumentFragment();
                 mainRankingItems.forEach((item, idx) => {
                     const hk = _holdKeyOf(item, idx);
                     const actualIdx = actualRankMap.has(hk) ? actualRankMap.get(hk) : idx;
+                    const displayRank = actualDisplayRankMap.has(hk)
+                        ? actualDisplayRankMap.get(hk)
+                        : (typeof item.rank === 'number' ? item.rank : actualIdx);
                     item.store._isRankDrifted = (actualIdx !== idx);
                     const hasGuests = ((item.store.women || 0) + (item.store.men || 0)) > 0;
-                    renderStore(item.store, idx, rankingFrag, false, actualIdx, item.isDup, allowHero && idx === 0 && hasGuests);
+                    renderStore(item.store, idx, rankingFrag, false, displayRank, item.isDup, allowHero && idx === 0 && hasGuests);
                 });
                 rankingList.replaceChildren(rankingFrag);
             }
@@ -6296,6 +6336,10 @@
                     return;
                 }
                 selectedInspectorStore = key;
+                if (!IS_STAFF && pinnedStores.includes(key)) {
+                    lastPinnedStoreName = key;
+                    syncPinWatchPromptUI(key);
+                }
                 trackEvent('store_open', key);
                 const list = (Array.isArray(lastInspectorVisibleStores) && lastInspectorVisibleStores.length > 0)
                     ? lastInspectorVisibleStores

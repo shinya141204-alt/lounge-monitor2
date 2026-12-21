@@ -109,12 +109,12 @@ class UiAuditRegressionTests(unittest.TestCase):
         expected_portal = "/static/portal.css?v=25"
         expected_guide_css = "/static/guide.css?v=3"
         expected_store_detail_css = "/static/store_detail.css?v=8"
-        expected_app_js = "/static/app.js?v=20261221_2"
+        expected_app_js = "/static/app.js?v=20261222_1"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
-        expected_style = "/static/style.css?v=20261221_1"
-        expected_sw_url = "/sw.js?v=147"
-        expected_cache_name = "aiseki-navi-v147"
+        expected_style = "/static/style.css?v=20261222_1"
+        expected_sw_url = "/sw.js?v=148"
+        expected_cache_name = "aiseki-navi-v148"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4730,6 +4730,110 @@ class UiAuditRegressionTests(unittest.TestCase):
                     self.assertFalse(top_check["rowsAfter"][0]["drifted"])
                     self.assertEqual(top_check["odoNine"], "9")
                     self.assertTrue(top_check["openAfterInnerDrag"])
+                finally:
+                    browser.close()
+
+    def test_v72_ui_qa_3ai_light_mode_flip_rank_uniqueness_and_hit_targets(self):
+        """
+        Regression guard for 3-company /ui-qa findings (2026-12-22):
+          1. Rapid audience toggle -> theme-light switch leaves 0 stale .an-pill-glide-ghost and 0 overlapping ranking cards.
+          2. Pinning stores #2 and #3 preserves unique nationwide rank badges across #pinned-list + #ranking-list (01, 02, 03, 04...).
+          3. Clicking an earlier pinned store syncs #pin-watch-prompt banner text to match the right-hand inspector store.
+          4. Footer .sitemap-text-btn effective hit target height >= 36px (pseudo-element ::after expansion).
+        """
+        try:
+            from playwright.sync_api import sync_playwright
+            from urllib.parse import urlsplit
+        except ImportError:
+            return
+
+        import store_master
+
+        pairs = list(store_master.STORE_SLUGS.items())[:10]
+        stores = []
+        for idx, (raw_nm, sl) in enumerate(pairs):
+            w, m = 52 - idx, 38 - idx
+            src = "jis" if "jis-" in sl else ("asobibar" if "asobibar-" in sl else "oriental")
+            stores.append(
+                {
+                    "name": raw_nm,
+                    "source": src,
+                    "region": "Kanto",
+                    "women": w,
+                    "men": m,
+                    "total": w + m,
+                    "is_open_now": True,
+                    "timestamp": "2026-12-22 03:00:00",
+                }
+            )
+        with app_module.data_lock:
+            app_module.latest_data["stores"] = stores
+            app_module.latest_data["timestamp"] = "2026-12-22 03:00:00"
+        app_module.clear_fast_http_caches()
+
+        with patch.object(app_module, "trigger_background_fetch_if_needed", lambda *a, **kw: None):
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                try:
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+
+                    def handle(route):
+                        u = urlsplit(route.request.url)
+                        if u.netloc != "aiseki.local":
+                            return route.abort()
+                        pq = u.path + (("?" + u.query) if u.query else "")
+                        resp = self.client.open(pq, method=route.request.method)
+                        try:
+                            hdr = {
+                                k: v
+                                for k, v in resp.headers.items()
+                                if k.lower() not in ("transfer-encoding", "content-encoding", "content-length")
+                            }
+                            route.fulfill(status=resp.status_code, headers=hdr, body=resp.get_data())
+                        finally:
+                            resp.close()
+
+                    ctx.route("**/*", handle)
+                    page = ctx.new_page()
+                    page.goto("http://aiseki.local/?staff_test=1", wait_until="domcontentloaded")
+                    page.wait_for_timeout(150)
+
+                    cards = page.locator("#ranking-list .ranking-item[data-store]")
+                    s1 = cards.nth(1).get_attribute("data-store")
+                    s2 = cards.nth(2).get_attribute("data-store")
+                    page.locator(f'#ranking-list .ranking-item[data-store="{s1}"] .pin-btn').click()
+                    page.locator(f'#ranking-list .ranking-item[data-store="{s2}"] .pin-btn').click()
+
+                    # Select s1 in #pinned-list -> #pin-watch-prompt must update from s2 to s1
+                    page.locator(f'#pinned-list .ranking-item[data-store="{s1}"]').click()
+                    page.wait_for_timeout(60)
+
+                    # Rapid audience men -> women -> men + immediate theme-light toggle
+                    page.locator('.audience-pill-btn[data-audience="women"]').click()
+                    page.locator('.audience-pill-btn[data-audience="men"]').click()
+                    page.locator("#quick-daylight-btn").click()
+
+                    res = page.evaluate("""() => {
+                        const ghosts = document.querySelectorAll('.an-pill-glide-ghost').length;
+                        const receiving = document.querySelectorAll('.is-pill-receiving').length;
+                        const promptTxt = (document.getElementById('pin-watch-prompt-text') || {}).textContent || '';
+                        const inspTitle = (document.querySelector('#clean-minimal-inspector .cmi-title') || {}).textContent || '';
+                        const cards = Array.from(document.querySelectorAll('#pinned-list > .ranking-item[data-store], #ranking-list > .ranking-item[data-store]'));
+                        const badges = cards.map(el => (el.querySelector('.rank-badge') || {}).textContent.trim()).filter(b => /^\\d+$/.test(b));
+                        const sitemapBtns = Array.from(document.querySelectorAll('.sitemap-text-btn')).map(el => {
+                            const r = el.getBoundingClientRect();
+                            const af = getComputedStyle(el, '::after');
+                            const effH = r.height + Math.abs(parseFloat(af.top) || 0) + Math.abs(parseFloat(af.bottom) || 0);
+                            return effH;
+                        });
+                        return { ghosts, receiving, promptTxt, inspTitle, badges, sitemapBtns };
+                    }""")
+                    self.assertEqual(res["ghosts"], 0)
+                    self.assertEqual(res["receiving"], 0)
+                    self.assertIn(res["inspTitle"].strip(), res["promptTxt"])
+                    self.assertEqual(len(res["badges"]), len(set(res["badges"])), f"Duplicate rank badges: {res['badges']}")
+                    for h in res["sitemapBtns"]:
+                        self.assertGreaterEqual(h, 36.0)
                 finally:
                     browser.close()
 

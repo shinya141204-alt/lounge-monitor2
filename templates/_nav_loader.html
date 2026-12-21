@@ -570,7 +570,7 @@
             } else if (!window.__swRegistered && !hasStaffTestQuery()) {
                 window.__swRegistered = true;
                 var registerSwIdle = function() {
-                    navigator.serviceWorker.register('/sw.js?v=147', { updateViaCache: 'none' }).then(function(reg) {
+                    navigator.serviceWorker.register('/sw.js?v=148', { updateViaCache: 'none' }).then(function(reg) {
                         // Throttle explicit SW update checks to once per 10 minutes per tab session
                         try {
                             var KEY = 'aiseki_sw_update_at';

@@ -1781,7 +1781,7 @@ class FullAuditRegressionTests(unittest.TestCase):
         sw_resp = self.client.get('/sw.js')
         try:
             sw_txt = sw_resp.data.decode('utf-8')
-            self.assertIn("CACHE_NAME = 'aiseki-navi-v147'", sw_txt)
+            self.assertIn("CACHE_NAME = 'aiseki-navi-v148'", sw_txt)
             self.assertIn("event.waitUntil", sw_txt)
         finally:
             sw_resp.close()
@@ -4758,8 +4758,8 @@ class AIUltraGrowthSuiteTests(unittest.TestCase):
         app_module.clear_fast_http_caches()
         home_html = self.client.get('/').data.decode('utf-8')
         self.assertIn('calm.css?v=76', home_html)
-        self.assertIn('app.js?v=20261221_2', home_html)
-        self.assertIn('/sw.js?v=147', home_html)
+        self.assertIn('app.js?v=20261222_1', home_html)
+        self.assertIn('/sw.js?v=148', home_html)
 
         # 2. TikTok 9:16 Safe-Zone Reel Templates & Captions (zero bare 'オリエンタル' or 'OLG')
         sample_stores = [

@@ -4892,7 +4892,7 @@ body.theme-light .menu-sub-link:hover {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .sitemap-col a,
@@ -4905,7 +4905,17 @@ body.theme-light .menu-sub-link:hover {
     padding: 0;
     cursor: pointer;
     font-family: inherit;
+    position: relative;
     transition: color 0.15s ease;
+}
+
+.sitemap-text-btn::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    bottom: -10px;
+    left: -6px;
+    right: -6px;
 }
 
 .sitemap-col a:hover,
