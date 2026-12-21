@@ -296,7 +296,7 @@ body.theme-light {
     width: 11px;
     height: 11px;
     margin-left: 5px;
-    border: 2px solid var(--calm-border-strong, rgba(255, 255, 255, 0.16));
+    border: 1.5px solid var(--calm-border-strong, rgba(255, 255, 255, 0.16));
     border-top-color: currentColor;
     border-radius: 50%;
     animation: portal-nav-spin 0.55s linear infinite;
@@ -1491,7 +1491,7 @@ body.theme-light .mobile-bottom-tabbar .mbt-item:visited {
     border: none;
     border-top: 1px solid var(--calm-border-strong, rgba(255, 255, 255, 0.16));
     border-radius: 24px 24px 0 0;
-    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.48);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.28), 0 -0.5px 0 rgba(255, 255, 255, 0.08);
     box-sizing: border-box;
 }
 
@@ -1798,3 +1798,5 @@ body:not(.staff-mode) .seo-portal-section {
     content-visibility: auto;
     contain-intrinsic-size: auto 360px;
 }
+
+body { -webkit-font-smoothing: antialiased; }

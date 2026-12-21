@@ -109,12 +109,12 @@
 
     <link rel="icon" type="image/png" href="/static/icon-192.png?v=3">
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
-    <link rel="stylesheet" href="/static/portal.css?v=25">
+    <link rel="stylesheet" href="/static/portal.css?v=26">
     <meta name="color-scheme" content="dark light">
     <script blocking="render">try{if(localStorage.getItem('olg_view_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
-    <link rel="stylesheet" href="/static/style.css?v=20261222_1">
+    <link rel="stylesheet" href="/static/style.css?v=20261222_2">
     <link rel="stylesheet" href="/static/store_detail.css?v=8">
-    <link rel="stylesheet" href="/static/calm.css?v=76">
+    <link rel="stylesheet" href="/static/calm.css?v=77">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
@@ -3609,7 +3609,7 @@
 
             async function syncBackgroundPushSubscription(condToUse) {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-                const reg = await navigator.serviceWorker.register('/sw.js?v=148', { updateViaCache: 'none' });
+                const reg = await navigator.serviceWorker.register('/sw.js?v=149', { updateViaCache: 'none' });
                 await navigator.serviceWorker.ready;
                 let sub = await reg.pushManager.getSubscription();
                 if (!sub) {

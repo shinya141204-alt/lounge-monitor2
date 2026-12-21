@@ -602,3 +602,8 @@ body.theme-light .master-global-dock {
         font-size: 0.76rem;
     }
 }
+
+body { -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

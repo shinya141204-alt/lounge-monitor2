@@ -3370,7 +3370,14 @@
                     momTag.innerHTML = `<span class="moat-dot" aria-hidden="true"></span>${escapeHtml(stripBadgeEmojiPrefix(ladiesEval.badge))}`;
                     momTag.title = ladiesEval.title || '';
                 } else if (wDiff >= 1) {
-                    momTag.classList.remove('hidden');
+                    const hideDupOnBento = (
+                        !IS_STAFF &&
+                        currentAudience !== 'women' &&
+                        wDiff >= 2 &&
+                        !document.body.classList.contains('theme-list') &&
+                        !document.body.classList.contains('compact-mode')
+                    );
+                    momTag.classList.toggle('hidden', hideDupOnBento);
                     momTag.innerHTML = `${UI_SVG_ARROW_NE}+${wDiff}名`;
                     momTag.title = `直近約15分で女性が+${wDiff}名増えています`;
                 } else if (votes.smooth > 0 && votes.smooth >= (votes.waiting || 0)) {

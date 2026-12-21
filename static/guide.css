@@ -1027,7 +1027,7 @@ body.theme-light .decision-card {
     line-height: 1.68;
     margin: 0 0 10px 0;
     padding-left: 12px;
-    border-left: 2px solid var(--border-strong);
+    border-left: 1.5px solid var(--border-strong);
 }
 .dialogue-text:last-child {
     margin-bottom: 0;
@@ -1160,4 +1160,9 @@ body.theme-light .c-card {
     border-radius: 18px;
     padding: 18px 20px;
     margin: 18px 0;
+}
+
+body { -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

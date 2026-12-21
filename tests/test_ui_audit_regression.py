@@ -105,16 +105,16 @@ class UiAuditRegressionTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_cache_busting_sync_across_templates_and_service_worker(self):
         """全テンプレートと static/sw.js のアセットバージョンが完全同期し、immutable ヘッダが正しく付与されること"""
-        expected_calm = "/static/calm.css?v=76"
-        expected_portal = "/static/portal.css?v=25"
-        expected_guide_css = "/static/guide.css?v=3"
+        expected_calm = "/static/calm.css?v=77"
+        expected_portal = "/static/portal.css?v=26"
+        expected_guide_css = "/static/guide.css?v=4"
         expected_store_detail_css = "/static/store_detail.css?v=8"
-        expected_app_js = "/static/app.js?v=20261222_1"
+        expected_app_js = "/static/app.js?v=20261222_2"
         expected_cta_js = "/static/cta_tracker.js?v=9"
         expected_aff_js = "/static/affiliate_config.js?v=18"
-        expected_style = "/static/style.css?v=20261222_1"
-        expected_sw_url = "/sw.js?v=148"
-        expected_cache_name = "aiseki-navi-v148"
+        expected_style = "/static/style.css?v=20261222_2"
+        expected_sw_url = "/sw.js?v=149"
+        expected_cache_name = "aiseki-navi-v149"
 
         templates_dir = os.path.join(PROJECT_ROOT, "templates")
         calm_seen = 0
@@ -4836,6 +4836,40 @@ class UiAuditRegressionTests(unittest.TestCase):
                         self.assertGreaterEqual(h, 36.0)
                 finally:
                     browser.close()
+
+    def test_v72_apple_craft_concentric_radii_safari_backdrop_and_kicker_dedup(self):
+        """v72 (/apple-craft): 全CSSの -webkit-backdrop-filter 併記・transition:all ゼロ・AI紫グラデ排除・同心円角丸・重複+N名抑制を検証"""
+        import pathlib
+        css_files = [
+            "calm.css",
+            "style.css",
+            "portal.css",
+            "guide.css",
+            "staff_monitor.css",
+            "staff_workspace.css",
+            "store_detail.css",
+        ]
+        for fname in css_files:
+            txt = (pathlib.Path(PROJECT_ROOT) / "static" / fname).read_text(encoding="utf-8")
+            self.assertIsNone(
+                re.search(r"transition\s*:\s*all\b", txt),
+                f"{fname} contains forbidden transition: all",
+            )
+            self.assertIsNone(
+                re.search(r"linear-gradient\([^)]*(#8b5cf6|#6366f1|#ec4899|#d946ef)", txt, re.IGNORECASE),
+                f"{fname} contains forbidden AI-slop purple/pink gradient",
+            )
+            if re.search(r"(?<![-\w])backdrop-filter\s*:", txt):
+                self.assertIn("-webkit-backdrop-filter", txt, f"{fname} missing Safari -webkit-backdrop-filter")
+
+        calm_txt = (pathlib.Path(PROJECT_ROOT) / "static" / "calm.css").read_text(encoding="utf-8")
+        self.assertIn("--ac-ease-out: cubic-bezier(0.23, 1, 0.32, 1)", calm_txt)
+        self.assertIn("--ac-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1)", calm_txt)
+        self.assertIn('content: "表示中 · ";', calm_txt)
+        self.assertIn("transform: scale(0.97);", calm_txt)
+
+        app_js = (pathlib.Path(PROJECT_ROOT) / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("hideDupOnBento", app_js)
 
 
 if __name__ == "__main__":

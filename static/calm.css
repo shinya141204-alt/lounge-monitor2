@@ -568,7 +568,7 @@ body.theme-light .editorial-ref-note a {
 }
 
 body:not(.theme-light) .lead-box {
-    border-left: 3px solid rgba(200, 164, 110, 0.6) !important;
+    border-left: 1.5px solid rgba(200, 164, 110, 0.6) !important;
 }
 
 body:not(.theme-light) .article-card:hover,
@@ -586,7 +586,7 @@ body:not(.theme-light) .article-card-item::before {
 
 body:not(.theme-light) .articles-modal-content {
     background: var(--calm-bg) !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.30), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
 }
 
 /* ---------- 7. 見出し：アクセントの下線を細く・落ち着いた色に ---------- */
@@ -1045,7 +1045,7 @@ body.theme-light .momentum-legend-pill {
     width: 11px;
     height: 11px;
     margin-left: 5px;
-    border: 2px solid rgba(140, 107, 63, 0.3);
+    border: 1.5px solid rgba(140, 107, 63, 0.3);
     border-top-color: currentColor;
     border-radius: 50%;
     animation: calm-nav-spin 0.55s linear infinite !important;
@@ -1191,7 +1191,7 @@ body:not(.theme-light) .crown-tag {
 body:not(.theme-light) .best-pick-banner {
     background: var(--calm-surface-2) !important;
     border: 1px solid rgba(200, 164, 110, 0.35) !important;
-    border-left: 3px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
 }
 
 body:not(.theme-light) .best-pick-title {
@@ -1259,7 +1259,7 @@ body:not(.theme-light) .article-body h2,
 body:not(.theme-light) .content-box h2,
 body:not(.theme-light) .guide-box h2 {
     background: transparent !important;
-    border-left: 2px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
     border-bottom: 1px solid var(--calm-border) !important;
     border-radius: 0 !important;
     padding: 4px 0 8px 12px !important;
@@ -1299,7 +1299,7 @@ body:not(.theme-light) .related-article-card {
 
 body:not(.theme-light) .article-lead,
 body:not(.theme-light) .lead-box {
-    border-left: 3px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
 }
 
 body:not(.theme-light) .aff-btn,
@@ -1331,7 +1331,7 @@ body:not(.theme-light) .data-table th {
 
 .official-notice-box {
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-left: 3px solid rgba(200, 164, 110, 0.65);
+    border-left: 1.5px solid rgba(200, 164, 110, 0.65);
     border-radius: 10px;
     padding: 12px 15px;
     margin: 14px 0;
@@ -1764,7 +1764,7 @@ body.theme-light .live-banner-metrics strong {
 /* コラム共通：現場のリアルな会話・心の声ボックス（dialogue-box） */
 .dialogue-box {
     background: rgba(255, 255, 255, 0.03);
-    border-left: 3px solid rgba(200, 164, 110, 0.6);
+    border-left: 1.5px solid rgba(200, 164, 110, 0.6);
     border-radius: 0 10px 10px 0;
     padding: 14px 18px;
     margin: 18px 0;
@@ -2952,13 +2952,13 @@ body.theme-light .store-area-badge {
 
 body.theme-light .article-lead,
 body.theme-light .lead-box {
-    border-left: 3px solid var(--calm-light-accent) !important;
+    border-left: 1.5px solid var(--calm-light-accent) !important;
 }
 
 body.theme-light .best-pick-banner {
     background: var(--calm-light-surface-2) !important;
     border: 1px solid rgba(117, 85, 40, 0.35) !important;
-    border-left: 3px solid var(--calm-light-accent) !important;
+    border-left: 1.5px solid var(--calm-light-accent) !important;
 }
 
 body.theme-light .top-nav-bar,
@@ -3011,7 +3011,7 @@ body.theme-light .article-box h2,
 body.theme-light .content-box h2,
 body.theme-light .guide-box h2 {
     background: transparent !important;
-    border-left: 3px solid var(--calm-light-accent) !important;
+    border-left: 1.5px solid var(--calm-light-accent) !important;
     border-bottom: 1px solid var(--calm-light-border-strong) !important;
     border-radius: 0 !important;
     padding: 4px 0 8px 12px !important;
@@ -4274,7 +4274,7 @@ body:not(.theme-light) .article-box h2,
 body:not(.theme-light) .content-box h2,
 body:not(.theme-light) .guide-box h2 {
     background: transparent !important;
-    border-left: 3px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
     border-bottom: 1px solid var(--calm-border-strong) !important;
     border-radius: 0 !important;
     padding: 4px 0 9px 13px !important;
@@ -4284,7 +4284,7 @@ body:not(.theme-light) .guide-box h2 {
 .dialogue-box {
     position: relative;
     padding: 16px 18px 16px 38px !important;
-    border-left: 3px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
     background: var(--calm-surface-2) !important;
     border-top: 1px solid var(--calm-border);
     border-right: 1px solid var(--calm-border);
@@ -4311,7 +4311,7 @@ body:not(.theme-light) .guide-box h2 {
 body.theme-light .dialogue-box {
     background: var(--calm-light-surface-2) !important;
     border-color: var(--calm-light-border) !important;
-    border-left: 3px solid var(--calm-light-accent) !important;
+    border-left: 1.5px solid var(--calm-light-accent) !important;
     color: var(--calm-light-text) !important;
 }
 
@@ -4324,7 +4324,7 @@ body.theme-light .dialogue-box::before {
     position: relative;
     background: var(--calm-surface) !important;
     border: 1px solid rgba(200, 164, 110, 0.38) !important;
-    border-top: 3px solid var(--calm-accent) !important;
+    border-top: 1.5px solid var(--calm-accent) !important;
     border-radius: 0 0 12px 12px !important;
     padding: 18px 20px !important;
     color: var(--calm-text) !important;
@@ -4333,7 +4333,7 @@ body.theme-light .dialogue-box::before {
 body.theme-light .mechanism-thesis-box {
     background: #ffffff !important;
     border: 1px solid rgba(110, 79, 35, 0.36) !important;
-    border-top: 3px solid var(--calm-light-accent) !important;
+    border-top: 1.5px solid var(--calm-light-accent) !important;
     color: var(--calm-light-text) !important;
 }
 
@@ -4344,14 +4344,14 @@ body.theme-light .mechanism-thesis-label {
 body:not(.theme-light) .mechanism-note-box {
     background: var(--calm-surface-2) !important;
     border: 1px solid var(--calm-border-strong) !important;
-    border-left: 3px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
     color: var(--calm-text) !important;
 }
 
 body.theme-light .mechanism-note-box {
     background: var(--calm-light-surface-2) !important;
     border: 1px solid var(--calm-light-border-strong) !important;
-    border-left: 3px solid var(--calm-light-accent) !important;
+    border-left: 1.5px solid var(--calm-light-accent) !important;
     color: var(--calm-light-text) !important;
 }
 
@@ -4795,11 +4795,11 @@ body.theme-light .moat-pill.tone-standing {
     padding: 8px 12px !important;
     margin-bottom: 10px !important;
     border-radius: 8px !important;
-    border-left: 3px solid var(--calm-accent) !important;
+    border-left: 1.5px solid var(--calm-accent) !important;
 }
 
 body.theme-light .concierge-quick-banner {
-    border-left: 3px solid var(--calm-light-accent) !important;
+    border-left: 1.5px solid var(--calm-light-accent) !important;
 }
 
 body.theme-light.audience-women .concierge-quick-banner {
@@ -11334,7 +11334,7 @@ body.compact-mode .store-name {
     body:not(.theme-light):not(.staff-mode) .article-box > .lead-box {
         background: transparent !important;
         border: none !important;
-        border-left: 2px solid var(--calm-border-strong) !important;
+        border-left: 1.5px solid var(--calm-border-strong) !important;
         border-radius: 0 !important;
         padding: 2px 0 2px 12px !important;
     }
@@ -11342,7 +11342,7 @@ body.compact-mode .store-name {
     body.theme-light:not(.staff-mode) .article-box > .lead-box {
         background: transparent !important;
         border: none !important;
-        border-left: 2px solid var(--calm-light-border-strong) !important;
+        border-left: 1.5px solid var(--calm-light-border-strong) !important;
         border-radius: 0 !important;
         padding: 2px 0 2px 12px !important;
     }
@@ -11548,7 +11548,7 @@ body:not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list {
 body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item {
     background: var(--calm-surface) !important;
     border: 1px solid var(--calm-border-strong) !important;
-    border-left: 3px solid #fbbf24 !important;
+    border-left-width: 1px !important;
     border-radius: 14px !important;
     padding: 12px 15px !important;
 }
@@ -11556,7 +11556,7 @@ body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) #pin
 body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item {
     background: #ffffff !important;
     border: 1px solid var(--calm-light-border-strong) !important;
-    border-left: 3px solid #d97706 !important;
+    border-left-width: 1px !important;
     border-radius: 14px !important;
     padding: 12px 15px !important;
     box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04) !important;
@@ -11915,11 +11915,11 @@ body.theme-light.staff-mode:not(.theme-list):not(.compact-mode) .ranking-item {
 }
 
 body:not(.theme-light).staff-mode:not(.theme-list):not(.compact-mode) .ranking-item.pinned-item {
-    border-left: 3px solid #fbbf24 !important;
+    border-left-width: 1px !important;
 }
 
 body.theme-light.staff-mode:not(.theme-list):not(.compact-mode) .ranking-item.pinned-item {
-    border-left: 3px solid #d97706 !important;
+    border-left-width: 1px !important;
 }
 
 body.staff-mode:not(.theme-list):not(.compact-mode) .ranking-item > .rank-badge {
@@ -18060,13 +18060,13 @@ body.theme-light:not(.staff-mode) .header-controls :is(.header-btn, #quick-dayli
 @media (min-width: 1024px) {
     body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item.is-inspector-selected {
         border-color: rgba(244, 244, 245, 0.55) !important;
-        border-left: 3px solid #fbbf24 !important;
+        border-left-width: 1px !important;
         box-shadow: 0 0 0 1px rgba(244, 244, 245, 0.48), 0 8px 22px rgba(0, 0, 0, 0.28) !important;
     }
 
     body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item.is-inspector-selected {
         border-color: #18181b !important;
-        border-left: 3px solid #d97706 !important;
+        border-left-width: 1px !important;
         box-shadow: 0 0 0 1px #18181b, 0 8px 22px rgba(15, 15, 20, 0.09) !important;
     }
 }
@@ -18093,5 +18093,46 @@ body.theme-light:not(.staff-mode) .header-controls :is(.header-btn, #quick-dayli
     body.theme-light:not(.staff-mode) .mobile-bottom-tabbar {
         background: #ffffff !important;
         border-top: 1px solid rgba(24, 24, 27, 0.32) !important;
+    }
+}
+
+/* ==========================================================================
+   Apple Craft v72 Polish: Concentric Radii, Tactile Direct Manipulation,
+   & Self-Discoverable PC Split Inspector Selection Affordance
+   ========================================================================== */
+:root {
+    --ac-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ac-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Concentric Geometry on PC Inspector & Mobile Sheet (R_outer 20px = R_inner 12px + 8px rhythm) */
+body:not(.staff-mode) #clean-minimal-inspector {
+    border-radius: 20px;
+}
+body:not(.staff-mode) #clean-minimal-inspector :is(.cmi-metrics-box, .cmi-forecast-mini, .cmi-embedded-chart, .cmi-curve-wrap, .cmi-hop-box) {
+    border-radius: 12px;
+}
+
+/* Direct Manipulation Tactile Press Physics (110ms spring-out response, explicit compositor properties) */
+body:not(.staff-mode) :is(.audience-pill-btn, .header-btn, .c-pill, .cmi-store-page-link, .cmi-primary-cta, .cmi-line-consult-btn, .cmi-day-btn, .cmi-hop-btn, .pin-watch-cta, .close-btn-pill) {
+    transition: transform 110ms var(--ac-ease-out), background-color 160ms var(--ac-ease-out), color 160ms var(--ac-ease-out), border-color 160ms var(--ac-ease-out), opacity 160ms var(--ac-ease-out);
+}
+body:not(.staff-mode) :is(.audience-pill-btn, .header-btn, .c-pill, .cmi-store-page-link, .cmi-primary-cta, .cmi-line-consult-btn, .cmi-day-btn, .cmi-hop-btn, .pin-watch-cta, .close-btn-pill):active {
+    transform: scale(0.97);
+}
+
+/* PC 2-Pane Selected Card: Uniform Apple Focus Ring (distinct from ★ pin icon) + Clear '表示中 · 詳細' Affordance */
+@media (min-width: 1024px) {
+    body:not(.theme-light):not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item.is-inspector-selected {
+        border-color: rgba(244, 244, 245, 0.72) !important;
+        box-shadow: 0 0 0 1px rgba(244, 244, 245, 0.45), 0 8px 24px rgba(0, 0, 0, 0.24) !important;
+    }
+    body.theme-light:not(.staff-mode):not(.theme-list):not(.compact-mode) #pinned-list > .ranking-item.pinned-item.is-inspector-selected {
+        border-color: #18181b !important;
+        box-shadow: 0 0 0 1px #18181b, 0 8px 24px rgba(15, 15, 20, 0.08) !important;
+    }
+    body:not(.staff-mode):not(.theme-list):not(.compact-mode) :is(#ranking-list, #pinned-list, #preopen-ranking-list) .ranking-item.is-inspector-selected .detail-label-public::before {
+        content: "表示中 · ";
+        font-weight: 700;
     }
 }
