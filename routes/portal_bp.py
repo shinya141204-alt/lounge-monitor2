@@ -2740,6 +2740,12 @@ def guide_kyoto_kobe_sannomiya():
     return _render_scheduled_guide('kyoto-kobe-sannomiya')
 
 
+@portal_bp.route('/guide/holiday-lounge-strategy')
+def guide_holiday_lounge_strategy():
+    """Scheduled editorial data study comparing pre-holiday Sunday nights and public holiday nights across 49 seated lounges."""
+    return _render_scheduled_guide('holiday-lounge-strategy')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""

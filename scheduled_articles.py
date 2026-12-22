@@ -500,6 +500,30 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "holiday-lounge-strategy",
+        "path": "/guide/holiday-lounge-strategy",
+        "template": "guide_holiday_lounge_strategy.html",
+        "publish_at": "2026-12-23 19:00:00",
+        "publish_at_ja": "2026年12月23日(水) 19:00",
+        "lastmod": "2026-12-23",
+        "eyecatch_jpg": "/static/eyecatch-holiday-lounge-strategy.jpg",
+        "eyecatch_webp": "/static/eyecatch-holiday-lounge-strategy.webp",
+        "badge": "祝前日・祝日実測",
+        "read_time": "約7分で読める",
+        "tag_primary": ("tag-pink", "着席49店舗・23日間比較"),
+        "tag_secondary": ("tag-cyan", "祝前日0時台・祝日1.8倍"),
+        "title": "祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日の女性平均は比較日曜の約1.8倍",
+        "short_title": "祝日・祝前日の相席ラウンジはいつ行く？｜49店舗実測",
+        "desc": "「祝前日は金曜くらい」「祝日は日曜と同じで人が少ない」は本当か。着席49店舗・23日間の営業時間内ログ（86,009件）から、日曜祝前の23時台62.7名（土曜と同値）と0時台の男＞女率42.0%、月曜祝日の女性平均23.5名（比較日曜の約1.8倍・水曜超え）と日〜木料金・閉店時刻の境目を検証しました。",
+        "x_title": "祝日・祝前日の相席ラウンジはいつ行く？｜49店舗実測",
+        "x_main_text": (
+            "日曜祝前の相席ラウンジ、実は金曜より土曜に近く、23時台は土曜と同じ女性平均62.7名（着席49店実測）。\n\n"
+            "しかも0時台の男＞女率は金曜52.5%・土曜52.8%に対し42.0%。\n"
+            "一方の月曜祝日は比較日曜の約1.8倍で水曜超え。詳細はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 

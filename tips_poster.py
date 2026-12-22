@@ -388,10 +388,16 @@ TIPS_LIST = [
         "京都と神戸の相席ラウンジは、大阪に吸われて弱いわけではなかった。\n"
         "20時台の女性比は神戸72.5%・京都69.2%、単価も22時前なら大阪駅前より100〜200円安い。ただ金土23時台で男余り（74〜78%）へ傾くため、時計で使い分けるのが効く。"
     ),
+    # 86: 祝日・祝前日の相席ラウンジ（日曜祝前は土曜並み・月曜祝日は比較日曜の約1.8倍）
+    (
+        "「祝前日は金曜くらい」「祝日は日曜と同じで少ない」は逆。着席49店の実測では日曜祝前の20〜23時台女性平均は52.5名で土曜（53.7名）並み。\n"
+        "月曜祝日は23.5名と比較日曜（13.3名）の約1.8倍・水曜超えだが、23時半にかけ急に引く。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日は比較日曜の約1.8倍", "/guide/holiday-lounge-strategy"),
     ("京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転", "/guide/kyoto-kobe-sannomiya"),
     ("深夜2時〜翌5時の相席ラウンジは誰がいるのか｜0時台の男余りと4時台の再逆転", "/guide/late-night-first-train"),
     ("月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測", "/guide/monday-tuesday-lounge"),
@@ -598,6 +604,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("kyoto-kobe-sannomiya"):
             return ("京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転", "/guide/kyoto-kobe-sannomiya")
         return ("梅田キタと難波ミナミ｜大阪全9店舗の南北ハシゴ", "/guide/osaka-kita-vs-minami")
+    if idx == 86:
+        import scheduled_articles
+        if scheduled_articles.is_published("holiday-lounge-strategy"):
+            return ("祝日・祝前日の相席ラウンジはいつ行く？｜49店舗実測", "/guide/holiday-lounge-strategy")
+        return ("日曜日の相席ラウンジは行くべきか？｜21時半の撤退急落と、月曜休みの隠れ狙い目", "/guide/sunday-lounge-strategy")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -868,6 +879,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "monday_tuesday_lounge", "lens": "『月曜・火曜はガラガラだから水木まで待て』という定説の裏で、大型旗艦14店は月火でも89.5%が女性10名以上を保ち、中小型47店だけが半数割れするという週前半の二極化", "related_path": "/guide/monday-tuesday-lounge"},
     {"key": "late_night_first_train", "lens": "『深夜ほど終電を逃した男ばかり』というイメージとは逆に、男余りのピークは0時台で、翌4時台は深夜単価と帰宅判断で男性の減り方が大きくなり女性比率61.0%へ上がる始発前の再逆転", "related_path": "/guide/late-night-first-train"},
     {"key": "kyoto_kobe_sannomiya", "lens": "京都（河原町）と神戸（三宮）は20〜22時なら大阪駅前より安く女性比も約7割あるのに、23時台の2軒目男性流入で7〜8割が男余りへ傾く『時計で使い分ける京阪神の夜』", "related_path": "/guide/kyoto-kobe-sannomiya"},
+    {"key": "holiday_lounge_strategy", "lens": "『祝前日は金曜並み・祝日は日曜並み』の思い込みとは逆に、日曜祝前は土曜並みの人波で0時台男＞女率42.0%、月曜祝日は比較日曜の約1.8倍・水曜超えで日〜木料金に戻る連休の時計", "related_path": "/guide/holiday-lounge-strategy"},
 )
 
 

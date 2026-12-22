@@ -977,6 +977,7 @@ _PAGE_TITLES = {
     '/guide/monday-tuesday-lounge': '📖 月曜・火曜の相席ラウンジは本当にガラガラか｜25,027件実測',
     '/guide/late-night-first-train': '📖 深夜2時〜翌5時の相席ラウンジは誰がいるのか｜0時台の男余りと4時台の再逆転',
     '/guide/kyoto-kobe-sannomiya': '📖 京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転と大阪梅田との使い分け',
+    '/guide/holiday-lounge-strategy': '📖 祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日は比較日曜の約1.8倍',
     '/for-women': '💄 女子のための相席ラウンジ完全ガイド＆待ちゼロ店舗ボード',
     '/privacy': '⚖️ 運営者情報・プライバシーポリシー',
 }
