@@ -1642,7 +1642,8 @@ _BOT_MARKERS = (
     'semrush', 'ahrefs', 'petal', 'censys', 'zgrab', 'mj12', 'screaming frog', 'siteaudit', 'barkrowler',
     'bytespider', 'gptbot', 'oai-searchbot', 'python-httpx', 'aiohttp', 'go-http-client', 'wget', 'scrapy',
     'axios', 'node-fetch', 'undici', 'okhttp', 'libwww-perl', 'java/', 'apache-httpclient', 'cfnetwork/',
-    'postmanruntime', 'insomnia', 'uptimerobot', 'pingdom', 'datadog', 'statuscake', 'line-poker', 'slack-imgproxy',
+    'postmanruntime', 'insomnia', 'uptimerobot', 'pingdom', 'datadog', 'statuscake',
+    'line-poker', 'linespider', 'line-linkpreview', 'slack-imgproxy', 'twitterbot', 'discordbot',
 )
 _TRACKED_PAGE_PREFIXES = ('/guide', '/columns', '/areas', '/area/', '/concierge', '/grooming', '/for-women', '/stats', '/price-comparison', '/oriental-lounge', '/ag', '/jis', '/asobibar', '/store/')
 _LIVE_NO_CACHE_PREFIXES = ('/price-comparison', '/for-women', '/concierge', '/store/', '/areas', '/area/', '/oriental-lounge', '/ag', '/jis', '/asobibar')

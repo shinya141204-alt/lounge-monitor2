@@ -148,7 +148,7 @@
 
     <link rel="stylesheet" href="/static/style.css?v=20261222_2" fetchpriority="high">
     <link rel="stylesheet" href="/static/calm.css?v=77" fetchpriority="high">
-    <link rel="preload" href="/static/app.js?v=20261222_2" as="script">
+    <link rel="preload" href="/static/app.js?v=20261223_1" as="script">
     <script>
         window.APP_CONFIG = {
             isStaff: {{ 'true' if is_staff else 'false' }},
@@ -381,10 +381,10 @@
                         </svg>
                         <span id="quick-daylight-label" class="hdr-btn-txt-sp-hide">ライト</span>
                     </button>
-                    <a id="header-x-btn" href="https://x.com/aiseki_navi" target="_blank" rel="noopener noreferrer" class="header-btn labeled-btn desktop-only" style="text-decoration: none;" title="公式Xで今夜の女性速報を見る">
+                    <button id="header-x-btn" type="button" class="header-btn labeled-btn desktop-only" data-ui-click="triggerHeaderWatchNotify" title="注目店舗が女性優位（待ち0目安）になったら通知を受け取る" aria-label="注目店舗の条件通知を設定">
                         <span class="beacon-dot" style="margin-right: 2px;"></span>
-                        <span>X速報</span>
-                    </a>
+                        <span>条件通知</span>
+                    </button>
                     <button id="pc-tools-btn" type="button" class="header-btn labeled-btn desktop-only" data-ui-click="openMenuModal" title="週間集計・系列比較・イベント・使い方メニュー">
                         <span>その他ツール ▾</span>
                     </button>
@@ -3245,7 +3245,7 @@
         window.TOP_PROVENANCE_META = {{ (top_provenance if top_provenance is defined else {}) | tojson }};
     </script>
     {% endif %}
-    <script src="/static/app.js?v=20261222_2" defer></script>
+    <script src="/static/app.js?v=20261223_1" defer></script>
     {% if not is_staff and not session.get('is_staff') %}
     <script defer src="/static/cta_tracker.js?v=9"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"

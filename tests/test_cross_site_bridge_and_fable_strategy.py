@@ -201,8 +201,8 @@ class TestCrossSiteBridgeAndFableStrategy(unittest.TestCase):
         r_store = self.client.get("/store/oriental-lounge-shinjuku?s=x20_ai_live_adlib&staff_test=1")
         self.assertEqual(r_store.status_code, 200)
         store_html = r_store.get_data(as_text=True)
-        self.assertRegex(store_html, r'property="og:image"\s+content="https://aiseki-navi\.com/ogp/live\.png\?s=\d{8}_\d{4}"')
-        self.assertRegex(store_html, r'name="twitter:image"\s+content="https://aiseki-navi\.com/ogp/live\.png\?s=\d{8}_\d{4}"')
+        self.assertRegex(store_html, r'property="og:image"\s+content="https://aiseki-navi\.com/ogp/store/oriental-lounge-shinjuku\.png\?s=\d{8}_\d{4}"')
+        self.assertRegex(store_html, r'name="twitter:image"\s+content="https://aiseki-navi\.com/ogp/store/oriental-lounge-shinjuku\.png\?s=\d{8}_\d{4}"')
 
         # 4. Threads poetic weather opener penalty & note high-CTR utility bracket title formatting
         jst = datetime.timezone(datetime.timedelta(hours=9))

@@ -1364,3 +1364,185 @@ def generate_clean_top3_share_png(
     return out.getvalue()
 
 
+def generate_store_live_ogp_png(
+    store_obj: dict,
+    all_stores: list = None,
+    last_updated: str = None,
+    now_jst: datetime.datetime = None,
+) -> bytes:
+    """
+    Render a store-specific 1200x630 live OGP card (`/ogp/store/<slug>.png`) for LINE & X sharing.
+    - Displays official store name, area, live Women / Men counts + ratio + observation timestamp (`MM/DD HH:MM時点`).
+    - When closed or live headcount is unavailable (`women is None` or off-hours `0:0`), displays clean off-hours state
+      without fabricating numbers.
+    - Includes up to 2 active same-area/nearby comparison stores so LINE peers can compare options at a glance.
+    """
+    import store_master
+
+    now_jst = now_jst or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    W, H = 1200, 630
+    canvas = Image.new("RGBA", (W, H), (17, 17, 19, 255))
+    draw = make_safe_draw(canvas, "RGBA")
+
+    f_kicker = _get_font(21)
+    f_area = _get_font(22)
+    f_label = _get_font(22)
+    f_big_num = _get_font(64)
+    f_unit = _get_font(26)
+    f_status = _get_font(24)
+    f_rival_hdr = _get_font(20)
+    f_rival = _get_font(24)
+    f_footer = _get_font(20)
+
+    st = dict(store_obj or {})
+    raw_name = str(st.get("name") or "").strip()
+    disp_name = store_master.seo_name(raw_name) or x_poster.format_official_searchable_store_name(raw_name) or raw_name or "店舗詳細"
+    meta = (store_master.load() or {}).get(raw_name) or {}
+    area_label = str(st.get("area_ja") or meta.get("area_ja") or meta.get("prefecture") or "").strip()
+
+    has_counts = (st.get("women") is not None and st.get("men") is not None)
+    w_cnt = max(0, int(st.get("women") or 0)) if has_counts else 0
+    m_cnt = max(0, int(st.get("men") or 0)) if has_counts else 0
+    tot = w_cnt + m_cnt
+    is_open = bool(st.get("is_open_now")) or (tot > 0)
+
+    stamp_str = now_jst.strftime("%m/%d %H:%M")
+    if last_updated and " " in str(last_updated):
+        parts_ts = str(last_updated).strip().split(" ")
+        if len(parts_ts[0]) >= 10 and len(parts_ts[1]) >= 5:
+            stamp_str = f"{parts_ts[0][5:7]}/{parts_ts[0][8:10]} {parts_ts[1][:5]}"
+        elif len(parts_ts[1]) >= 5:
+            stamp_str = f"{now_jst.strftime('%m/%d')} {parts_ts[1][:5]}"
+
+    # Outer Concentric Card (R_outer = 24px)
+    draw.rounded_rectangle((40, 32, W - 40, H - 64), radius=24, fill=(26, 26, 30, 255), outline=(63, 63, 70, 220), width=1)
+
+    # Top Kicker Pill & Area
+    kicker_txt = f"{stamp_str} 時点の実測人数" if (has_counts and is_open) else f"{stamp_str} 時点の店舗ステータス"
+    kw = int(_measure_text_width(draw, kicker_txt, f_kicker)) + 40
+    draw.rounded_rectangle((72, 58, 72 + kw, 98), radius=20, fill=(36, 36, 42, 255), outline=(82, 82, 91, 190), width=1)
+    draw.text((92, 66), kicker_txt, font=f_kicker, fill=(228, 228, 231, 255))
+
+    if area_label:
+        aw = int(_measure_text_width(draw, area_label, f_area))
+        draw.text((W - 76 - aw, 66), area_label, font=f_area, fill=(180, 180, 190, 255))
+
+    # Official Store Name
+    clean_title, title_font, _ = fit_text_and_font(draw, disp_name, max_width=1040, max_size=48, min_size=28)
+    draw.text((72, 118), clean_title, font=title_font, fill=(244, 244, 245, 255))
+
+    # Inner Metrics Box (R_inner = 16px = 24px - 8px rhythm)
+    draw.rounded_rectangle((72, 196, W - 72, 392), radius=16, fill=(17, 17, 19, 255), outline=(63, 63, 70, 180), width=1)
+
+    if has_counts and is_open:
+        if tot == 0:
+            wpct_txt = "--%"
+            status_line = "現在オープン中（女性 0名 / 男性 0名）"
+        else:
+            wpct = int(round((w_cnt / float(tot)) * 100.0))
+            wpct_txt = f"{wpct}%"
+            if w_cnt >= m_cnt + 5:
+                status_line = f"女性 +{w_cnt - m_cnt}名先行（男性も待ち時間を抑えて入りやすい状況）"
+            elif m_cnt >= w_cnt + 5:
+                status_line = f"男性 +{m_cnt - w_cnt}名先行（女性グループは待ちなし目安）"
+            else:
+                status_line = "男女ほぼ同数バランス（双方スムーズに相席しやすい状況）"
+
+        # Women Column
+        draw.text((108, 218), "女性", font=f_label, fill=(244, 168, 184, 255))
+        w_num_s = str(w_cnt)
+        draw.text((108, 250), w_num_s, font=f_big_num, fill=(244, 168, 184, 255))
+        w_nw = int(_measure_text_width(draw, w_num_s, f_big_num))
+        draw.text((116 + w_nw, 286), "名", font=f_unit, fill=(212, 212, 216, 255))
+
+        # Men Column
+        draw.text((430, 218), "男性", font=f_label, fill=(147, 197, 253, 255))
+        m_num_s = str(m_cnt)
+        draw.text((430, 250), m_num_s, font=f_big_num, fill=(147, 197, 253, 255))
+        m_nw = int(_measure_text_width(draw, m_num_s, f_big_num))
+        draw.text((438 + m_nw, 286), "名", font=f_unit, fill=(212, 212, 216, 255))
+
+        # Female Ratio Column
+        draw.text((760, 218), "女性比率", font=f_label, fill=(180, 180, 190, 255))
+        draw.text((760, 250), wpct_txt, font=f_big_num, fill=(244, 244, 245, 255))
+
+        # Ratio Bar + Status Line
+        bar_x0, bar_x1, bar_y = 108, W - 108, 336
+        bar_w = bar_x1 - bar_x0
+        if tot > 0:
+            w_bar = max(12, min(bar_w - 12, int(round(bar_w * (w_cnt / float(tot))))))
+            draw.rounded_rectangle((bar_x0, bar_y, bar_x0 + w_bar - 3, bar_y + 8), radius=4, fill=(244, 168, 184, 255))
+            draw.rounded_rectangle((bar_x0 + w_bar + 3, bar_y, bar_x1, bar_y + 8), radius=4, fill=(147, 197, 253, 255))
+        else:
+            draw.rounded_rectangle((bar_x0, bar_y, bar_x1, bar_y + 8), radius=4, fill=(63, 63, 70, 255))
+
+        clean_st_ln, st_font, _ = fit_text_and_font(draw, status_line, max_width=980, max_size=24, min_size=18)
+        draw.text((108, 354), clean_st_ln, font=st_font, fill=(228, 228, 231, 255))
+    else:
+        hours_hint = str(meta.get("hours_ja") or st.get("hours_ja") or "夕方〜深夜営業").strip()
+        draw.text((108, 244), "現在 営業時間外（または集計待機中）", font=_get_font(34), fill=(244, 244, 245, 255))
+        clean_hr, hr_f, _ = fit_text_and_font(
+            draw,
+            f"営業時間目安：{hours_hint} ｜ 営業開始後にリアルタイム男女人数と60分後予測を表示します",
+            max_width=980,
+            max_size=23,
+            min_size=17,
+        )
+        draw.text((108, 308), clean_hr, font=hr_f, fill=(180, 180, 190, 255))
+
+    # Same-Area / Region Comparison Sub-Box
+    rivals = []
+    korea_kws = ("カンナム", "ホンデ", "ソウル", "GANGNAM", "HONGDAE", "SEOUL")
+    target_region = str(st.get("region") or meta.get("region") or "")
+    target_pref = str(meta.get("prefecture") or "")
+    all_dom = [
+        s for s in (all_stores or [])
+        if isinstance(s, dict)
+        and s.get("name")
+        and s.get("name") != raw_name
+        and s.get("region") != "Korea"
+        and not any(k in str(s.get("name") or "").upper() for k in korea_kws)
+    ]
+    if all_dom:
+        all_meta = store_master.load() or {}
+        def _rival_key(cand):
+            cn = str(cand.get("name") or "")
+            cm = all_meta.get(cn) or {}
+            same_area = bool(area_label and (str(cm.get("area_ja") or "") == area_label))
+            same_pref = bool(target_pref and (str(cm.get("prefecture") or "") == target_pref))
+            same_reg = bool(target_region and (str(cand.get("region") or cm.get("region") or "") == target_region))
+            cw = max(0, int(cand.get("women") or 0))
+            cm_cnt = max(0, int(cand.get("men") or 0))
+            return (same_area, same_pref, same_reg, (cw + cm_cnt) > 0, cw)
+
+        ranked_rivals = sorted(all_dom, key=_rival_key, reverse=True)
+        for rv in ranked_rivals[:2]:
+            rw = max(0, int(rv.get("women") or 0))
+            rm = max(0, int(rv.get("men") or 0))
+            if (rw + rm) > 0:
+                rn = store_master.seo_name(str(rv.get("name") or "")) or x_poster.format_official_searchable_store_name(str(rv.get("name") or ""))
+                rivals.append(f"{rn}（女性{rw}名・男性{rm}名）")
+
+    draw.rounded_rectangle((72, 412, W - 72, 536), radius=16, fill=(22, 22, 26, 255), outline=(63, 63, 70, 160), width=1)
+    if rivals:
+        draw.text((104, 428), "近くの比較候補（相方との相談用）", font=f_rival_hdr, fill=(180, 180, 190, 255))
+        rival_joined = " ／ ".join(rivals)
+        clean_rv, rv_font, _ = fit_text_and_font(draw, rival_joined, max_width=980, max_size=24, min_size=17)
+        draw.text((104, 468), clean_rv, font=rv_font, fill=(244, 244, 245, 255))
+    else:
+        draw.text((104, 428), "店舗データ・時間帯別混雑予測", font=f_rival_hdr, fill=(180, 180, 190, 255))
+        draw.text((104, 468), "曜日・時間帯別の平均男女比・料金比較・近隣2軒目候補を店舗ページで確認できます", font=f_rival, fill=(228, 228, 231, 255))
+
+    draw.text(
+        (48, 582),
+        "相席ナビ aiseki-navi.com ｜ タップして最新の男女人数・待ち時間目安を確認",
+        font=f_footer,
+        fill=(161, 161, 170, 255),
+    )
+
+    out = io.BytesIO()
+    canvas.convert("RGB").save(out, format="PNG", compress_level=3)
+    canvas.close()
+    return out.getvalue()
+
+

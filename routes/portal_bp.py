@@ -1323,8 +1323,8 @@ def store_detail_page(store_slug):
 
         import datetime as _dt
         now_og_jst = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9)))
-        og_bucket = f"{now_og_jst.strftime('%Y%m%d_%H')}{(now_og_jst.minute // 15) * 15:02d}"
-        og_image_url = f"https://aiseki-navi.com/ogp/live.png?s={og_bucket}"
+        og_bucket = f"{now_og_jst.strftime('%Y%m%d_%H')}{(now_og_jst.minute // 10) * 10:02d}"
+        og_image_url = f"https://aiseki-navi.com/ogp/store/{store_slug}.png?s={og_bucket}"
 
         return render_template(
             'store_detail.html',

@@ -955,6 +955,12 @@ def _mask_secret_token(raw_tok: str) -> str:
     return "****"
 
 
+def is_short_video_auto_paused() -> bool:
+    """Return True when automatic scheduled dispatch of IG Reels / YouTube Shorts / TikTok is paused."""
+    raw = (os.environ.get("SHORTS_AUTO_DISPATCH_PAUSED") or "").strip().lower()
+    return raw in ("1", "true", "yes", "on")
+
+
 def record_sns_delivery_status(
     channel: str,
     status: str,
@@ -964,8 +970,9 @@ def record_sns_delivery_status(
     now_jst: datetime.datetime = None,
 ):
     """
-    Persist actual SNS API delivery outcome (`success`, `error`, `skipped`, `token_refreshed`, `token_error`)
-    into `job_state` (`sns_delivery:<channel>`) so Master can inspect silent API/token failures across redeploys.
+    Persist actual SNS API delivery outcome (`success`, `error`, `skipped`, `paused`, `token_refreshed`, `token_error`)
+    into `job_state` (`sns_delivery:<channel>`). Token maintenance status is stored separately from publish status
+    so `token_refreshed` never masks or wipes `last_error`.
     """
     ch = (channel or "x").strip().lower()
     if ch not in ("x", "threads", "instagram", "tiktok", "note", "youtube_shorts"):
@@ -985,25 +992,44 @@ def record_sns_delivery_status(
 
     rec = dict(prev)
     rec["channel"] = ch
-    rec["last_attempt_at"] = ts_str
-    rec["last_status"] = status
-    if slot_label:
-        rec["last_slot"] = slot_label
-    if status in ("success", "token_refreshed"):
+    if status == "token_refreshed":
+        rec["last_token_refresh_at"] = ts_str
+        rec["last_token_refresh_status"] = "ok"
+        if detail:
+            rec["last_token_refresh_detail"] = str(detail)[:160]
+        # Only an explicit admin save/live verification ('verified' / 'reconnected') clears stale error state;
+        # background cron refreshes ('', 'weekly refresh') never mask publish errors.
+        if str(detail or "").strip().lower() in ("verified", "reconnected"):
+            rec["last_token_verified_at"] = ts_str
+            rec["last_error"] = ""
+            rec["last_error_at"] = ""
+    elif status == "token_error":
+        rec["last_token_refresh_at"] = ts_str
+        rec["last_token_refresh_status"] = "error"
+        rec["last_error"] = str(detail or "Token error")[:260]
+        rec["last_error_at"] = ts_str
+    else:
+        rec["last_attempt_at"] = ts_str
+        rec["last_status"] = status
+        if slot_label:
+            rec["last_slot"] = slot_label
         if status == "success":
             rec["last_ok_at"] = ts_str
             if slot_label:
                 rec["last_ok_slot"] = slot_label
             if post_id:
                 rec["last_post_id"] = str(post_id)
-        rec["last_error"] = ""
-        rec["last_error_at"] = ""
-    elif status in ("error", "token_error"):
-        rec["last_error"] = str(detail or "API error")[:260]
-        rec["last_error_at"] = ts_str
-    elif status == "skipped" and "not configured" in str(detail or ""):
-        rec["last_error"] = str(detail)[:200]
-        rec["last_error_at"] = ts_str
+            rec["last_error"] = ""
+            rec["last_error_at"] = ""
+        elif status == "error":
+            rec["last_error"] = str(detail or "API error")[:260]
+            rec["last_error_at"] = ts_str
+        elif status in ("skipped", "paused"):
+            rec["last_skip_reason"] = str(detail or status)[:220]
+            rec["last_skip_at"] = ts_str
+            if "not configured" in str(detail or ""):
+                rec["last_error"] = str(detail)[:200]
+                rec["last_error_at"] = ts_str
 
     try:
         job_state.set_value(key, json.dumps(rec, ensure_ascii=False))
@@ -1119,10 +1145,22 @@ def get_sns_delivery_health(allow_blocking: bool = False) -> dict:
             "configured": True,
             "source": "note Webエディタ直行連携／RSS告知連動",
             "masked_token": "web_intent_or_rss",
-            "latest_slot_key": _latest_matching_key(("note_post:", "col_release:")),
+            "latest_slot_key": _latest_matching_key(("note:", "note_daily:", "note_post:", "col_release:")),
+            "refresh_key": "",
+        },
+        "youtube_shorts": {
+            "label": "📺 YouTubeショート",
+            "configured": bool((job_state.get_value("token:youtube_refresh_token", allow_blocking=allow_blocking) or "").strip()),
+            "source": "YouTube Data API OAuth保存済",
+            "masked_token": "oauth_refresh",
+            "latest_slot_key": _latest_matching_key(("yt_short_slot:", "yt_moshimo_posted_date:")),
             "refresh_key": "",
         },
     }
+
+    shorts_paused = is_short_video_auto_paused()
+    latest_weekly_x = _latest_matching_key(("x_weekly:",))
+    now_naive = datetime.datetime.now(JST).replace(tzinfo=None)
 
     out = {}
     for ch, base in meta_map.items():
@@ -1139,19 +1177,40 @@ def get_sns_delivery_health(allow_blocking: bool = False) -> dict:
         last_err = str(saved.get("last_error") or "")
         last_ok_at = str(saved.get("last_ok_at") or "")
         latest_key = base["latest_slot_key"]
+        slo_warning = ""
 
-        # Detect silent historical mismatch on Threads (unless a fresh token_refreshed succeeded after that failed attempt)
+        # Detect silent historical mismatch or schedule stall (>4.5 days without publish on active text channels)
+        if ch in ("x", "threads") and base["configured"] and last_ok_at:
+            try:
+                ok_dt = datetime.datetime.strptime(last_ok_at[:19], "%Y-%m-%d %H:%M:%S")
+                stale_days = (now_naive - ok_dt).total_seconds() / 86400.0
+                max_stale = 3.5 if ch == "x" else 4.5
+                if stale_days > max_stale:
+                    slo_warning = f"直近成功から {stale_days:.1f}日 経過（予定枠スキップまたは停止の可能性）"
+            except Exception:
+                pass
+        if ch == "x" and latest_weekly_x:
+            try:
+                wk_part = latest_weekly_x.split(":", 1)[1]
+                cur_iy, cur_iw, _ = now_naive.isocalendar()
+                if wk_part < f"{cur_iy}-W{max(1, cur_iw - 1):02d}" and not slo_warning:
+                    slo_warning = f"日曜の週次X集計が {wk_part} 以降未送信です"
+            except Exception:
+                pass
+
         if ch == "threads" and not last_err:
             th_hist = get_recent_editorial_history(channel="threads", limit=1, allow_blocking=False)
             if th_hist:
                 hist_ts = str(th_hist[0].get("timestamp") or "")
                 hist_date = hist_ts[:10]
                 post_date = latest_key.split(":", 1)[1][:10] if ":" in latest_key else ""
-                recovered_since = (
-                    saved.get("last_status") == "token_refreshed"
-                    and str(saved.get("last_attempt_at") or "") > hist_ts
-                )
-                if hist_date and (not post_date or hist_date > post_date) and not saved.get("last_ok_at") and not recovered_since:
+                verified_at = str(saved.get("last_token_verified_at") or "")
+                if (
+                    hist_date
+                    and (not post_date or hist_date > post_date)
+                    and not saved.get("last_ok_at")
+                    and (not verified_at or verified_at < hist_ts)
+                ):
                     last_err = (
                         f"直近（{hist_ts}）の自動投稿で文面生成後にThreads API送信が不発です。"
                         "トークン期限切れ（短期トークン失効）または未設定の可能性があります。"
@@ -1159,6 +1218,10 @@ def get_sns_delivery_health(allow_blocking: bool = False) -> dict:
 
         if last_err:
             state = "error"
+        elif shorts_paused and ch in ("instagram", "tiktok", "youtube_shorts"):
+            state = "paused"
+        elif slo_warning:
+            state = "stale"
         elif base["configured"] or latest_key:
             state = "active"
         elif ch == "tiktok":
@@ -1180,6 +1243,9 @@ def get_sns_delivery_health(allow_blocking: bool = False) -> dict:
             "last_status": str(saved.get("last_status") or ""),
             "last_error": last_err,
             "last_error_at": str(saved.get("last_error_at") or ""),
+            "last_skip_reason": str(saved.get("last_skip_reason") or ""),
+            "last_token_refresh_at": str(saved.get("last_token_refresh_at") or ""),
+            "slo_warning": slo_warning,
         }
     return out
 

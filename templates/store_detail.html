@@ -3445,7 +3445,10 @@
             function buildStoreConsultMessage() {
                 const isW = isWomenAudienceDetail();
                 const storeTitle = {{ (store.seo_name or store.name) | tojson }};
-                const shareUrl = 'https://aiseki-navi.com/store/' + encodeURIComponent(storeSlug) + (isW ? '?mode=women&s=line_share' : '?s=line_share');
+                const nowB = new Date();
+                const jstB = new Date(nowB.getTime() + (nowB.getTimezoneOffset() + 540) * 60000);
+                const bucket10m = String(jstB.getMonth() + 1).padStart(2, '0') + String(jstB.getDate()).padStart(2, '0') + String(jstB.getHours()).padStart(2, '0') + String(Math.floor(jstB.getMinutes() / 10));
+                const shareUrl = 'https://aiseki-navi.com/store/' + encodeURIComponent(storeSlug) + (isW ? '?mode=women&s=line_share&t=' : '?s=line_share&t=') + bucket10m;
                 const updEl = document.getElementById('store-live-updated');
                 const rawTs = updEl ? (updEl.textContent || '').trim() : '';
                 const hm = rawTs.indexOf(' ') !== -1 ? rawTs.split(' ')[1].slice(0, 5) : (rawTs && rawTs !== '--:--' ? rawTs.slice(0, 5) : '現在');
@@ -3609,7 +3612,7 @@
 
             async function syncBackgroundPushSubscription(condToUse) {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-                const reg = await navigator.serviceWorker.register('/sw.js?v=149', { updateViaCache: 'none' });
+                const reg = await navigator.serviceWorker.register('/sw.js?v=150', { updateViaCache: 'none' });
                 await navigator.serviceWorker.ready;
                 let sub = await reg.pushManager.getSubscription();
                 if (!sub) {

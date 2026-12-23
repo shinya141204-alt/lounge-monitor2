@@ -415,7 +415,7 @@ class SnsEditorialUpgradeTests(unittest.TestCase):
             self.assertEqual(rcr.resolve_model(None, f_mode, False), "claude-fable-5-2")
             p_txt = rcr.build_prompt(f_mode, "テスト論点", ["app.py"], False, True)
             self.assertIn("テスト論点", p_txt)
-        self.assertEqual(rcr.resolve_model(None, "code", False), "claude-opus-5-5")
+        self.assertEqual(rcr.resolve_model(None, "code", False), "claude-opus-5-6")
         self.assertEqual(rcr.resolve_model(None, "code", True), "claude-fable-5-2")
         self.assertEqual(rcr.resolve_effective_mode("code", "claude-fable-5-2", True), "audit")
         self.assertEqual(rcr.resolve_effective_mode("article", "claude-fable-5-2", True), "flagship")

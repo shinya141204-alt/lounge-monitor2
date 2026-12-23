@@ -250,20 +250,20 @@ class TestEmergencyImprovements(unittest.TestCase):
     # 8. キャッシュバスティング同期テスト
     # ------------------------------------------------------------------
     def test_cache_busting_sync_app_js_v2_and_sw_v86(self):
-        """app.js?v=20261222_2 と sw.js?v=149, CACHE_NAME aiseki-navi-v149 が同期していること"""
+        """app.js?v=20261223_1 と sw.js?v=150, CACHE_NAME aiseki-navi-v150 が同期していること"""
         home_resp = self.client.get('/')
         self.assertEqual(home_resp.status_code, 200)
         home_html = home_resp.data.decode('utf-8')
         home_resp.close()
-        self.assertIn('/static/app.js?v=20261222_2', home_html)
-        self.assertIn('/sw.js?v=149', home_html)
+        self.assertIn('/static/app.js?v=20261223_1', home_html)
+        self.assertIn('/sw.js?v=150', home_html)
 
         sw_resp = self.client.get('/sw.js')
         self.assertEqual(sw_resp.status_code, 200)
         sw_txt = sw_resp.data.decode('utf-8')
         sw_resp.close()
-        self.assertIn("CACHE_NAME = 'aiseki-navi-v149'", sw_txt)
-        self.assertIn("'/static/app.js?v=20261222_2'", sw_txt)
+        self.assertIn("CACHE_NAME = 'aiseki-navi-v150'", sw_txt)
+        self.assertIn("'/static/app.js?v=20261223_1'", sw_txt)
 
     def test_store_hours_opening_hours_specification(self):
         """store_hours.get_store_opening_hours_specification の生成仕様テスト"""

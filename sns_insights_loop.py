@@ -328,20 +328,50 @@ def _load_store(allow_blocking: bool = True) -> Dict[str, Any]:
     return store
 
 
+def _prune_posts_per_channel(posts: List[Dict[str, Any]], max_total: int, min_per_channel: int = 8) -> List[Dict[str, Any]]:
+    """Trim oldest posts while protecting up to `min_per_channel` recent posts per channel from high-volume eviction."""
+    ordered = sorted(
+        [p for p in (posts or []) if isinstance(p, dict)],
+        key=lambda x: str(x.get("published_at") or x.get("updated_at") or ""),
+        reverse=True,
+    )
+    if len(ordered) <= max_total:
+        return ordered
+
+    by_ch: Dict[str, List[Dict[str, Any]]] = collections.defaultdict(list)
+    for item in ordered:
+        by_ch[str(item.get("channel") or "x")].append(item)
+
+    protected_ids = set()
+    for ch_items in by_ch.values():
+        for item in ch_items[:min_per_channel]:
+            protected_ids.add(id(item))
+
+    kept: List[Dict[str, Any]] = [item for item in ordered if id(item) in protected_ids]
+    if len(kept) >= max_total:
+        return kept[:max_total]
+
+    remaining_slots = max_total - len(kept)
+    extras = [item for item in ordered if id(item) not in protected_ids][:remaining_slots]
+    merged = kept + extras
+    merged.sort(key=lambda x: str(x.get("published_at") or x.get("updated_at") or ""), reverse=True)
+    return merged[:max_total]
+
+
 def _save_store(store: Dict[str, Any], now_jst: Optional[datetime.datetime] = None) -> Dict[str, Any]:
     store["version"] = 1
     store["updated_at"] = _now_jst_str(now_jst)
-    posts = [p for p in (store.get("posts") or []) if isinstance(p, dict)]
-    posts.sort(key=lambda x: str(x.get("published_at") or x.get("updated_at") or ""), reverse=True)
-    store["posts"] = posts[:MAX_STORED_POSTS]
+    store["posts"] = _prune_posts_per_channel(store.get("posts") or [], max_total=MAX_STORED_POSTS, min_per_channel=8)
 
     notes = [n for n in (store.get("note_articles") or []) if isinstance(n, dict)]
     notes.sort(key=lambda x: (int(x.get("views") or 0), str(x.get("updated_at") or "")), reverse=True)
     store["note_articles"] = notes[:MAX_STORED_NOTE_ARTICLES]
 
     serialized = json.dumps(store, ensure_ascii=False)
-    while len(serialized) > MAX_STORE_JSON_CHARS and len(store["posts"]) > 10:
-        store["posts"] = store["posts"][:-5]
+    cur_cap = len(store["posts"])
+    while len(serialized) > MAX_STORE_JSON_CHARS and cur_cap > 12:
+        cur_cap = max(12, cur_cap - 5)
+        store["posts"] = _prune_posts_per_channel(store["posts"], max_total=cur_cap, min_per_channel=4)
         serialized = json.dumps(store, ensure_ascii=False)
 
     job_state.set_value(SNS_INSIGHTS_STORE_KEY, serialized)

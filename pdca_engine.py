@@ -908,7 +908,7 @@ def _classify_sns_tag(tag: str) -> tuple:
         return "instagram", "19:30", st
 
     if t == "ref_note" or t.startswith("note"):
-        return "threads", "12:30", t
+        return "note", "12:30", t
 
     return "x", "22:00", t
 
@@ -984,6 +984,15 @@ def _build_sns_channel_efficiency(
             "posts_logged": len(th_hist or []),
             "priority": 3,
             "base_tactic": "宣伝感を消した『データ観察エッセイ・男女の本音』で共感保存を取り、奇数日リンク＆プロフ導線でトップと /for-women へ送客。",
+        },
+        {
+            "channel_key": "note",
+            "label": "📝 note（一次統計・深掘りエッセイ）",
+            "default_slot": "12:30・21:00（昼休み＆夜の読み物帯）",
+            "default_style": "一次統計白書・深掘りエッセイ (note_bio)",
+            "posts_logged": 0,
+            "priority": 3,
+            "base_tactic": "一次統計白書と長文エッセイから /stats および各エリア・店舗ページへの双方向回遊を増やす。",
         },
         {
             "channel_key": "instagram",

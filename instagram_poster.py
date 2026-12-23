@@ -356,6 +356,11 @@ def save_and_prepare_ig_token(raw_token: str, app_secret: str = "") -> dict:
     }
 
 
+def maybe_refresh_ig_token(force: bool = False) -> dict:
+    """Alias kept for worker/scheduler daily maintenance callers."""
+    return refresh_ig_token_if_needed(force=force)
+
+
 def refresh_ig_token_if_needed(force: bool = False) -> dict:
     """
     Meta Instagram long-lived tokens (IGAA.../IGQ...) expire after 60 days.

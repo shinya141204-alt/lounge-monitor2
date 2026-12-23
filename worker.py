@@ -63,11 +63,14 @@ def _x_data_law_job(slot_lbl="19:15"):
 
 
 def _x_search_catcher_job(slot_lbl="22:00"):
-    """Option-1 Pivot Pillar B: Fri & Sat 22:00 Weekend Peak Store-Search Catcher."""
+    """Option-1 Pivot Pillar B: Peak & Holiday-Eve Store-Search Catcher (Fri/Sat + 12/24..12/30 peak calendar)."""
     if not turbo_store.acquire_distributed_lock(f"cron:x_search:{slot_lbl}", ttl_sec=55, fail_open=False):
         return
     try:
+        import peak_calendar
         import sns_editorial
+        if not peak_calendar.is_slot_enabled_for_x_search(slot_lbl):
+            return
         if not sns_editorial.should_fire_scheduled_slot_now("x_search", slot_lbl):
             return
         app_module.run_scheduled_x_search_catcher_post(slot_label=slot_lbl)
@@ -118,7 +121,7 @@ def _x_weekly_sun_job():
         return
     try:
         import sns_editorial
-        if not sns_editorial.should_fire_scheduled_slot_now("x_weekly", "19:00"):
+        if not sns_editorial.should_fire_scheduled_slot_now("x_weekly", "20:05"):
             return
         app_module.run_scheduled_weekly_x_post()
     except Exception as err:
@@ -202,6 +205,11 @@ def _ig_reel_scheduled_job(slot_lbl="20:00"):
     try:
         import ops_governance
         import sns_editorial
+        if sns_editorial.is_short_video_auto_paused():
+            sns_editorial.record_sns_delivery_status("instagram", "paused", slot_label=slot_lbl, detail="ショート自動配信一時休止中")
+            if slot_lbl == "20:00":
+                sns_editorial.record_sns_delivery_status("youtube_shorts", "paused", slot_label=slot_lbl, detail="ショート自動配信一時休止中")
+            return
         if not sns_editorial.should_fire_scheduled_slot_now("ig_reel", slot_lbl):
             return
         with app_module.data_lock:
@@ -241,12 +249,15 @@ def _tiktok_inbox_scheduled_job(slot_lbl="20:35"):
         return
     try:
         import ops_governance
+        import sns_editorial
         import tiktok_poster
+        if sns_editorial.is_short_video_auto_paused():
+            sns_editorial.record_sns_delivery_status("tiktok", "paused", slot_label=slot_lbl, detail="ショート自動配信一時休止中")
+            return
         if not tiktok_poster.is_tiktok_auto_schedule_enabled(allow_blocking=False):
             return
         if not tiktok_poster.is_tiktok_token_configured():
             return
-        import sns_editorial
         if not sns_editorial.should_fire_scheduled_slot_now("tiktok", slot_lbl):
             return
         with app_module.data_lock:
@@ -383,10 +394,10 @@ def _daily_token_and_db_maintenance_job():
         import instagram_poster
         import threads_poster
         import tiktok_poster
-        if hasattr(threads_poster, "maybe_refresh_threads_token"):
-            threads_poster.maybe_refresh_threads_token()
-        if hasattr(instagram_poster, "maybe_refresh_ig_token"):
-            instagram_poster.maybe_refresh_ig_token()
+        if hasattr(threads_poster, "refresh_threads_token_if_needed"):
+            threads_poster.refresh_threads_token_if_needed(force=False)
+        if hasattr(instagram_poster, "refresh_ig_token_if_needed"):
+            instagram_poster.refresh_ig_token_if_needed(force=False)
         if hasattr(tiktok_poster, "refresh_tiktok_token_if_needed"):
             tiktok_poster.refresh_tiktok_token_if_needed(force=False)
     except Exception as err:
@@ -483,6 +494,29 @@ def build_worker_scheduler() -> BackgroundScheduler:
         args=["23:30"],
         executor="sns_ai",
     )
+    # Peak & holiday-eve extension (e.g. 12/24 Thu Christmas Eve, 12/27-12/30 Year-End peak; no-op on regular nights via peak_calendar)
+    scheduler.add_job(
+        id="x_search_peak_2200",
+        func=_x_search_catcher_job,
+        trigger="cron",
+        day_of_week="mon,tue,wed,thu,sun",
+        hour=13,
+        minute="2,6,10,14,18,22,27",
+        jitter=60,
+        args=["22:00"],
+        executor="sns_ai",
+    )
+    scheduler.add_job(
+        id="x_search_peak_2330",
+        func=_x_search_catcher_job,
+        trigger="cron",
+        day_of_week="mon,tue,wed,thu,sun",
+        hour=14,
+        minute="32,36,40,44,48,53",
+        jitter=60,
+        args=["23:30"],
+        executor="sns_ai",
+    )
     # Check note RSS during calm midday (12:20 JST) and mid-afternoon (15:20 JST) windows
     scheduler.add_job(id="note_rss_check", func=_note_check_job, trigger="cron", hour="3,6", minute=20, jitter=240, executor="sns_ai")
     scheduler.add_job(
@@ -511,7 +545,7 @@ def build_worker_scheduler() -> BackgroundScheduler:
     scheduler.add_job(id="events_crawl", func=_crawl_events_job, trigger="cron", hour="1,8,20", minute=0)
     scheduler.add_job(id="scheduled_articles_15m", func=_scheduled_articles_release_job, trigger="interval", minutes=15, executor="sns_ai")
     scheduler.add_job(id="web_push_watch_2m", func=_web_push_watch_job, trigger="interval", minutes=2)
-    scheduler.add_job(id="x_weekly_sun", func=_x_weekly_sun_job, trigger="cron", day_of_week="sun", hour=10, minute="2,7,12,18,24", jitter=75, executor="sns_ai")
+    scheduler.add_job(id="x_weekly_sun", func=_x_weekly_sun_job, trigger="cron", day_of_week="sun", hour=11, minute="7,12,18,24,30", jitter=60, executor="sns_ai")
     scheduler.add_job(id="sns_insights_sync", func=_sns_insights_sync_job, trigger="cron", hour="8,18", minute=25, jitter=90, executor="sns_ai")
     scheduler.add_job(id="pdca_cycle", func=_pdca_autonomous_job, trigger="cron", hour="8,18", minute=35, jitter=120, executor="sns_ai")
     scheduler.add_job(id="sheets_retention", func=_sheets_retention_job, trigger="cron", hour=21, minute=20, jitter=120)

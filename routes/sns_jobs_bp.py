@@ -129,6 +129,98 @@ def dynamic_clean_top3_ogp_image():
         return resp
 
 
+@sns_jobs_bp.route('/ogp/store/<slug>.png')
+def dynamic_store_ogp_image(slug: str):
+    """Render a store-specific 1200x630 live OGP PNG card (`/ogp/store/<slug>.png`) for all 63 stores."""
+    import ogp_generator
+    import ops_governance
+    import store_master
+
+    safe_slug = re.sub(r'[^a-z0-9\-]', '', (slug or '').strip().lower())[:64]
+    if not safe_slug:
+        return Response('Not Found', status=404)
+
+    core.restore_latest_data_if_empty()
+    core.trigger_background_fetch_if_needed()
+    with core.data_lock:
+        raw_copy = list(core.latest_data.get('full_data') or [])
+        last_u = core.latest_data.get('last_updated')
+        is_s = bool(core.latest_data.get('is_seed'))
+    visible_stores = ops_governance.filter_visible_stores(raw_copy)
+
+    # Resolve target store from canonical or legacy slug via store_master.store_by_slug
+    lookup_slug = safe_slug
+    legacy_path = store_master.legacy_redirect_for_slug(safe_slug)
+    if legacy_path and '/store/' in legacy_path:
+        lookup_slug = legacy_path.split('/store/', 1)[1].split('?', 1)[0].strip().lower()
+
+    canonical_sname = store_master.store_by_slug(lookup_slug, live_stores=visible_stores)
+    target_store = None
+    if canonical_sname:
+        for st in visible_stores:
+            if str(st.get('name') or '') == canonical_sname or store_master.slug_of(str(st.get('name') or '')) == lookup_slug:
+                target_store = dict(st)
+                break
+        if target_store is None:
+            meta = (store_master.load() or {}).get(canonical_sname) or {}
+            target_store = {
+                'name': canonical_sname,
+                'women': None,
+                'men': None,
+                'is_open_now': False,
+                'region': meta.get('region') or '',
+                'area_ja': meta.get('area_ja') or '',
+            }
+
+    if target_store is None:
+        return Response('Store Not Found', status=404)
+
+    now_jst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    bucket_10m = f"{now_jst.strftime('%Y%m%d%H')}_{(now_jst.minute // 10) * 10:02d}"
+    st_sig = (
+        target_store.get('name'),
+        target_store.get('women'),
+        target_store.get('men'),
+        bool(target_store.get('is_open_now')),
+        is_s,
+    )
+    ogp_key = ('store_live', safe_slug, bucket_10m, st_sig)
+    now_mono = time.monotonic()
+    ogp_cache = core._ogp_bytes_cache
+    with core._ogp_bytes_cache_lock:
+        hit = ogp_cache.get(ogp_key)
+        if hit is not None and (now_mono - hit[0] < 120.0):
+            ogp_cache.move_to_end(ogp_key)
+            resp = Response(hit[1], mimetype='image/png')
+            resp.headers['Cache-Control'] = 'public, max-age=180'
+            return resp
+
+    try:
+        png_bytes = ogp_generator.generate_store_live_ogp_png(
+            target_store,
+            all_stores=([] if is_s else visible_stores),
+            last_updated=last_u,
+            now_jst=now_jst,
+        )
+        with core._ogp_bytes_cache_lock:
+            ogp_cache[ogp_key] = (now_mono, png_bytes)
+            ogp_cache.move_to_end(ogp_key)
+            while len(ogp_cache) > core._OGP_BYTES_CACHE_MAX:
+                ogp_cache.popitem(last=False)
+        resp = Response(png_bytes, mimetype='image/png')
+        resp.headers['Cache-Control'] = 'public, max-age=180'
+        return resp
+    except Exception as e:
+        logging.error(f"Store OGP generation failed for {safe_slug}: {e}")
+        import io
+        from PIL import Image
+        fb_buf = io.BytesIO()
+        Image.new('RGB', (1200, 630), (17, 17, 19)).save(fb_buf, format='PNG')
+        resp = Response(fb_buf.getvalue(), mimetype='image/png')
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
+
+
 @sns_jobs_bp.route('/ogp/weekly.png')
 def dynamic_weekly_ogp_image():
     """Dynamically render a 1200x630 weekly ranking & open-data infographic OGP card image (memoized in RAM)."""

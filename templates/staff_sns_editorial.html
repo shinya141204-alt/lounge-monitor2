@@ -1320,6 +1320,33 @@
             {% endif %}
         </div>
 
+        {% set top_dh = editorial.delivery_health or {} %}
+        <div id="sns-slo-banner" class="header-card" style="padding:12px 16px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <strong style="font-size:0.82rem;">SNS配信SLOモニター（全媒体の停止・休止・エラー常時監視）</strong>
+                <span style="font-size:0.74rem; color:var(--sub); font-variant-numeric:tabular-nums;">トークン保守と公開成否を分離記録</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; font-size:0.75rem; font-variant-numeric:tabular-nums;">
+                {% for slo_ch in ['x', 'threads', 'note', 'youtube_shorts', 'instagram', 'tiktok'] %}
+                {% set sinfo = top_dh.get(slo_ch, {}) %}
+                <span style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:var(--surface-2); border:1px solid {{ 'var(--rose)' if sinfo.state == 'error' else ('var(--gold)' if sinfo.state in ('stale', 'paused') else 'var(--border-strong)') }};">
+                    <strong>{{ sinfo.label or slo_ch }}</strong>
+                    {% if sinfo.state == 'error' %}
+                    <span style="color:var(--err-ink);">要確認（{{ (sinfo.last_error or 'APIエラー')[:36] }}）</span>
+                    {% elif sinfo.state == 'stale' %}
+                    <span style="color:var(--gold-ink);">停滞注意（{{ sinfo.slo_warning }}）</span>
+                    {% elif sinfo.state == 'paused' %}
+                    <span style="color:var(--gold-ink);">自動配信一時休止中</span>
+                    {% elif sinfo.state == 'active' %}
+                    <span style="color:var(--green-ink);">稼働中{{ ('・最終 ' ~ sinfo.last_ok_at[5:16]) if sinfo.last_ok_at else '' }}</span>
+                    {% else %}
+                    <span style="color:var(--sub);">{{ sinfo.state or '未設定' }}</span>
+                    {% endif %}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+
         <div class="header-card">
             <h1>SNS編集部｜{{ editorial.channel_label }} 4役合議・動画スタジオ</h1>
             <p>投稿案合議・ショート動画スタジオ・週末5枚組画像キット・配信設定を上部タブで瞬時に切り替えられます。</p>

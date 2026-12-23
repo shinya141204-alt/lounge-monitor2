@@ -194,16 +194,34 @@ def build_note_tweet_text(title: str, link: str, force: bool = False, use_ai: bo
     return f"{header}{trimmed_title}{footer}"
 
 
-def build_note_reply_text(link: str) -> str:
-    """Build the 2nd post (self-reply) containing ONLY the note article URL so X always renders note's eyecatch card."""
-    return f"📖 note記事本編はこちら👇\n{link}"
+def build_note_reply_text(link: str, title: str = "") -> str:
+    """Build the 2nd post (self-reply) with the note article URL plus a clean bidirectional link to Aiseki Navi primary stats/live board."""
+    site_base = (os.environ.get("PUBLIC_SITE_URL") or "https://aiseki-navi.com").rstrip("/")
+    t_raw = str(title or "")
+    if any(k in t_raw for k in ("一次統計", "年末", "白書", "観測", "CC BY")):
+        web_line = f"📊 公開一次統計・全国リアルタイム人数：{site_base}/stats?s=note_x_reply"
+    else:
+        web_line = f"📊 全国リアルタイム男女比比較：{site_base}/?s=note_x_reply"
+    return f"📖 note記事本編はこちら\n{link}\n\n{web_line}"
 
 
 def _normalize_title_signature(title: str) -> str:
-    """Extract core title signature (ignoring bracketed prefix/suffix tags) to prevent duplicate X posts for revised versions of the same note topic."""
-    t = re.sub(r"【[^】]*】", "", title or "")
+    """
+    Extract core title signature to prevent duplicate X posts for revised versions of the same note topic,
+    while preserving explicit `20XX年...` issue tags inside `【...】` so monthly/annual whitepapers never collide.
+    """
+    raw = title or ""
+    issue_tags = []
+    for br in re.findall(r"【([^】]*)】", raw):
+        m_yr = re.search(r"(20\d{2}(?:年末|年度|年\d{1,2}月|\-\d{1,2})?)", br)
+        if m_yr:
+            issue_tags.append(m_yr.group(1).lower())
+    t = re.sub(r"【[^】]*】", "", raw)
     t = re.sub(r"[\s　・｜|〜~\-—―！？!?「」『』（）()]+", "", t)
-    return t[:24].lower()
+    base_sig = t[:24].lower()
+    if issue_tags:
+        return f"{base_sig}_{'_'.join(issue_tags)}"[:40]
+    return base_sig
 
 
 def check_and_post_new_note(force: bool = False, article_index: int = 0) -> dict:
@@ -341,10 +359,11 @@ def check_and_post_new_note(force: bool = False, article_index: int = 0) -> dict
     title = target["title"]
 
     tweet_text = build_note_tweet_text(title, link, force=force, use_ai=True)
-    reply_text = build_note_reply_text(link)
+    reply_text = build_note_reply_text(link, title=title)
     result = x_poster.post_to_x(tweet_text, reply_text=reply_text)
 
     if result.get("status") == "success":
+        tweet_id = ((result.get("data") or {}).get("data") or {}).get("id") or ""
         if not force:
             _save_posted_url(link)
             try:
@@ -355,6 +374,21 @@ def check_and_post_new_note(force: bool = False, article_index: int = 0) -> dict
                 try:
                     import sns_editorial
                     sns_editorial.record_recent_x_text(tweet_text, source="note_share", now_jst=now_jst)
+                    sns_editorial.record_sns_delivery_status("note", "success", slot_label="rss_share", post_id=str(tweet_id or link), now_jst=now_jst)
+                except Exception:
+                    pass
+                try:
+                    import sns_insights_loop
+                    sns_insights_loop.register_published_post(
+                        channel="note",
+                        post_id=str(_extract_note_key(link) or tweet_id or link),
+                        text=f"{title}\n{tweet_text}",
+                        style="note_rss_promotion",
+                        slot_label="12:20",
+                        s_param="note_x_reply",
+                        permalink=link,
+                        now_jst=now_jst,
+                    )
                 except Exception:
                     pass
                 sig = _normalize_title_signature(title)
@@ -363,6 +397,12 @@ def check_and_post_new_note(force: bool = False, article_index: int = 0) -> dict
             except Exception:
                 pass
         logger.info(f"Successfully posted note promotion to X: {link}")
+    elif result.get("status") == "error":
+        try:
+            import sns_editorial
+            sns_editorial.record_sns_delivery_status("note", "error", slot_label="rss_share", detail=str(result.get("detail") or result)[:220])
+        except Exception:
+            pass
 
     result["article"] = target
     result["tweet_text"] = tweet_text

@@ -1731,17 +1731,100 @@ def build_x_data_law_post(now_jst: datetime.datetime = None, attach_eyecatch: bo
     }
 
 
+X_SEARCH_RECENT_HUBS_KEY = "x_search_recent_hubs"
+X_SEARCH_RECENT_STORES_KEY = "x_search_recent_stores"
+
+# GSC & regional demand priority keywords for B-slot diversity (prevents same-3-megastores lock-in)
+_GSC_REGIONAL_PRIORITY_KWS = (
+    "大分", "OITA",
+    "熊本", "KUMAMOTO",
+    "広島", "HIROSHIMA", "CLOVERS", "ALFA",
+    "天満", "TENMA",
+    "名古屋", "NAGOYA", "栄", "錦",
+    "福岡", "天神", "FUKUOKA",
+    "難波", "心斎橋", "NAMBA", "SHINSAIBASHI",
+    "札幌", "SAPPORO",
+    "岡山", "OKAYAMA", "XIX",
+    "京都", "神戸", "KYOTO", "KOBE",
+    "横浜", "大宮", "上野", "町田", "YOKOHAMA", "OMIYA", "UENO", "MACHIDA",
+    "仙台", "小倉", "長崎", "沖縄", "SENDAI", "KOKURA", "NAGASAKI", "OKINAWA",
+    "ASOBIBAR", "アソビバー", "ヤタコイ", "YATAKOI",
+)
+
+
+def _get_recent_x_search_list(state_key: str) -> list:
+    try:
+        import job_state
+        raw = (job_state.get_value(state_key, allow_blocking=False) or "").strip()
+        if not raw:
+            return []
+        return [x.strip() for x in raw.split("|") if x.strip()]
+    except Exception:
+        return []
+
+
+def record_x_search_rotation(hub_label: str = "", store_names: list = None) -> None:
+    """Persist recently featured hub & store names so consecutive live X posts rotate across cities & brands."""
+    try:
+        import job_state
+        if hub_label:
+            cur_h = [h for h in _get_recent_x_search_list(X_SEARCH_RECENT_HUBS_KEY) if h != hub_label]
+            cur_h.insert(0, hub_label)
+            job_state.set_value(X_SEARCH_RECENT_HUBS_KEY, "|".join(cur_h[:4]))
+        if store_names:
+            cur_s = _get_recent_x_search_list(X_SEARCH_RECENT_STORES_KEY)
+            for sname in reversed([str(x).strip() for x in store_names if str(x).strip()]):
+                cur_s = [x for x in cur_s if x != sname]
+                cur_s.insert(0, sname)
+            job_state.set_value(X_SEARCH_RECENT_STORES_KEY, "|".join(cur_s[:8]))
+    except Exception as e:
+        logger.warning(f"Failed to record X search rotation history: {e}")
+
+
+def _score_same_hub_pair(a: dict, b: dict) -> tuple:
+    """
+    Compute scale-weighted gender-ratio divergence score (`Score_ij = |p_i - p_j| * sqrt(N_i * N_j / (N_i + N_j))`)
+    for two active stores in the same hub. Returns `(score, hi_store, lo_store, gap_pt, is_reversed)`.
+    """
+    wa, ma = int(a.get("women") or 0), int(a.get("men") or 0)
+    wb, mb = int(b.get("women") or 0), int(b.get("men") or 0)
+    na, nb = wa + ma, wb + mb
+    if na < 6 or nb < 6:
+        return 0.0, a, b, 0, False
+    pa, pb = wa / float(na), wb / float(nb)
+    if pa >= pb:
+        hi, lo, p_hi, p_lo = a, b, pa, pb
+    else:
+        hi, lo, p_hi, p_lo = b, a, pb, pa
+    if int(hi.get("women") or 0) < 5:
+        return 0.0, hi, lo, 0, False
+    diff = abs(p_hi - p_lo)
+    gap_pt = int(round(diff * 100.0))
+    if gap_pt < 8:
+        return 0.0, hi, lo, gap_pt, False
+    is_rev = bool(
+        int(hi.get("women") or 0) > int(hi.get("men") or 0)
+        and int(lo.get("men") or 0) > int(lo.get("women") or 0)
+    )
+    scale_term = ((na * nb) / float(na + nb)) ** 0.5
+    score = diff * scale_term * (1.35 if is_rev else 1.0)
+    return score, hi, lo, gap_pt, is_rev
+
+
 def build_x_search_catcher_post(
     stores: list,
     slot_label: str = "22:00",
     app_url: str = "",
     now_jst: datetime.datetime = None,
+    record_rotation: bool = False,
 ) -> tuple:
     """
-    Build Pillar B Fri/Sat 22:00 Weekend Peak Store-Search Catcher (`(main_text, reply_text)`):
-      - Captures high-intent X keyword searches (`新宿`, `渋谷`, `恵比寿`, `梅田`, `難波`, `JIS`, `ag`, `オリエンタルラウンジ`)
-      - Zero `詳細はリプ欄へ👇` / `👇` bait and zero `#hashtags` in `main_text`
-      - Quiet `reply_text` provides clean source URL (`?s=x22_search_YYYYMMDD`)
+    Build Pillar B Peak & Holiday-Eve Store-Search Catcher (`(main_text, reply_text)`):
+      - Slot A (when any hub has >= 2 active stores with >= 8pt split): Scale-weighted Same-Hub 2-Store Gap Proof
+        (rotates away from last 2 hubs so `JIS新宿 / 恵比寿 / JIS梅田` never repeat 5 times in a row).
+      - Slot B: Distinct regional / GSC-demand active store (Oita, Kumamoto, Hiroshima, Nagoya, Fukuoka, Namba, etc.).
+      - Fallback (when <= 1 store per hub): Clean multi-hub top 3 without falsely claiming intra-station split.
+      - Zero `👇` bait, zero `#hashtags`, zero `http` in `main_text`; deep-links to `&area=<code>` when Slot A matches.
     """
     site_url = (app_url or os.environ.get("PUBLIC_SITE_URL") or "https://aiseki-navi.com").rstrip("/")
     now_jst = now_jst or datetime.datetime.now(_JST)
@@ -1753,109 +1836,217 @@ def build_x_search_catcher_post(
     korea_keywords = ("カンナム", "ホンデ", "ソウル", "GANGNAM", "HONGDAE", "SEOUL")
     dom = [
         s for s in (stores or [])
-        if s.get("region") != "Korea"
+        if isinstance(s, dict)
+        and s.get("region") != "Korea"
+        and s.get("women") is not None
+        and s.get("men") is not None
         and not any(k in (s.get("name") or "").upper() for k in korea_keywords)
     ]
     if not dom:
         return "", ""
 
     hub_defs = (
-        ("新宿", ("新宿", "西新宿", "SHINJUKU")),
-        ("渋谷・恵比寿", ("渋谷", "恵比寿", "SHIBUYA", "EBISU")),
-        ("梅田", ("梅田", "茶屋町", "天満", "UMEDA", "CHAYAMACHI")),
-        ("難波・心斎橋", ("難波", "なんば", "心斎橋", "NAMBA", "SHINSAIBASHI")),
-        ("名古屋", ("名古屋", "栄", "錦", "NAGOYA")),
-        ("福岡", ("福岡", "天神", "FUKUOKA")),
-        ("札幌", ("札幌", "SAPPORO")),
+        ("新宿", "shinjuku", ("新宿", "西新宿", "SHINJUKU")),
+        ("渋谷・恵比寿", "shibuya", ("渋谷", "恵比寿", "SHIBUYA", "EBISU")),
+        ("梅田", "umeda", ("梅田", "茶屋町", "天満", "UMEDA", "CHAYAMACHI", "TENMA")),
+        ("難波・心斎橋", "namba", ("難波", "なんば", "心斎橋", "NAMBA", "SHINSAIBASHI")),
+        ("名古屋", "nagoya", ("名古屋", "栄", "錦", "NAGOYA")),
+        ("福岡", "fukuoka", ("福岡", "天神", "FUKUOKA")),
+        ("札幌", "", ("札幌", "SAPPORO")),
+        ("広島", "", ("広島", "HIROSHIMA")),
+        ("横浜・大宮・上野", "", ("横浜", "大宮", "上野", "YOKOHAMA", "OMIYA", "UENO")),
     )
 
-    picked = []
-    used_names = set()
-    for hub_label, kws in hub_defs:
-        candidates = [
-            s for s in dom
-            if s.get("name") not in used_names
-            and any(k in (s.get("name") or "").upper() or k in format_ja_store_name(s.get("name", "")) for k in kws)
-            and (int(s.get("women") or 0) + int(s.get("men") or 0)) >= 8
-        ]
-        if not candidates:
-            continue
-        candidates.sort(key=lambda s: (int(s.get("women") or 0), int(s.get("men") or 0)), reverse=True)
-        top_s = candidates[0]
-        used_names.add(top_s.get("name"))
-        picked.append((hub_label, top_s))
-        if len(picked) >= 3:
-            break
+    recent_hubs = set(_get_recent_x_search_list(X_SEARCH_RECENT_HUBS_KEY)[:2])
+    recent_stores = set(_get_recent_x_search_list(X_SEARCH_RECENT_STORES_KEY)[:4])
 
-    if not picked:
-        ranked = sorted(dom, key=lambda s: (int(s.get("women") or 0), int(s.get("men") or 0)), reverse=True)
-        for s in ranked[:3]:
-            if (int(s.get("women") or 0) + int(s.get("men") or 0)) > 0:
-                picked.append(("", s))
-    if not picked:
-        return "", ""
+    # 1. Evaluate Same-Hub 2-Store Gap candidates
+    pair_candidates = []
+    for hub_label, area_code, kws in hub_defs:
+        hub_stores = [
+            s for s in dom
+            if any(k in (s.get("name") or "").upper() or k in format_ja_store_name(s.get("name", "")) for k in kws)
+            and ("錦糸町" not in (s.get("name") or "") if hub_label == "名古屋" else True)
+            and (int(s.get("women") or 0) + int(s.get("men") or 0)) >= 6
+        ]
+        if len(hub_stores) < 2:
+            continue
+        hub_stores.sort(key=lambda s: str(s.get("name") or ""))
+        best_for_hub = None
+        for i in range(len(hub_stores)):
+            for j in range(i + 1, len(hub_stores)):
+                sc, hi, lo, gap_pt, is_rev = _score_same_hub_pair(hub_stores[i], hub_stores[j])
+                if sc <= 0.0:
+                    continue
+                if hi.get("name") in recent_stores and lo.get("name") in recent_stores:
+                    sc *= 0.65
+                cand_tuple = (sc, hub_label, area_code, hi, lo, gap_pt, is_rev)
+                if best_for_hub is None or cand_tuple[0] > best_for_hub[0]:
+                    best_for_hub = cand_tuple
+        if best_for_hub is not None:
+            pair_candidates.append(best_for_hub)
+
+    chosen_pair = None
+    if pair_candidates:
+        fresh_pairs = [p for p in pair_candidates if p[1] not in recent_hubs]
+        pool_pairs = fresh_pairs if fresh_pairs else pair_candidates
+        pool_pairs.sort(key=lambda p: (p[0], p[5]), reverse=True)
+        chosen_pair = pool_pairs[0]
 
     _hh_m = re.search(r"(\d{1,2})", str(slot_label or ""))
     slot_hh = (_hh_m.group(1) if _hh_m else "22").zfill(2)
-    if slot_hh == "20":
-        header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 主要エリアの立ち上がり人数メモ"
-    elif slot_hh == "23":
-        header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 終電前〜深夜帯の店内人数メモ"
-    else:
-        header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 主要エリアの店内人数メモ"
-    body_lines = [header, ""]
-    for _, s in picked:
-        w = int(s.get("women") or 0)
-        m = int(s.get("men") or 0)
-        official_name = format_official_searchable_store_name(s.get("name", ""))
-        body_lines.append(f"・{official_name}：女性{w}名 / 男性{m}名")
+    biz_dt = ts_naive - datetime.timedelta(hours=7)
+    biz_ymd = biz_dt.strftime("%Y%m%d")
 
-    # Add 1 short asymmetric observation line without any link bait
-    top_female = max(picked, key=lambda pair: int(pair[1].get("women") or 0) - int(pair[1].get("men") or 0))[1]
-    tf_w = int(top_female.get("women") or 0)
-    tf_m = int(top_female.get("men") or 0)
-    male_lead = [
-        s for s in dom
-        if int(s.get("men") or 0) >= 12 and int(s.get("men") or 0) >= int(s.get("women") or 0) + 4
-    ]
-    if slot_hh == "20":
+    selected_area_code = ""
+    featured_hub = ""
+    featured_store_names = []
+
+    if chosen_pair is not None:
+        _, hub_label, area_code, hi_s, lo_s, gap_pt, is_rev = chosen_pair
+        selected_area_code = area_code
+        featured_hub = hub_label
+        used_names = {hi_s.get("name"), lo_s.get("name")}
+        featured_store_names.extend([str(hi_s.get("name") or ""), str(lo_s.get("name") or "")])
+
+        # Slot B: Pick 1 active GSC/regional or distinct-city store outside `hub_label`
+        hub_kws = dict((h[0], h[2]) for h in hub_defs).get(hub_label, ())
+        outside_pool = [
+            s for s in dom
+            if s.get("name") not in used_names
+            and not any(k in (s.get("name") or "").upper() or k in format_ja_store_name(s.get("name", "")) for k in hub_kws)
+            and (int(s.get("women") or 0) + int(s.get("men") or 0)) >= 6
+            and int(s.get("women") or 0) >= 4
+        ]
+        b_store = None
+        if outside_pool:
+            def _b_rank_key(st):
+                raw_n = str(st.get("name") or "")
+                ja_n = format_ja_store_name(raw_n)
+                is_gsc_pri = any(kw in raw_n.upper() or kw in ja_n for kw in _GSC_REGIONAL_PRIORITY_KWS)
+                not_recent = raw_n not in recent_stores
+                w_cnt = int(st.get("women") or 0)
+                m_cnt = int(st.get("men") or 0)
+                return (not_recent, is_gsc_pri, w_cnt >= 8, w_cnt + m_cnt, raw_n)
+
+            outside_pool.sort(key=_b_rank_key, reverse=True)
+            rot_idx = (biz_dt.date().toordinal() + int(slot_hh)) % min(3, len(outside_pool))
+            b_store = outside_pool[rot_idx]
+            featured_store_names.append(str(b_store.get("name") or ""))
+
+        header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 {hub_label}の同街ギャップ＆注目店メモ"
+        hi_name = format_official_searchable_store_name(hi_s.get("name", ""))
+        lo_name = format_official_searchable_store_name(lo_s.get("name", ""))
+        hi_w, hi_m = int(hi_s.get("women") or 0), int(hi_s.get("men") or 0)
+        lo_w, lo_m = int(lo_s.get("women") or 0), int(lo_s.get("men") or 0)
+
+        body_lines = [
+            header,
+            "",
+            f"・{hi_name}：女性{hi_w}名 / 男性{hi_m}名",
+            f"・{lo_name}：女性{lo_w}名 / 男性{lo_m}名",
+        ]
+        if b_store is not None:
+            b_name = format_official_searchable_store_name(b_store.get("name", ""))
+            b_w, b_m = int(b_store.get("women") or 0), int(b_store.get("men") or 0)
+            body_lines.append(f"・{b_name}：女性{b_w}名 / 男性{b_m}名")
+
+        if is_rev:
+            obs_candidates = (
+                f"同じ{hub_label}でも女性比が{gap_pt}pt逆転中。男性組は上、待ち0狙いの女性組は下が入りやすい状況です。",
+                f"同じ{hub_label}内でも女性比{gap_pt}pt差で男女の狙い目が逆転しています。",
+            )
+        else:
+            obs_candidates = (
+                f"同じ{hub_label}でも店舗間で女性比に{gap_pt}ptの差が出ており、入る前の見比べが効く時間帯です。",
+                f"同じ{hub_label}内でも店舗間で女性比{gap_pt}pt差が出ています。",
+            )
+    else:
+        # Multi-hub single-store mode (never falsely claims intra-station split when 1 store/hub is shown)
+        picked = []
+        used_names = set()
+        for hub_label, _, kws in hub_defs:
+            candidates = [
+                s for s in dom
+                if s.get("name") not in used_names
+                and any(k in (s.get("name") or "").upper() or k in format_ja_store_name(s.get("name", "")) for k in kws)
+                and (int(s.get("women") or 0) + int(s.get("men") or 0)) >= 8
+            ]
+            if not candidates:
+                continue
+            candidates.sort(key=lambda s: (int(s.get("women") or 0), int(s.get("men") or 0)), reverse=True)
+            top_s = candidates[0]
+            used_names.add(top_s.get("name"))
+            picked.append((hub_label, top_s))
+            if len(picked) >= 3:
+                break
+
+        if not picked:
+            ranked = sorted(dom, key=lambda s: (int(s.get("women") or 0), int(s.get("men") or 0)), reverse=True)
+            for s in ranked[:3]:
+                if (int(s.get("women") or 0) + int(s.get("men") or 0)) > 0:
+                    picked.append(("", s))
+        if not picked:
+            return "", ""
+
+        featured_store_names.extend([str(s.get("name") or "") for _, s in picked])
+        if slot_hh == "20":
+            header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 主要エリアの立ち上がり人数メモ"
+        elif slot_hh == "23":
+            header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 終電前〜深夜帯の店内人数メモ"
+        else:
+            header = f"{ts_naive.month}/{ts_naive.day}({wd_ja}) {hhmm}時点 主要エリアの店内人数メモ"
+
+        body_lines = [header, ""]
+        for _, s in picked:
+            w = int(s.get("women") or 0)
+            m = int(s.get("men") or 0)
+            official_name = format_official_searchable_store_name(s.get("name", ""))
+            body_lines.append(f"・{official_name}：女性{w}名 / 男性{m}名")
+
+        top_female = max(picked, key=lambda pair: int(pair[1].get("women") or 0) - int(pair[1].get("men") or 0))[1]
+        tf_w, tf_m = int(top_female.get("women") or 0), int(top_female.get("men") or 0)
+        male_lead = [
+            s for s in dom
+            if int(s.get("men") or 0) >= 12 and int(s.get("men") or 0) >= int(s.get("women") or 0) + 4
+        ]
         if tf_w >= tf_m + 5:
-            obs = "20時台は女性先行で立ち上がる店舗が多く、男性も待ち時間を抑えて1軒目に入りやすい時間帯です。"
+            tf_name = format_official_searchable_store_name(top_female.get("name", ""))
+            obs_candidates = (
+                f"現在は{tf_name}など女性先行の店舗が出ており、男性も待ち時間を抑えて入りやすい時間帯です。",
+                "女性先行の店舗が出ており、向かう前の人数確認が効く時間帯です。",
+            )
         elif male_lead:
             ml_name = format_official_searchable_store_name(male_lead[0].get("name", ""))
-            obs = f"立ち上がりから男性先行の{ml_name}あたりは、女性グループが待ち時間を抑えて入りやすい状況です。"
+            obs_candidates = (
+                f"女性グループなら男性先行の{ml_name}あたりが待ち時間なしで座りやすい時間帯です。",
+                "男性先行の店舗は女性グループが待ち時間なしで入りやすい時間帯です。",
+            )
         else:
-            obs = "20時台は徐々に人数が動き出しやすい時間帯。1軒目で並ばず徒歩圏の別店舗と比較するとスムーズです。"
-    elif slot_hh == "23":
-        if tf_w >= tf_m + 5:
-            obs = "終電前後は1回転目の入れ替わりで男女比が大きく動くため、徒歩圏の別店舗を見比べると外しにくいです。"
-        elif male_lead:
-            ml_name = format_official_searchable_store_name(male_lead[0].get("name", ""))
-            obs = f"深夜帯に向けて男性先行の{ml_name}あたりは、2軒目の女性グループが待ち時間を抑えて入りやすい状況です。"
-        else:
-            obs = "23時台は終電帰宅と深夜第2波が入れ替わる境目。向かう直前の現在人数チェックが効きます。"
-    elif tf_w >= tf_m + 5:
-        obs = "同じ街でも店舗間で男女比が割れているので、男性待ちが出ている店は徒歩圏の別店舗へ回る方が早いです。"
-    elif male_lead:
-        ml_name = format_official_searchable_store_name(male_lead[0].get("name", ""))
-        obs = f"女性グループなら男性先行の{ml_name}あたりが待ち時間なしで座りやすい時間帯。"
-    else:
-        obs = "22時台は15分単位で男女比が動くので、1店舗目で並ばず空き席のある店舗を選ぶのが確実です。"
+            obs_candidates = (
+                "15分単位で男女の人数バランスが動くため、向かう直前の現在人数チェックが確実です。",
+                "向かう直前の現在人数チェックで待ち時間を避けやすい時間帯です。",
+            )
 
-    candidate_full = "\n".join(body_lines + ["", obs])
-    if compute_twitter_weight(candidate_full) <= 272:
-        main_text = candidate_full
-    else:
-        short_obs = "同じ駅でも店舗ごとに男女比が割れている時間帯です。"
-        cand_short = "\n".join(body_lines + ["", short_obs])
-        main_text = cand_short if compute_twitter_weight(cand_short) <= 272 else "\n".join(body_lines)
-        while compute_twitter_weight(main_text) > 272 and len(body_lines) > 3:
-            body_lines.pop()
-            main_text = "\n".join(body_lines)
+    main_text = ""
+    for obs in obs_candidates:
+        cand = "\n".join(body_lines + ["", obs])
+        if compute_twitter_weight(cand) <= 272:
+            main_text = cand
+            break
+    if not main_text:
+        trimmed_body = list(body_lines)
+        main_text = "\n".join(trimmed_body)
+        while compute_twitter_weight(main_text) > 272 and len(trimmed_body) > 4:
+            trimmed_body.pop()
+            main_text = "\n".join(trimmed_body)
 
-    biz_ymd = (ts_naive - datetime.timedelta(hours=7)).strftime("%Y%m%d")
+    if record_rotation and (featured_hub or featured_store_names):
+        record_x_search_rotation(hub_label=featured_hub, store_names=featured_store_names)
+
+    area_suffix = f"&area={selected_area_code}" if selected_area_code else ""
     reply_text = (
-        f"出典・全国60店舗超のリアルタイム人数推移\n"
-        f"{site_url}/?s=x{slot_hh}_search_{biz_ymd}"
+        f"出典・全国リアルタイム人数推移（相席ナビ）\n"
+        f"{site_url}/?s=x{slot_hh}_search_{biz_ymd}{area_suffix}"
     )
     return main_text, reply_text

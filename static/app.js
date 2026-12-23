@@ -38,6 +38,12 @@
             if (VALID_SAVED_REGIONS.has(savedReg)) {
                 currentFilter = savedReg;
             }
+            const urlParams = new URLSearchParams(window.location.search || '');
+            const qArea = (urlParams.get('area') || '').trim().toLowerCase();
+            if (qArea && VALID_SAVED_REGIONS.has('City:' + qArea)) {
+                currentFilter = 'City:' + qArea;
+                syncActiveCityFromRegion(currentFilter);
+            }
         } catch (e) {}
         let currentSearch = '';
         let currentSort = 'women';
@@ -1289,6 +1295,34 @@
             const stEl = document.getElementById('pin-watch-status');
             await _toggleStoreWatchCore(target, stEl);
             syncPinWatchPromptUI(target);
+        }
+
+        async function triggerHeaderWatchNotify() {
+            let target = '';
+            if (typeof selectedInspectorStoreName === 'string' && selectedInspectorStoreName && !_isKoreaStore({ name: selectedInspectorStoreName })) {
+                target = selectedInspectorStoreName;
+            } else if (lastPinnedStoreName && pinnedStores.includes(lastPinnedStoreName)) {
+                target = lastPinnedStoreName;
+            } else if (pinnedStores.length > 0) {
+                target = pinnedStores[pinnedStores.length - 1];
+            } else if (window.lastData && Array.isArray(window.lastData.ranking)) {
+                const firstDom = window.lastData.ranking.find(s => s && s.name && !_isKoreaStore(s));
+                if (firstDom) target = firstDom.name;
+            }
+            if (!target) return;
+            if (!pinnedStores.includes(target) && typeof togglePin === 'function') {
+                togglePin(target);
+            } else {
+                lastPinnedStoreName = target;
+                _dismissedPinWatchStores.delete(target);
+                syncPinWatchPromptUI(target);
+            }
+            const box = document.getElementById('pin-watch-prompt');
+            if (box) {
+                box.classList.remove('hidden');
+                try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+            }
+            await armPinnedStoreWatch();
         }
 
         function dismissPinWatchPrompt() {
@@ -5428,7 +5462,10 @@
             const isConsult = (platform === 'line' || platform === 'copy');
             const isW = _isWomenAudienceActive();
             const baseShareUrl = slug ? `https://aiseki-navi.com/store/${slug}` : (window.location.origin + window.location.pathname);
-            const consultQs = isW ? '?mode=women&s=line_share' : '?s=line_share';
+            const nowB = new Date();
+            const jstB = new Date(nowB.getTime() + (nowB.getTimezoneOffset() + 540) * 60000);
+            const bucket10m = String(jstB.getMonth() + 1).padStart(2, '0') + String(jstB.getDate()).padStart(2, '0') + String(jstB.getHours()).padStart(2, '0') + String(Math.floor(jstB.getMinutes() / 10));
+            const consultQs = isW ? `?mode=women&s=line_share&t=${bucket10m}` : `?s=line_share&t=${bucket10m}`;
             const shareUrl = (isConsult && slug) ? `${baseShareUrl}${consultQs}` : baseShareUrl;
             const bInfo = detectBrandInfo(targetStoreName);
             const hm = (window.lastData && window.lastData.timestamp && String(window.lastData.timestamp).includes(' '))

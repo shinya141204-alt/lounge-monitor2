@@ -81,20 +81,25 @@ def boot_legacy_scheduler(core) -> None:
                 core.run_scheduled_x_data_law_post(slot_lbl)
 
             def _x_search_wrap(slot_lbl="22:00"):
+                import peak_calendar
+                if not peak_calendar.is_slot_enabled_for_x_search(slot_lbl):
+                    return
                 if not sns_editorial.should_fire_scheduled_slot_now("x_search", slot_lbl):
                     return
                 core.run_scheduled_x_search_catcher_post(slot_lbl)
 
             def _x_weekly_sun_fallback_job():
                 try:
-                    if sns_editorial.should_fire_scheduled_slot_now("x_weekly", "19:00"):
+                    if sns_editorial.should_fire_scheduled_slot_now("x_weekly", "20:05"):
                         core.run_scheduled_weekly_x_post(force=False)
                 except Exception as err:
                     logging.error(f"Scheduled weekly X post failed: {err}")
 
             scheduler.add_job(func=_x_data_law_wrap, trigger="cron", day_of_week="mon,tue,wed,thu,fri", hour=10, minute="17,21,25,29,33,38,42", jitter=60, args=["19:15"], executor="sns_ai")
-            scheduler.add_job(func=_x_search_wrap, trigger="cron", day_of_week="fri,sat", hour=13, minute="2,6,10,14,18,22,27", jitter=60, args=["22:00"], executor="sns_ai")
-            scheduler.add_job(func=_x_weekly_sun_fallback_job, trigger="cron", day_of_week="sun", hour=10, minute="2,7,12,18,24", jitter=75, executor="sns_ai")
+            scheduler.add_job(func=_x_search_wrap, trigger="cron", hour=11, minute="17,21,25,29,33,38", jitter=60, args=["20:15"], executor="sns_ai")
+            scheduler.add_job(func=_x_search_wrap, trigger="cron", hour=13, minute="2,6,10,14,18,22,27", jitter=60, args=["22:00"], executor="sns_ai")
+            scheduler.add_job(func=_x_search_wrap, trigger="cron", hour=14, minute="32,36,40,44,48,53", jitter=60, args=["23:30"], executor="sns_ai")
+            scheduler.add_job(func=_x_weekly_sun_fallback_job, trigger="cron", day_of_week="sun", hour=11, minute="7,12,18,24,30", jitter=60, executor="sns_ai")
 
         def _reg_note_job():
             import note_poster
@@ -125,6 +130,8 @@ def boot_legacy_scheduler(core) -> None:
             from apscheduler.triggers.cron import CronTrigger
             def _ig_reel_scheduled_job(slot_lbl="20:00"):
                 try:
+                    if sns_editorial.is_short_video_auto_paused():
+                        return
                     if not sns_editorial.should_fire_scheduled_slot_now("ig_reel", slot_lbl):
                         return
                     cur_stores, is_seed = _visible_live_stores()
@@ -144,6 +151,8 @@ def boot_legacy_scheduler(core) -> None:
             import tiktok_poster
             def _tiktok_inbox_job(slot_lbl="20:35"):
                 try:
+                    if sns_editorial.is_short_video_auto_paused():
+                        return
                     if not tiktok_poster.is_tiktok_auto_schedule_enabled(allow_blocking=False) or not tiktok_poster.is_tiktok_token_configured() or not sns_editorial.should_fire_scheduled_slot_now("tiktok", slot_lbl):
                         return
                     cur_stores, is_seed = _visible_live_stores()
@@ -195,10 +204,10 @@ def boot_legacy_scheduler(core) -> None:
                     import threads_poster
                     import instagram_poster
                     import tiktok_poster
-                    if hasattr(threads_poster, 'maybe_refresh_threads_token'):
-                        threads_poster.maybe_refresh_threads_token()
-                    if hasattr(instagram_poster, 'maybe_refresh_ig_token'):
-                        instagram_poster.maybe_refresh_ig_token()
+                    if hasattr(threads_poster, 'refresh_threads_token_if_needed'):
+                        threads_poster.refresh_threads_token_if_needed(force=False)
+                    if hasattr(instagram_poster, 'refresh_ig_token_if_needed'):
+                        instagram_poster.refresh_ig_token_if_needed(force=False)
                     if hasattr(tiktok_poster, 'refresh_tiktok_token_if_needed'):
                         tiktok_poster.refresh_tiktok_token_if_needed(force=False)
                 except Exception as err:

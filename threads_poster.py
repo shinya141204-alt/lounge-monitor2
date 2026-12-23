@@ -411,6 +411,11 @@ def refresh_threads_token_if_needed(force: bool = False) -> dict:
         return {"status": "error", "detail": str(e)}
 
 
+def maybe_refresh_threads_token(force: bool = False) -> dict:
+    """Alias kept for worker/scheduler daily maintenance callers."""
+    return refresh_threads_token_if_needed(force=force)
+
+
 def _resolve_threads_user_id(access_token: str) -> str:
     """Resolve Threads user_id from environment variable, cached lookup, or @aiseki_navi1 default."""
     global _cached_user_id
@@ -548,6 +553,8 @@ def post_to_threads(text: str, image_url: str = None, prewarmed: bool = False) -
             if not ok_ready:
                 logging.error(f"Threads image container failed processing: {ready_detail}")
                 return {"status": "error", "detail": ready_detail}
+        else:
+            _wait_for_threads_container_ready(creation_id, access_token, max_checks=3, interval_sec=1.0)
 
         publish_url = f"{THREADS_API_BASE}/{user_id}/threads_publish"
         r2 = None
@@ -1041,6 +1048,63 @@ def select_threads_conversation_seed(now_jst: datetime.datetime = None, recent_k
     return dict(pool[idx])
 
 
+def _build_live_same_hub_threads_observation(stores: list) -> tuple:
+    """
+    When live domestic stores show a genuine same-city gender-ratio split (`|p1 - p2| >= 0.14`, both `w+m >= 10`),
+    build a concrete store-named conversational Threads post (`(text, style_key)`) with zero URLs and zero hashtags.
+    """
+    dom = _filter_domestic_stores(stores)
+    if len(dom) < 2:
+        return "", ""
+    hubs = (
+        ("新宿", ("新宿", "西新宿", "SHINJUKU")),
+        ("渋谷・恵比寿", ("渋谷", "恵比寿", "SHIBUYA", "EBISU")),
+        ("梅田", ("梅田", "茶屋町", "天満", "UMEDA", "CHAYAMACHI")),
+        ("難波・心斎橋", ("難波", "なんば", "心斎橋", "NAMBA", "SHINSAIBASHI")),
+        ("名古屋", ("名古屋", "栄", "錦", "NAGOYA")),
+        ("福岡", ("福岡", "天神", "FUKUOKA")),
+    )
+    best_pair = None
+    best_score = 0.0
+    for hub_ja, kws in hubs:
+        cands = [
+            s for s in dom
+            if any(k in (s.get("name") or "").upper() or k in x_poster.format_ja_store_name(s.get("name", "")) for k in kws)
+            and (int(s.get("women") or 0) + int(s.get("men") or 0)) >= 10
+        ]
+        if len(cands) < 2:
+            continue
+        for i in range(len(cands)):
+            for j in range(i + 1, len(cands)):
+                a, b = cands[i], cands[j]
+                wa, ma = int(a.get("women") or 0), int(a.get("men") or 0)
+                wb, mb = int(b.get("women") or 0), int(b.get("men") or 0)
+                na, nb = wa + ma, wb + mb
+                pa, pb = wa / float(na), wb / float(nb)
+                diff = abs(pa - pb)
+                if diff < 0.14 or max(wa, wb) < 6:
+                    continue
+                hi, lo = (a, b) if pa >= pb else (b, a)
+                reversed_bonus = 1.25 if (int(hi.get("women") or 0) > int(hi.get("men") or 0) and int(lo.get("men") or 0) > int(lo.get("women") or 0)) else 1.0
+                sc = diff * ((na * nb / float(na + nb)) ** 0.5) * reversed_bonus
+                if sc > best_score:
+                    best_score = sc
+                    best_pair = (hub_ja, hi, lo)
+    if not best_pair:
+        return "", ""
+    hub_ja, hi, lo = best_pair
+    hi_name = x_poster.format_official_searchable_store_name(hi.get("name", ""))
+    lo_name = x_poster.format_official_searchable_store_name(lo.get("name", ""))
+    hw, hm = int(hi.get("women") or 0), int(hi.get("men") or 0)
+    lw, lm = int(lo.get("women") or 0), int(lo.get("men") or 0)
+    raw = (
+        f"同じ{hub_ja}でも、すぐ近くの店同士で男女のバランスがここまで裏返るのが夜の面白いところ。\n\n"
+        f"{hi_name}は女性{hw}名・男性{hm}名で落ち着いて話しやすい空気、同じ{hub_ja}の{lo_name}は女性{lw}名・男性{lm}名で女子組が待たずにすぐ乾杯しやすい空気。\n\n"
+        f"友達と2人で夜のお店を選ぶとき、にぎわってる大型店と待たずに入れる穴場、どっちを優先しますか？"
+    )
+    return _sanitize_threads_conversational_text(raw), f"live_hub_split_{hub_ja}"
+
+
 def build_threads_conversational_post(
     stores: list = None,
     slot_label: str = "21:15",
@@ -1049,10 +1113,14 @@ def build_threads_conversational_post(
 ) -> tuple:
     """
     Build a link-free, hashtag-free, promo-free conversational Threads post (`(text, seed_key)`).
-    Uses AI phrasing variation when available while strictly rejecting fabricated numbers or promo bait,
+    Prefers real live same-city store gender-split observations when active stores are supplied,
     falling back deterministically to `THREADS_CONVERSATION_SEEDS`.
     """
     now_jst = now_jst or datetime.datetime.now(_JST_TH)
+    if stores:
+        live_obs_txt, live_obs_key = _build_live_same_hub_threads_observation(stores)
+        if live_obs_txt:
+            return live_obs_txt, live_obs_key
     seed = select_threads_conversation_seed(now_jst=now_jst)
     base_text = _sanitize_threads_conversational_text(seed["text"])
 
@@ -1120,11 +1188,21 @@ def execute_scheduled_conversational_threads_post(
         dedup_key = f"threads_conv:{biz_date}_{slot_label}"
 
         if not force and job_state.is_done(dedup_key):
+            try:
+                import sns_editorial
+                sns_editorial.record_sns_delivery_status("threads", "skipped", slot_label=slot_label, detail="Already posted conversational Threads for this slot", now_jst=now_jst)
+            except Exception:
+                pass
             return {"status": "skipped", "reason": "Already posted conversational Threads for this slot"}
 
         if not force:
             in_cd, cd_reason = check_threads_auto_post_cooldown(min_interval_minutes=90, now_jst=now_jst)
             if in_cd:
+                try:
+                    import sns_editorial
+                    sns_editorial.record_sns_delivery_status("threads", "skipped", slot_label=slot_label, detail=cd_reason, now_jst=now_jst)
+                except Exception:
+                    pass
                 return {"status": "skipped", "reason": cd_reason}
 
         refresh_threads_token_if_needed(force=False)

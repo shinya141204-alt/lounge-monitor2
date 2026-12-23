@@ -23,12 +23,20 @@ def build_sns_post_payload(post_type, base_url, latest_data):
         return {'status': 'loading', 'text': f'全国の相席ラウンジ人数ランキング「相席ナビ」\n{base_url}/'}
 
     if post_type == 'kanto':
-        filtered = [s for s in stores if s.get('region') == 'Kanto']
-        header = f"{time_part}時点、関東でいま女性が多く入っている上位5店舗🗼"
+        filtered = sorted(
+            [s for s in stores if s.get('region') == 'Kanto'],
+            key=lambda x: (int(x.get('women') or 0), int(x.get('men') or 0), str(x.get('name') or '')),
+            reverse=True,
+        )
+        header = f"{time_part}時点、関東でいま女性が多く入っている上位5店舗"
         tags = "#相席ナビ #相席ラウンジ #新宿 #渋谷 #オリエンタルラウンジ"
     elif post_type == 'kansai':
-        filtered = [s for s in stores if s.get('region') == 'Kinki']
-        header = f"{time_part}時点、関西でいま女性が多く入っている上位5店舗🐙"
+        filtered = sorted(
+            [s for s in stores if s.get('region') == 'Kinki'],
+            key=lambda x: (int(x.get('women') or 0), int(x.get('men') or 0), str(x.get('name') or '')),
+            reverse=True,
+        )
+        header = f"{time_part}時点、関西でいま女性が多く入っている上位5店舗"
         tags = "#相席ナビ #相席ラウンジ #梅田 #難波 #心斎橋"
     elif post_type == 'anaba':
         candidates = [s for s in stores if int(s.get('women') or 0) >= 10]
@@ -293,20 +301,21 @@ def execute_scheduled_x_post(latest_data, slot_label="20:00", force=False, inclu
             job_state.mark_done(dedup_key)
             x_poster.record_x_auto_post_timestamp(now_jst)
     elif result.get("status") == "error":
+        err_msg = str(result.get("detail") or result)[:220]
         try:
             import sns_editorial
             sns_editorial.record_sns_delivery_status(
                 "x",
                 "error",
                 slot_label=slot_label,
-                detail=str(result.get("detail") or result)[:220],
+                detail=err_msg,
                 now_jst=now_jst,
             )
         except Exception:
             pass
         try:
             import health
-            health.send_alert(f"xpost:{dedup_key}", f"⚠️ X自動投稿（{slot_label}）に失敗しました: {str(result.get('detail') or result)[:200]}")
+            health.send_alert(f"xpost:{dedup_key}", f"⚠️ X自動投稿（{slot_label}）に失敗しました: {err_msg[:200]}")
         except Exception:
             pass
     elif result.get("status") == "skipped":
@@ -355,27 +364,52 @@ def execute_scheduled_weekly_x_post(force=False):
     iso_year, iso_week, _ = now_jst.isocalendar()
     dedup_key = f"x_weekly:{iso_year}-W{iso_week:02d}"
 
+    def _rec_weekly(status: str, detail: str = "", post_id: str = ""):
+        try:
+            import sns_editorial
+            sns_editorial.record_sns_delivery_status(
+                "x",
+                status,
+                slot_label="weekly_20:05",
+                detail=detail,
+                post_id=post_id,
+                now_jst=now_jst,
+            )
+        except Exception:
+            pass
+
     if not force and job_state.is_done(dedup_key):
         logging.info(f"Weekly X auto-post already sent for {dedup_key}, skipping.")
+        _rec_weekly("skipped", "Already posted for this week")
         return {"status": "skipped", "reason": "Already posted for this week"}
 
     if not force:
         in_cd, cd_reason = x_poster.check_x_auto_post_cooldown(min_interval_minutes=48, now_jst=now_jst)
         if in_cd:
             logging.info(f"Deferring weekly X auto-post: {cd_reason}")
+            _rec_weekly("skipped", cd_reason)
             return {"status": "skipped", "reason": cd_reason}
+        over_b, b_reason = x_poster.check_x_daily_post_budget(now_jst=now_jst, is_primary_peak=True)
+        if over_b:
+            logging.info(f"Skipping weekly X auto-post: {b_reason}")
+            _rec_weekly("skipped", b_reason)
+            return {"status": "skipped", "reason": b_reason}
 
     try:
         report = weekly_report.generate_weekly_report()
     except Exception as e:
         logging.error(f"Failed to generate weekly report for X post: {e}")
+        _rec_weekly("error", str(e))
         return {"status": "error", "detail": str(e)}
 
     if not report or "error" in report:
-        return {"status": "error", "detail": str(report.get("error") if report else "Empty report")}
+        err_d = str(report.get("error") if report else "Empty report")
+        _rec_weekly("error", err_d)
+        return {"status": "error", "detail": err_d}
 
     main_text, reply_text = x_poster.build_weekly_report_tweet_thread(report, use_ai=True)
     if not main_text:
+        _rec_weekly("error", "Empty weekly tweet text")
         return {"status": "error", "detail": "Empty weekly tweet text"}
 
     png_bytes = None
@@ -393,21 +427,38 @@ def execute_scheduled_weekly_x_post(force=False):
     )
     if result.get("status") == "success":
         tweet_id = ((result.get("data") or {}).get("data") or {}).get("id") or ""
+        _rec_weekly("success", post_id=tweet_id)
         try:
             import sns_editorial
-            sns_editorial.record_sns_delivery_status(
-                "x",
-                "success",
-                slot_label="weekly_19:00",
-                post_id=tweet_id,
+            sns_editorial.record_recent_x_text(main_text)
+        except Exception as e:
+            logging.warning(f"Weekly X recent text record warning: {e}")
+        try:
+            import sns_insights_loop
+            sns_insights_loop.register_published_post(
+                channel="x",
+                post_id=str(tweet_id or ""),
+                text=main_text,
+                style="x_weekly_report",
+                slot_label="20:05",
+                s_param=sns_insights_loop._extract_s_param_from_text(reply_text or "") or "x_wk",
                 now_jst=now_jst,
             )
-            sns_editorial.record_recent_x_text(main_text)
-        except Exception:
-            pass
+        except Exception as e:
+            logging.warning(f"Weekly X insights registration warning: {e}")
         if not force:
             job_state.mark_done(dedup_key)
             x_poster.record_x_auto_post_timestamp(now_jst)
+    elif result.get("status") == "error":
+        err_msg = str(result.get("detail") or result)[:220]
+        _rec_weekly("error", err_msg)
+        try:
+            import health
+            health.send_alert(f"xweekly:{dedup_key}", f"⚠️ 週次X自動投稿に失敗しました: {err_msg}")
+        except Exception:
+            pass
+    else:
+        _rec_weekly("skipped", str(result.get("reason") or ""))
     result["tweet_text"] = main_text
     result["reply_text"] = reply_text
     return result
@@ -434,6 +485,15 @@ def execute_scheduled_x_data_law_post(slot_label: str = "19:15", force: bool = F
         return {"status": "skipped", "reason": "Already posted data-law for this slot"}
 
     if not force:
+        import peak_calendar
+        if peak_calendar.should_pause_x_data_law(now_jst):
+            reason = f"Paused on special peak night ({biz_date})"
+            try:
+                import sns_editorial
+                sns_editorial.record_sns_delivery_status("x", "skipped", slot_label=slot_label, detail=reason, now_jst=now_jst)
+            except Exception:
+                pass
+            return {"status": "skipped", "reason": reason}
         in_cd, cd_reason = x_poster.check_x_auto_post_cooldown(min_interval_minutes=90, now_jst=now_jst)
         if in_cd:
             logging.info(f"Deferring X data-law post ({slot_label}): {cd_reason}")
@@ -487,15 +547,21 @@ def execute_scheduled_x_data_law_post(slot_label: str = "19:15", force: bool = F
             x_poster.record_x_auto_post_timestamp(now_jst)
             x_poster.record_x_data_law_key(law_key)
     elif result.get("status") == "error":
+        err_msg = str(result.get("detail") or result)[:220]
         try:
             import sns_editorial
             sns_editorial.record_sns_delivery_status(
                 "x",
                 "error",
                 slot_label=slot_label,
-                detail=str(result.get("detail") or result)[:220],
+                detail=err_msg,
                 now_jst=now_jst,
             )
+        except Exception:
+            pass
+        try:
+            import health
+            health.send_alert(f"xdatalaw:{dedup_key}", f"⚠️ X一次統計法則投稿（{slot_label}）に失敗しました: {err_msg}")
         except Exception:
             pass
     elif result.get("status") == "skipped":
@@ -531,18 +597,35 @@ def execute_scheduled_x_search_catcher_post(
     biz_date = biz_dt.strftime("%Y-%m-%d")
     dedup_key = f"x_search:{biz_date}_{slot_label}"
 
+    def _rec_x_search(status: str, detail: str = "", post_id: str = ""):
+        try:
+            import sns_editorial
+            sns_editorial.record_sns_delivery_status(
+                "x",
+                status,
+                slot_label=slot_label,
+                detail=detail,
+                post_id=post_id,
+                now_jst=now_jst,
+            )
+        except Exception:
+            pass
+
     if not force and job_state.is_done(dedup_key):
         logging.info(f"X search-catcher post already sent for {dedup_key}, skipping.")
+        _rec_x_search("skipped", "Already posted search-catcher for this slot")
         return {"status": "skipped", "reason": "Already posted search-catcher for this slot"}
 
     if not force:
         in_cd, cd_reason = x_poster.check_x_auto_post_cooldown(min_interval_minutes=55, now_jst=now_jst)
         if in_cd:
             logging.info(f"Deferring X search-catcher post ({slot_label}): {cd_reason}")
+            _rec_x_search("skipped", cd_reason)
             return {"status": "skipped", "reason": cd_reason}
-        over_b, b_reason = x_poster.check_x_daily_post_budget(max_daily=4, now_jst=now_jst)
+        over_b, b_reason = x_poster.check_x_daily_post_budget(max_daily=4, now_jst=now_jst, is_primary_peak=True)
         if over_b:
             logging.info(f"Skipping X search-catcher post ({slot_label}): {b_reason}")
+            _rec_x_search("skipped", b_reason)
             return {"status": "skipped", "reason": b_reason}
 
     latest_data = latest_data or {}
@@ -569,14 +652,17 @@ def execute_scheduled_x_search_catcher_post(
                 f"Skipping X search-catcher ({slot_label}): insufficient live headcount "
                 f"(total_women={total_dom_women}, top1_women={top1_dom_women})."
             )
+            _rec_x_search("skipped", "Insufficient live headcount")
             return {"status": "skipped", "reason": "Insufficient live headcount"}
 
     main_text, reply_text = x_poster.build_x_search_catcher_post(
         dom_stores,
         slot_label=slot_label,
         now_jst=now_jst,
+        record_rotation=(not force),
     )
     if not main_text:
+        _rec_x_search("error", "Empty search-catcher tweet text")
         return {"status": "error", "detail": "Empty search-catcher tweet text"}
 
     png_bytes = None
@@ -633,17 +719,15 @@ def execute_scheduled_x_search_catcher_post(
             job_state.mark_done(dedup_key)
             x_poster.record_x_auto_post_timestamp(now_jst)
     elif result.get("status") == "error":
+        err_msg = str(result.get("detail") or result)[:220]
+        _rec_x_search("error", err_msg)
         try:
-            import sns_editorial
-            sns_editorial.record_sns_delivery_status(
-                "x",
-                "error",
-                slot_label=slot_label,
-                detail=str(result.get("detail") or result)[:220],
-                now_jst=now_jst,
-            )
+            import health
+            health.send_alert(f"xsearch:{dedup_key}", f"⚠️ X検索実況投稿（{slot_label}）に失敗しました: {err_msg}")
         except Exception:
             pass
+    elif result.get("status") == "skipped":
+        _rec_x_search("skipped", str(result.get("reason") or ""))
 
     result["tweet_text"] = main_text
     result["reply_text"] = reply_text or ""
