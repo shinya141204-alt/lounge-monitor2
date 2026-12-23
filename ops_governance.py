@@ -536,6 +536,72 @@ def record_inquiry(data: dict, received_at: str, ip_hash: str, category_label: s
     return entry
 
 
+def update_inquiry_fields(inquiry_id: str, updates: dict) -> dict:
+    """特定お問い合わせの返信履歴・既読状態を原子的に更新する（シート5万字上限を守るため許可キーのみ）。"""
+    target_id = (inquiry_id or "").strip()
+    if not target_id or not isinstance(updates, dict):
+        return {"ok": False, "error": "お問い合わせIDが指定されていません"}
+    allowed_keys = {
+        "resolved",
+        "resolved_at",
+        "replied_at",
+        "replied_to_masked",
+        "reply_subject",
+        "reply_snippet",
+        "reply_provider",
+    }
+    with _gov_write_lock:
+        lock_ok = turbo_store.acquire_named_mutex("ops_gov_write", ttl_sec=10)
+        try:
+            items = list_inquiries(limit=MAX_STORED_INQUIRIES, allow_blocking=True)
+            found = False
+            for it in items:
+                if it.get("id") == target_id:
+                    for k, v in updates.items():
+                        if k in allowed_keys:
+                            it[k] = v
+                    found = True
+                    break
+            if not found:
+                return {"ok": False, "error": "該当するお問い合わせが見つかりません"}
+            job_state.set_value("ops:inquiries", json.dumps(items, ensure_ascii=False))
+        finally:
+            if lock_ok:
+                turbo_store.release_named_mutex("ops_gov_write")
+    _invalidate_unread_memo()
+    return {"ok": True, "id": target_id, **get_unread_counts(force=True)}
+
+
+def archive_noise_inquiries() -> dict:
+    """自動判定で `cold_pitch_noise`（一斉営業ノイズ）と分類された未対応お問い合わせを一括で対応済みにする。"""
+    import inquiry_assistant
+    with _gov_write_lock:
+        lock_ok = turbo_store.acquire_named_mutex("ops_gov_write", ttl_sec=10)
+        try:
+            items = list_inquiries(limit=MAX_STORED_INQUIRIES, allow_blocking=True)
+            archived_count = 0
+            now_s = _now_jst_str()
+            for it in items:
+                if not it.get("resolved"):
+                    tri = inquiry_assistant.classify_inquiry(it)
+                    if tri.get("tier") == "cold_pitch_noise":
+                        it["resolved"] = True
+                        it["resolved_at"] = now_s
+                        archived_count += 1
+            if archived_count > 0:
+                job_state.set_value("ops:inquiries", json.dumps(items, ensure_ascii=False))
+        finally:
+            if lock_ok:
+                turbo_store.release_named_mutex("ops_gov_write")
+    _invalidate_unread_memo()
+    return {
+        "ok": True,
+        "archived_count": archived_count,
+        "message": f"営業ノイズ {archived_count} 件を一括で対応済みにしました。" if archived_count else "未対応の営業ノイズはありません。",
+        **get_unread_counts(force=True),
+    }
+
+
 def set_inquiry_resolved(inquiry_id: str, resolved: bool = True) -> dict:
     target_id = (inquiry_id or "").strip()
     if not target_id:
@@ -664,7 +730,7 @@ def set_webhook_url(url: str) -> dict:
     }
 
 
-def get_governance_dashboard_state() -> dict:
+def get_governance_dashboard_state(include_master_reply_context: bool = False) -> dict:
     """マスター管理画面描画用のガバナンス状態一式を返す。"""
     master = store_master.load()
     hb = get_hidden_brands()
@@ -698,8 +764,27 @@ def get_governance_dashboard_state() -> dict:
     ]
 
     eff_webhook = get_effective_webhook_url()
-    inquiries = list_inquiries(limit=MAX_STORED_INQUIRIES, allow_blocking=False)
+    raw_inquiries = list_inquiries(limit=MAX_STORED_INQUIRIES, allow_blocking=False)
     unread = get_unread_counts(force=True)
+    triage_counts = {
+        "unread_partner_s": 0,
+        "unread_urgent": 0,
+        "unread_affiliate_b": 0,
+        "unread_user_a": 0,
+        "unread_noise": 0,
+        "unread_actionable": unread.get("unread_total", 0),
+    }
+    mail_sender = {"configured": False, "provider": "smtp"}
+    try:
+        import inquiry_assistant
+        inquiries, triage_counts = inquiry_assistant.enrich_inquiries_for_master(
+            raw_inquiries,
+            resolve_emails=bool(include_master_reply_context),
+        )
+        mail_sender = inquiry_assistant.get_mail_sender_config(include_secrets=False)
+    except Exception:
+        inquiries = raw_inquiries
+
     return {
         "brands": brands_state,
         "stores": stores_list,
@@ -713,5 +798,7 @@ def get_governance_dashboard_state() -> dict:
         "webhook_masked": mask_webhook_url(eff_webhook),
         "webhook_from_ui": bool((job_state.get_value("token:alert_webhook_url", allow_blocking=False) or "").strip()),
         "inquiries": inquiries,
+        "triage_counts": triage_counts,
+        "mail_sender": mail_sender,
         **unread,
     }

@@ -263,7 +263,7 @@ def staff_ops():
     import ops_governance
     days = max(7, min(90, request.args.get('days', 21, type=int)))
     is_json_req = request.args.get('format') == 'json'
-    ops_gov = ops_governance.get_governance_dashboard_state()
+    ops_gov = ops_governance.get_governance_dashboard_state(include_master_reply_context=(not is_json_req))
     retention_status = archive_data.get_retention_status(allow_blocking=False)
     try:
         forecast_accuracy = core.local_db.get_forecast_accuracy_report(
@@ -403,6 +403,53 @@ def api_ops_governance():
         import health
         res = health.send_test_webhook()
         status_code = 200 if res.get('ok') else 400
+        return jsonify({**res, 'ops_gov': ops_governance.get_governance_dashboard_state()}), status_code
+
+    if action == 'archive_noise_inquiries':
+        res = ops_governance.archive_noise_inquiries()
+        return jsonify({**res, 'ops_gov': ops_governance.get_governance_dashboard_state()})
+
+    if action == 'save_mail_sender':
+        import inquiry_assistant
+        res = inquiry_assistant.save_mail_sender_config(payload)
+        status_code = 200 if res.get('ok') else 400
+        return jsonify({**res, 'ops_gov': ops_governance.get_governance_dashboard_state()}), status_code
+
+    if action == 'test_mail_sender':
+        import inquiry_assistant
+        res = inquiry_assistant.send_test_mail(str(payload.get('target_email') or ''))
+        status_code = 200 if res.get('ok') else 400
+        return jsonify({**res, 'ops_gov': ops_governance.get_governance_dashboard_state()}), status_code
+
+    if action == 'regenerate_inquiry_draft':
+        import inquiry_assistant
+        inq_id = str(payload.get('inquiry_id') or '').strip()
+        mode = str(payload.get('mode') or 'positive').strip().lower()
+        if mode not in ('positive', 'decline'):
+            mode = 'positive'
+        custom_note = str(payload.get('custom_note') or '').strip()[:600]
+        use_ai = bool(payload.get('use_ai', True))
+        items = ops_governance.list_inquiries(limit=ops_governance.MAX_STORED_INQUIRIES, allow_blocking=True)
+        target = next((it for it in items if it.get('id') == inq_id), None)
+        if not target:
+            return jsonify({'ok': False, 'error': '該当するお問い合わせが見つかりません'}), 404
+        if use_ai:
+            draft = inquiry_assistant.generate_ai_reply_draft(target, mode=mode, custom_note=custom_note)
+        else:
+            base = inquiry_assistant.build_reply_draft(target, mode=mode, custom_note=custom_note)
+            draft = {'ok': True, **base, 'ai_generated': False, 'model': 'template'}
+        return jsonify(draft)
+
+    if action == 'send_inquiry_reply':
+        import inquiry_assistant
+        res = inquiry_assistant.send_inquiry_reply(
+            inquiry_id=str(payload.get('inquiry_id') or ''),
+            subject=str(payload.get('subject') or ''),
+            body=str(payload.get('body') or ''),
+            to_email_override=str(payload.get('to_email') or ''),
+            allow_resend=bool(payload.get('allow_resend', False)),
+        )
+        status_code = 200 if res.get('ok') else (409 if res.get('already_replied') else 400)
         return jsonify({**res, 'ops_gov': ops_governance.get_governance_dashboard_state()}), status_code
 
     return jsonify({'ok': False, 'error': f'未対応の操作です: {action}'}), 400

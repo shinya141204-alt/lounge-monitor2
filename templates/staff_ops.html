@@ -248,6 +248,116 @@
             margin: 6px 0;
             color: var(--text);
         }
+        .inq-item.is-tier-s {
+            border-color: var(--amber-border);
+        }
+        .inq-triage-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.69rem;
+            font-weight: 800;
+            border: 1px solid var(--border-strong);
+            background: var(--chip-bg);
+            color: var(--text);
+        }
+        .inq-triage-badge.prio {
+            background: #b91c1c;
+            border-color: #b91c1c;
+            color: #ffffff;
+        }
+        .inq-triage-badge.tier-s {
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+            color: var(--amber-ink);
+        }
+        .inq-triage-badge.tier-a {
+            background: var(--green-soft);
+            border-color: var(--green-border);
+            color: var(--green-ink);
+        }
+        .inq-triage-badge.tier-b {
+            background: var(--blue-soft);
+            border-color: var(--blue-border);
+            color: var(--blue-ink);
+        }
+        .inq-triage-badge.noise {
+            background: var(--surface-2);
+            border-color: var(--border);
+            color: var(--sub);
+        }
+        .inq-triage-reason {
+            font-size: 0.73rem;
+            color: var(--sub);
+            margin: 3px 0 6px;
+        }
+        .inq-sent-banner {
+            margin: 6px 0;
+            padding: 7px 10px;
+            border-radius: var(--r-chip, 10px);
+            background: var(--green-soft);
+            border: 1px solid var(--green-border);
+            color: var(--green-ink);
+            font-size: 0.74rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .mail-cfg-drawer,
+        .inq-reply-drawer,
+        .inq-noise-fold {
+            margin-top: 8px;
+            border: 1px solid var(--border);
+            border-radius: var(--r-chip, 10px);
+            background: var(--card-inner);
+            padding: 8px 11px;
+        }
+        .mail-cfg-drawer {
+            background: var(--surface);
+            margin-bottom: 11px;
+        }
+        .mail-cfg-drawer > summary,
+        .inq-reply-drawer > summary,
+        .inq-noise-fold > summary {
+            cursor: pointer;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 28px;
+        }
+        .mail-cfg-drawer > summary::-webkit-details-marker,
+        .inq-reply-drawer > summary::-webkit-details-marker,
+        .inq-noise-fold > summary::-webkit-details-marker {
+            display: none;
+        }
+        .mail-cfg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .mail-field-label {
+            display: block;
+            font-size: 0.71rem;
+            font-weight: 700;
+            color: var(--sub);
+            margin-bottom: 3px;
+        }
+        .inq-reply-textarea {
+            width: 100%;
+            min-height: 190px;
+            resize: vertical;
+            line-height: 1.55;
+        }
+        .ops-btn.primary-solid {
+            background: var(--active-bg);
+            color: var(--active-ink);
+            border-color: var(--active-bg);
+        }
         .brand-toggle-grid {
             display: flex;
             flex-wrap: wrap;
@@ -401,11 +511,13 @@
     </div>
 
     {% set cap = (retention_status.capacity if retention_status else {}) or {} %}
+    {% set tc = (ops_gov.triage_counts if ops_gov and ops_gov.triage_counts is defined else {}) or {} %}
+    {% set ms = (ops_gov.mail_sender if ops_gov and ops_gov.mail_sender is defined else {}) or {} %}
     <div class="ops-kpi-strip">
         <div class="ops-kpi-card">
             <div class="ops-kpi-label">未対応お問い合わせ</div>
             <div class="ops-kpi-val">{{ ops_gov.unread_total if ops_gov else 0 }} 件</div>
-            <div class="ops-kpi-sub">優先（削除・訂正等）: {{ ops_gov.unread_priority if ops_gov else 0 }} 件</div>
+            <div class="ops-kpi-sub">本命S: {{ tc.get('unread_partner_s', 0) }} 件 ／ 削除・訂正: {{ ops_gov.unread_priority if ops_gov else 0 }} 件 ／ ノイズ: {{ tc.get('unread_noise', 0) }} 件</div>
         </div>
         <div class="ops-kpi-card">
             <div class="ops-kpi-label">現在非表示の店舗数</div>
@@ -464,19 +576,102 @@
                         <div class="gov-box">
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                                 <h3 style="margin:0;">1. お問い合わせ受信ボックス（未対応: <span id="gov-unread-count">{{ ops_gov.unread_total }}</span>件）</h3>
-                                <button type="button" class="ops-btn secondary" id="btn-filter-unresolved" data-ops-action="toggle-unresolved-filter" data-only-unresolved="0">未対応のみ表示</button>
+                                <div class="ops-btn-group">
+                                    {% if tc.get('unread_noise', 0) > 0 %}
+                                    <button type="button" class="ops-btn secondary" data-ops-action="archive-noise">営業ノイズ {{ tc.get('unread_noise', 0) }}件を一括既読</button>
+                                    {% endif %}
+                                    <button type="button" class="ops-btn secondary" id="btn-filter-unresolved" data-ops-action="toggle-unresolved-filter" data-only-unresolved="0">未対応のみ表示</button>
+                                </div>
                             </div>
-                            <p class="gov-sub"><code>/contact</code> から届いた連絡を最新50件表示します。削除・訂正依頼は赤枠で最優先表示されます。</p>
+                            <p class="gov-sub">自動トリアージ判定（S:本命提携 ／ 最優先:削除・訂正 ／ A:読者連絡 ／ B:ASP営業 ／ 営業ノイズ）と返信下書きを自動生成します。</p>
+
+                            <details class="mail-cfg-drawer" id="mail-sender-config-drawer"{% if not ms.get('configured') %} open{% endif %}>
+                                <summary>
+                                    <span>返信メール直接送信設定（Gmail SMTP ／ Resend API）</span>
+                                    <span class="ws-chip" id="mail-cfg-status-chip">
+                                        {% if ms.get('configured') %}
+                                        <strong>送信準備OK（{{ 'Resend API' if ms.get('provider') == 'resend' else 'Gmail / SMTP' }}: {{ ms.get('from_email') }}）</strong>
+                                        {% else %}
+                                        <strong>未設定（下のフォームで1分登録 ／ 「Gmailで開く」は今すぐ利用可）</strong>
+                                        {% endif %}
+                                    </span>
+                                </summary>
+                                <div style="margin-top:8px;font-size:0.74rem;color:var(--sub);">
+                                    独自ドメインのDNS設定なしで今すぐ返信する場合は <strong>Gmail / 標準SMTP</strong>（Googleアカウントの16文字アプリパスワード）、独自ドメイン（例: <code>info@aiseki-navi.com</code>）から送る場合は <strong>Resend API</strong> を選択してください。秘密情報はすべて AES-256-GCM で暗号化保存されます。
+                                </div>
+                                <div class="mail-cfg-grid">
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-provider">送信方式</label>
+                                        <select id="mail-cfg-provider" class="ops-input">
+                                            <option value="smtp"{% if ms.get('provider', 'smtp') == 'smtp' %} selected{% endif %}>Gmail / 標準SMTP（DNS不要・即日送信可）</option>
+                                            <option value="resend"{% if ms.get('provider') == 'resend' %} selected{% endif %}>Resend API（認証済独自ドメイン用）</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-from-name">差出人名</label>
+                                        <input type="text" id="mail-cfg-from-name" class="ops-input" value="{{ ms.get('from_name') or '相席ナビ運営事務局' }}" placeholder="相席ナビ運営事務局">
+                                    </div>
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-reply-to">返信先 Reply-To（任意）</label>
+                                        <input type="email" id="mail-cfg-reply-to" class="ops-input" value="{{ ms.get('reply_to') or '' }}" placeholder="空欄時は送信元アドレス">
+                                    </div>
+                                </div>
+
+                                <div id="mail-cfg-smtp-box" class="mail-cfg-grid" style="{% if ms.get('provider') == 'resend' %}display:none;{% endif %}">
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-smtp-user">送信元Gmail / SMTPアドレス</label>
+                                        <input type="email" id="mail-cfg-smtp-user" class="ops-input" value="{{ ms.get('smtp_user') or '' }}" placeholder="example@gmail.com">
+                                    </div>
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-smtp-pass">Googleアプリパスワード（16文字）{% if ms.get('has_smtp_password') %}［保存済: {{ ms.get('masked_smtp_password') }}］{% endif %}</label>
+                                        <input type="password" id="mail-cfg-smtp-pass" class="ops-input" placeholder="{{ '変更する場合のみ入力' if ms.get('has_smtp_password') else 'abcd efgh ijkl mnop' }}" autocomplete="new-password">
+                                    </div>
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-smtp-host">SMTPサーバー / ポート</label>
+                                        <div style="display:flex;gap:6px;">
+                                            <input type="text" id="mail-cfg-smtp-host" class="ops-input" value="{{ ms.get('smtp_host') or 'smtp.gmail.com' }}" style="flex:1 1 auto;">
+                                            <input type="number" id="mail-cfg-smtp-port" class="ops-input" value="{{ ms.get('smtp_port') or 465 }}" style="width:84px;">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="mail-cfg-resend-box" class="mail-cfg-grid" style="{% if ms.get('provider', 'smtp') != 'resend' %}display:none;{% endif %}">
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-from-email">送信元アドレス（Resend認証済ドメイン）</label>
+                                        <input type="email" id="mail-cfg-from-email" class="ops-input" value="{{ ms.get('from_email') if ms.get('provider') == 'resend' else '' }}" placeholder="info@aiseki-navi.com">
+                                    </div>
+                                    <div>
+                                        <label class="mail-field-label" for="mail-cfg-resend-key">Resend APIキー{% if ms.get('has_resend_api_key') %}［保存済: {{ ms.get('masked_resend_api_key') }}］{% endif %}</label>
+                                        <input type="password" id="mail-cfg-resend-key" class="ops-input" placeholder="{{ '変更する場合のみ入力' if ms.get('has_resend_api_key') else 're_xxxxxxxxx' }}" autocomplete="new-password">
+                                    </div>
+                                </div>
+
+                                <div class="ops-btn-group" style="margin-top:10px;">
+                                    <button type="button" class="ops-btn primary-solid" data-ops-action="save-mail-sender" data-clear="0">送信設定を保存</button>
+                                    <button type="button" class="ops-btn secondary" data-ops-action="test-mail-sender">自分宛てにテスト送信</button>
+                                    {% if ms.get('from_ui') %}
+                                    <button type="button" class="ops-btn secondary" data-ops-action="save-mail-sender" data-clear="1">設定を解除</button>
+                                    {% endif %}
+                                </div>
+                                <div class="ops-msg" id="gov-mail-cfg-msg"></div>
+                            </details>
+
                             <div id="gov-inquiries-list">
                                 {% if ops_gov.inquiries %}
                                     {% for inq in ops_gov.inquiries[:30] %}
-                                    <div class="inq-item{% if inq.is_priority and not inq.resolved %} is-prio{% endif %}{% if inq.resolved %} is-resolved{% endif %}" id="inq-row-{{ inq.id }}" data-resolved="{{ '1' if inq.resolved else '0' }}">
+                                    {% set tri = (inq.triage if inq.triage is defined else {}) or {} %}
+                                    {% set tone_cls = tri.get('tone_class', 'tier-a') %}
+                                    {% set is_noise = tri.get('auto_collapse', false) %}
+                                    <div class="inq-item{% if inq.is_priority and not inq.resolved and not is_noise %} is-prio{% elif tone_cls == 'tier-s' and not inq.resolved %} is-tier-s{% endif %}{% if inq.resolved %} is-resolved{% endif %}" id="inq-row-{{ inq.id }}" data-resolved="{{ '1' if inq.resolved else '0' }}" data-tier="{{ tri.get('tier', '') }}">
                                         <div class="inq-head">
-                                            <div>
-                                                <span class="inq-cat-badge{% if inq.is_priority and not inq.resolved %} prio{% endif %}">{{ inq.category_label }}</span>
-                                                <strong style="margin-left:6px;">{{ inq.name or '匿名' }}</strong>
+                                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                                {% if tri.get('badge') %}
+                                                <span class="inq-triage-badge {{ tone_cls }}">{{ tri.get('badge') }}</span>
+                                                {% endif %}
+                                                <span class="inq-cat-badge{% if inq.is_priority and not inq.resolved and not is_noise %} prio{% endif %}">{{ inq.category_label }}</span>
+                                                <strong>{{ inq.name or '匿名' }}</strong>
                                                 {% if inq.email %}
-                                                <span style="color:var(--sub);margin-left:6px;font-variant-numeric:tabular-nums;" title="マスク済みメールアドレス">{{ inq.email }}</span>
+                                                <span style="color:var(--sub);font-variant-numeric:tabular-nums;" title="マスク済みメールアドレス">{{ inq.email }}</span>
                                                 {% endif %}
                                             </div>
                                             <div style="display:flex;align-items:center;gap:8px;">
@@ -490,7 +685,77 @@
                                                 </button>
                                             </div>
                                         </div>
+
+                                        {% if tri.get('reason') %}
+                                        <div class="inq-triage-reason">自動判定: {{ tri.get('reason') }}</div>
+                                        {% endif %}
+
+                                        {% if inq.replied_at %}
+                                        <div class="inq-sent-banner" id="inq-sent-banner-{{ inq.id }}">
+                                            返信送信済み（{{ inq.replied_at }} ／ 宛先: {{ inq.replied_to_masked or inq.email }} ／ 件名: {{ inq.reply_subject or '-' }}）
+                                        </div>
+                                        {% endif %}
+
+                                        {% if is_noise or inq.resolved %}
+                                        <details class="inq-noise-fold">
+                                            <summary>
+                                                <span>{{ '営業ノイズ本文・返信フォームを表示' if is_noise else '受信本文・返信フォームを表示' }}</span>
+                                                <span style="color:var(--sub);font-size:0.71rem;">タップで展開</span>
+                                            </summary>
+                                            <div class="inq-body">{{ inq.message }}</div>
+                                            {% if inq.has_email or inq.email %}
+                                            <div style="margin-top:8px;">
+                                                <label class="mail-field-label" for="inq-to-{{ inq.id }}">返信先メールアドレス (To)</label>
+                                                <input type="email" id="inq-to-{{ inq.id }}" class="ops-input" value="{{ inq.reply_to_email or '' }}" placeholder="返信先メールアドレスを入力">
+                                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                                                    <input type="text" id="inq-note-{{ inq.id }}" class="ops-input" style="flex:1 1 220px;" placeholder="一言メモ（任意：AI文面に反映したい条件など）">
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="regen-draft" data-inquiry-id="{{ inq.id }}" data-mode="positive" data-use-ai="1">AIで文面作成</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="regen-draft" data-inquiry-id="{{ inq.id }}" data-mode="decline" data-use-ai="0">丁寧にお見送り案</button>
+                                                </div>
+                                                <label class="mail-field-label" for="inq-subj-{{ inq.id }}" style="margin-top:6px;">件名</label>
+                                                <input type="text" id="inq-subj-{{ inq.id }}" class="ops-input" value="{{ inq.draft_subject or '' }}">
+                                                <label class="mail-field-label" for="inq-body-{{ inq.id }}" style="margin-top:6px;">返信本文</label>
+                                                <textarea id="inq-body-{{ inq.id }}" class="ops-input inq-reply-textarea">{{ inq.draft_body or '' }}</textarea>
+                                                <div class="ops-btn-group" style="margin-top:8px;">
+                                                    <button type="button" class="ops-btn primary-solid" data-ops-action="send-inquiry-reply" data-inquiry-id="{{ inq.id }}" data-already-replied="{{ '1' if inq.replied_at else '0' }}">この内容で返信メールを送信</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="open-gmail-compose" data-inquiry-id="{{ inq.id }}">Gmailで開く</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="copy-reply-draft" data-inquiry-id="{{ inq.id }}">本文コピー</button>
+                                                </div>
+                                                <div class="ops-msg" id="inq-msg-{{ inq.id }}"></div>
+                                            </div>
+                                            {% endif %}
+                                        </details>
+                                        {% else %}
                                         <div class="inq-body">{{ inq.message }}</div>
+                                        {% if inq.has_email or inq.email %}
+                                        <details class="inq-reply-drawer"{% if tone_cls in ('tier-s', 'prio') and not inq.replied_at %} open{% endif %}>
+                                            <summary>
+                                                <span>返信メール下書き・1タップ送信</span>
+                                                <span class="ws-chip">{{ '返信下書き自動作成済' if inq.reply_to_email else '宛先確認・下書き作成済' }}</span>
+                                            </summary>
+                                            <div style="margin-top:8px;">
+                                                <label class="mail-field-label" for="inq-to-{{ inq.id }}">返信先メールアドレス (To)</label>
+                                                <input type="email" id="inq-to-{{ inq.id }}" class="ops-input" value="{{ inq.reply_to_email or '' }}" placeholder="返信先メールアドレスを入力">
+                                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                                                    <input type="text" id="inq-note-{{ inq.id }}" class="ops-input" style="flex:1 1 220px;" placeholder="一言メモ（例：記事タイアップか送客枠が可能、まず条件資料をお願いしたい）">
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="regen-draft" data-inquiry-id="{{ inq.id }}" data-mode="positive" data-use-ai="1">AIで文面作成</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="regen-draft" data-inquiry-id="{{ inq.id }}" data-mode="positive" data-use-ai="0">標準ヒアリング案</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="regen-draft" data-inquiry-id="{{ inq.id }}" data-mode="decline" data-use-ai="0">丁寧にお見送り案</button>
+                                                </div>
+                                                <label class="mail-field-label" for="inq-subj-{{ inq.id }}" style="margin-top:6px;">件名</label>
+                                                <input type="text" id="inq-subj-{{ inq.id }}" class="ops-input" value="{{ inq.draft_subject or '' }}">
+                                                <label class="mail-field-label" for="inq-body-{{ inq.id }}" style="margin-top:6px;">返信本文（送信前に自由に編集できます）</label>
+                                                <textarea id="inq-body-{{ inq.id }}" class="ops-input inq-reply-textarea">{{ inq.draft_body or '' }}</textarea>
+                                                <div class="ops-btn-group" style="margin-top:8px;">
+                                                    <button type="button" class="ops-btn primary-solid" data-ops-action="send-inquiry-reply" data-inquiry-id="{{ inq.id }}" data-already-replied="{{ '1' if inq.replied_at else '0' }}">この内容で返信メールを送信</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="open-gmail-compose" data-inquiry-id="{{ inq.id }}">Gmailで開く</button>
+                                                    <button type="button" class="ops-btn secondary" data-ops-action="copy-reply-draft" data-inquiry-id="{{ inq.id }}">本文コピー</button>
+                                                </div>
+                                                <div class="ops-msg" id="inq-msg-{{ inq.id }}"></div>
+                                            </div>
+                                        </details>
+                                        {% endif %}
+                                        {% endif %}
                                     </div>
                                     {% endfor %}
                                 {% else %}
@@ -902,6 +1167,17 @@
         }
     }
 
+    var providerSel = document.getElementById('mail-cfg-provider');
+    if (providerSel) {
+        providerSel.addEventListener('change', function () {
+            var isResend = providerSel.value === 'resend';
+            var smtpBox = document.getElementById('mail-cfg-smtp-box');
+            var resendBox = document.getElementById('mail-cfg-resend-box');
+            if (smtpBox) smtpBox.style.display = isResend ? 'none' : 'grid';
+            if (resendBox) resendBox.style.display = isResend ? 'grid' : 'none';
+        });
+    }
+
     var filterInput = document.getElementById('gov-store-filter');
     if (filterInput) {
         filterInput.addEventListener('input', function () {
@@ -989,6 +1265,126 @@
         } else if (act === 'test-webhook') {
             showGovMsg('gov-webhook-msg', 'テスト通知を送信中...', false);
             await callGovApi({ action: 'test_webhook' }, 'gov-webhook-msg');
+        } else if (act === 'archive-noise') {
+            if (!window.confirm('自動判定された一斉営業ノイズをまとめて「対応済み」にしますか？')) return;
+            var rNoise = await callGovApi({ action: 'archive_noise_inquiries' }, null);
+            if (rNoise && rNoise.ok) window.location.reload();
+        } else if (act === 'save-mail-sender') {
+            var clrMail = btn.getAttribute('data-clear') === '1';
+            if (clrMail) {
+                if (!window.confirm('保存済みのメール送信設定を解除しますか？')) return;
+                var rClr = await callGovApi({ action: 'save_mail_sender', clear: true }, 'gov-mail-cfg-msg');
+                if (rClr && rClr.ok) setTimeout(function () { window.location.reload(); }, 600);
+                return;
+            }
+            var prov = (document.getElementById('mail-cfg-provider') || {}).value || 'smtp';
+            var payloadMail = {
+                action: 'save_mail_sender',
+                provider: prov,
+                from_name: ((document.getElementById('mail-cfg-from-name') || {}).value || '').trim(),
+                reply_to: ((document.getElementById('mail-cfg-reply-to') || {}).value || '').trim(),
+                smtp_user: ((document.getElementById('mail-cfg-smtp-user') || {}).value || '').trim(),
+                smtp_password: ((document.getElementById('mail-cfg-smtp-pass') || {}).value || '').trim(),
+                smtp_host: ((document.getElementById('mail-cfg-smtp-host') || {}).value || 'smtp.gmail.com').trim(),
+                smtp_port: Number(((document.getElementById('mail-cfg-smtp-port') || {}).value || 465)),
+                from_email: prov === 'resend'
+                    ? ((document.getElementById('mail-cfg-from-email') || {}).value || '').trim()
+                    : ((document.getElementById('mail-cfg-smtp-user') || {}).value || '').trim(),
+                resend_api_key: ((document.getElementById('mail-cfg-resend-key') || {}).value || '').trim(),
+            };
+            btn.disabled = true;
+            var rSaveMail = await callGovApi(payloadMail, 'gov-mail-cfg-msg');
+            btn.disabled = false;
+            if (rSaveMail && rSaveMail.ok) {
+                setTimeout(function () { window.location.reload(); }, 700);
+            }
+        } else if (act === 'test-mail-sender') {
+            var testDest = window.prompt('テストメールの送信先アドレスを入力してください（空欄で差出人/Reply-Toアドレス宛てに送信）：', '');
+            if (testDest === null) return;
+            btn.disabled = true;
+            showGovMsg('gov-mail-cfg-msg', 'テストメールを送信中...', false);
+            await callGovApi({ action: 'test_mail_sender', target_email: (testDest || '').trim() }, 'gov-mail-cfg-msg');
+            btn.disabled = false;
+        } else if (act === 'regen-draft') {
+            var dInqId = btn.getAttribute('data-inquiry-id');
+            var dMode = btn.getAttribute('data-mode') || 'positive';
+            var dUseAi = btn.getAttribute('data-use-ai') === '1';
+            var noteEl = document.getElementById('inq-note-' + dInqId);
+            var subjEl = document.getElementById('inq-subj-' + dInqId);
+            var bodyEl = document.getElementById('inq-body-' + dInqId);
+            var msgId = 'inq-msg-' + dInqId;
+            btn.disabled = true;
+            showGovMsg(msgId, dUseAi ? 'AIで返信文面を作成中...' : 'テンプレート文面を反映中...', false);
+            var rDraft = await callGovApi({
+                action: 'regenerate_inquiry_draft',
+                inquiry_id: dInqId,
+                mode: dMode,
+                use_ai: dUseAi,
+                custom_note: noteEl ? (noteEl.value || '').trim() : '',
+            }, msgId);
+            btn.disabled = false;
+            if (rDraft && rDraft.ok) {
+                if (subjEl && rDraft.subject) subjEl.value = rDraft.subject;
+                if (bodyEl && rDraft.body) bodyEl.value = rDraft.body;
+                showGovMsg(msgId, rDraft.ai_generated ? ('AI返信案を反映しました（' + (rDraft.model || 'AI') + '）') : '定型返信案を反映しました。', false);
+            }
+        } else if (act === 'send-inquiry-reply') {
+            var sInqId = btn.getAttribute('data-inquiry-id');
+            var toEl = document.getElementById('inq-to-' + sInqId);
+            var sSubjEl = document.getElementById('inq-subj-' + sInqId);
+            var sBodyEl = document.getElementById('inq-body-' + sInqId);
+            var sMsgId = 'inq-msg-' + sInqId;
+            var toVal = toEl ? (toEl.value || '').trim() : '';
+            var subjVal = sSubjEl ? (sSubjEl.value || '').trim() : '';
+            var bodyVal = sBodyEl ? (sBodyEl.value || '').trim() : '';
+            var alreadyRep = btn.getAttribute('data-already-replied') === '1';
+            if (!toVal) {
+                showGovMsg(sMsgId, '返信先メールアドレス（To）を入力してください。', true);
+                return;
+            }
+            if (!subjVal || !bodyVal) {
+                showGovMsg(sMsgId, '件名と本文を入力してください。', true);
+                return;
+            }
+            var confirmText = alreadyRep
+                ? ('【再送確認】このお問い合わせにはすでに返信履歴があります。\n本当に ' + toVal + ' 宛てへ再送しますか？\n\n件名: ' + subjVal)
+                : ('以下の宛先へ返信メールを直接送信し、「対応済み」にします。よろしいですか？\n\n宛先: ' + toVal + '\n件名: ' + subjVal);
+            if (!window.confirm(confirmText)) return;
+            btn.disabled = true;
+            showGovMsg(sMsgId, '返信メールを送信中...', false);
+            var rSend = await callGovApi({
+                action: 'send_inquiry_reply',
+                inquiry_id: sInqId,
+                to_email: toVal,
+                subject: subjVal,
+                body: bodyVal,
+                allow_resend: alreadyRep,
+            }, sMsgId);
+            btn.disabled = false;
+            if (rSend && rSend.ok) {
+                btn.setAttribute('data-already-replied', '1');
+                setTimeout(function () { window.location.reload(); }, 900);
+            }
+        } else if (act === 'open-gmail-compose') {
+            var gInqId = btn.getAttribute('data-inquiry-id');
+            var gTo = ((document.getElementById('inq-to-' + gInqId) || {}).value || '').trim();
+            var gSubj = ((document.getElementById('inq-subj-' + gInqId) || {}).value || '').trim();
+            var gBody = ((document.getElementById('inq-body-' + gInqId) || {}).value || '').trim();
+            var gUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(gTo) +
+                '&su=' + encodeURIComponent(gSubj) +
+                '&body=' + encodeURIComponent(gBody.slice(0, 1800));
+            window.open(gUrl, '_blank', 'noopener,noreferrer');
+        } else if (act === 'copy-reply-draft') {
+            var cInqId = btn.getAttribute('data-inquiry-id');
+            var cSubj = ((document.getElementById('inq-subj-' + cInqId) || {}).value || '').trim();
+            var cBody = ((document.getElementById('inq-body-' + cInqId) || {}).value || '').trim();
+            var fullCopy = '件名: ' + cSubj + '\n\n' + cBody;
+            try {
+                await navigator.clipboard.writeText(fullCopy);
+                showGovMsg('inq-msg-' + cInqId, '件名と返信本文をクリップボードにコピーしました。', false);
+            } catch (err) {
+                showGovMsg('inq-msg-' + cInqId, 'コピーに失敗しました。テキスト欄から直接選択してコピーしてください。', true);
+            }
         } else if (act === 'sheets-retention') {
             var isDry = btn.getAttribute('data-dry-run') === '1';
             await runSheetsRetention(isDry);

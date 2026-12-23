@@ -64,6 +64,9 @@ _SCAM_DOMAIN_MARKERS = (
     'googlesubmit.',
     'addurlgoogle.',
     'domainlisting.',
+    'touristcove.',
+    'touristinvited.',
+    'travelitout.',
 )
 
 # 日本語（ひらがな・カタカナ）を1文字も含まない海外ボット定型営業スパム句
@@ -88,6 +91,9 @@ _NON_JP_BOT_PHRASES = (
     'buy cialis',
     'whatsapp: +',
     'telegram: @',
+    'travel catalog',
+    'tourist catalog',
+    'catalogue of travel offers',
 )
 
 _rl_lock = threading.Lock()
@@ -365,8 +371,14 @@ def store_inquiry(data: dict, ip_hash: str, user_agent: str = '') -> dict:
     inbox_saved = False
     try:
         import ops_governance
-        ops_governance.record_inquiry(data, received_at=received_at, ip_hash=ip_hash, category_label=cat_label)
+        rec_entry = ops_governance.record_inquiry(data, received_at=received_at, ip_hash=ip_hash, category_label=cat_label)
         inbox_saved = True
+        if isinstance(rec_entry, dict) and rec_entry.get('id') and data.get('email'):
+            try:
+                import inquiry_assistant
+                inquiry_assistant.save_inquiry_raw_email(rec_entry['id'], data['email'])
+            except Exception as vault_err:
+                logging.warning(f'[contact] encrypted reply-email vault save skipped: {vault_err}')
     except Exception as e:
         logging.error(f'[contact] inbox record failed: {e}')
     try:
