@@ -358,6 +358,10 @@
             color: var(--active-ink);
             border-color: var(--active-bg);
         }
+        .masked-secret-input {
+            -webkit-text-security: disc;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
         .brand-toggle-grid {
             display: flex;
             flex-wrap: wrap;
@@ -591,6 +595,8 @@
                                     <span class="ws-chip" id="mail-cfg-status-chip">
                                         {% if ms.get('configured') %}
                                         <strong>送信準備OK（{{ 'Resend API' if ms.get('provider') == 'resend' else 'Gmail / SMTP' }}: {{ ms.get('from_email') }}）</strong>
+                                        {% elif ms.get('invalid_gmail_pw') %}
+                                        <strong style="color:var(--amber-ink);">要再入力（Safari自動生成パスワードが入っています → Googleの16文字コードへ変更）</strong>
                                         {% else %}
                                         <strong>未設定（下のフォームで1分登録 ／ 「Gmailで開く」は今すぐ利用可）</strong>
                                         {% endif %}
@@ -623,8 +629,11 @@
                                         <input type="email" id="mail-cfg-smtp-user" class="ops-input" value="{{ ms.get('smtp_user') or '' }}" placeholder="example@gmail.com">
                                     </div>
                                     <div>
-                                        <label class="mail-field-label" for="mail-cfg-smtp-pass">Googleアプリパスワード（16文字）{% if ms.get('has_smtp_password') %}［保存済: {{ ms.get('masked_smtp_password') }}］{% endif %}</label>
-                                        <input type="password" id="mail-cfg-smtp-pass" class="ops-input" placeholder="{{ '変更する場合のみ入力' if ms.get('has_smtp_password') else 'abcd efgh ijkl mnop' }}" autocomplete="new-password">
+                                        <label class="mail-field-label" for="mail-cfg-smtp-pass">
+                                            Googleアプリパスワード（16文字英字）{% if ms.get('has_smtp_password') %}［保存済: {{ ms.get('masked_smtp_password') }}］{% endif %}
+                                            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" style="color:var(--link-ink);margin-left:6px;text-decoration:underline;">発行ページを開く ↗</a>
+                                        </label>
+                                        <input type="text" id="mail-cfg-smtp-pass" class="ops-input masked-secret-input" placeholder="{{ '変更する場合のみ入力' if ms.get('has_smtp_password') else 'abcd efgh ijkl mnop（16文字）' }}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true">
                                     </div>
                                     <div>
                                         <label class="mail-field-label" for="mail-cfg-smtp-host">SMTPサーバー / ポート</label>
@@ -642,7 +651,7 @@
                                     </div>
                                     <div>
                                         <label class="mail-field-label" for="mail-cfg-resend-key">Resend APIキー{% if ms.get('has_resend_api_key') %}［保存済: {{ ms.get('masked_resend_api_key') }}］{% endif %}</label>
-                                        <input type="password" id="mail-cfg-resend-key" class="ops-input" placeholder="{{ '変更する場合のみ入力' if ms.get('has_resend_api_key') else 're_xxxxxxxxx' }}" autocomplete="new-password">
+                                        <input type="text" id="mail-cfg-resend-key" class="ops-input masked-secret-input" placeholder="{{ '変更する場合のみ入力' if ms.get('has_resend_api_key') else 're_xxxxxxxxx' }}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true">
                                     </div>
                                 </div>
 

@@ -216,6 +216,22 @@ class InquiryAssistant20261223Tests(unittest.TestCase):
         self._login_master()
         hdr = {"Origin": "http://localhost"}
 
+        # Safari / iCloud Keychain auto-generated password (xxxxxx-xxxxxx-xxxxxx) must be rejected upfront with clear guidance
+        r_keychain_bad = self.client.post(
+            "/api/ops/governance",
+            json={
+                "action": "save_mail_sender",
+                "provider": "smtp",
+                "smtp_host": "smtp.gmail.com",
+                "smtp_port": 465,
+                "smtp_user": "owner@gmail.com",
+                "smtp_password": "hyrab1-cdef23-ghij45",
+            },
+            headers=hdr,
+        )
+        self.assertEqual(r_keychain_bad.status_code, 400)
+        self.assertIn("自動生成パスワード", r_keychain_bad.get_json()["error"])
+
         # Save SMTP sender config (spaces in 16-char Gmail App Password stripped & secret masked)
         r_cfg = self.client.post(
             "/api/ops/governance",

@@ -27,6 +27,8 @@ import requests
 import job_state
 
 _EMAIL_STRICT_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
+_APPLE_KEYCHAIN_PW_RE = re.compile(r"^[A-Za-z0-9]{6}-[A-Za-z0-9]{6}-[A-Za-z0-9]{6}$")
+_GMAIL_APP_PW_RE = re.compile(r"^[A-Za-z]{16}$")
 _HEADER_UNSAFE_RE = re.compile(r"[\r\n\x00-\x1f\x7f]")
 _JP_CHAR_RE = re.compile(r"[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]")
 _QUOTED_SERVICE_RE = re.compile(r"「([^」\n]{2,28})」")
@@ -640,21 +642,37 @@ def _load_raw_mail_config() -> dict:
         from_email = smtp_user
     reply_to = str(saved.get("reply_to") or os.environ.get("MAIL_REPLY_TO") or "").strip()
 
+    is_gmail_host = "gmail.com" in smtp_host.lower()
+    invalid_gmail_pw = bool(
+        provider == "smtp"
+        and is_gmail_host
+        and smtp_password
+        and not _GMAIL_APP_PW_RE.fullmatch(re.sub(r"\s+", "", smtp_password))
+    )
+
     if provider == "resend":
         configured = bool(resend_api_key and is_valid_email_address(from_email))
     else:
-        configured = bool(smtp_host and smtp_port and smtp_user and smtp_password and is_valid_email_address(from_email))
+        configured = bool(
+            smtp_host
+            and smtp_port
+            and smtp_user
+            and smtp_password
+            and not invalid_gmail_pw
+            and is_valid_email_address(from_email)
+        )
 
     return {
         "provider": provider,
         "configured": configured,
+        "invalid_gmail_pw": invalid_gmail_pw,
         "from_name": from_name,
         "from_email": from_email,
         "reply_to": reply_to,
         "smtp_host": smtp_host,
         "smtp_port": smtp_port,
         "smtp_user": smtp_user,
-        "smtp_password": smtp_password,
+        "smtp_password": re.sub(r"\s+", "", smtp_password) if (is_gmail_host and not invalid_gmail_pw) else smtp_password,
         "resend_api_key": resend_api_key,
         "from_ui": bool(saved),
     }
@@ -667,13 +685,14 @@ def get_mail_sender_config(include_secrets: bool = False) -> dict:
     return {
         "provider": cfg["provider"],
         "configured": cfg["configured"],
+        "invalid_gmail_pw": cfg.get("invalid_gmail_pw", False),
         "from_name": cfg["from_name"],
         "from_email": cfg["from_email"],
         "reply_to": cfg["reply_to"],
         "smtp_host": cfg["smtp_host"],
         "smtp_port": cfg["smtp_port"],
         "smtp_user": cfg["smtp_user"],
-        "has_smtp_password": bool(cfg["smtp_password"]),
+        "has_smtp_password": bool(cfg["smtp_password"]) and not cfg.get("invalid_gmail_pw", False),
         "masked_smtp_password": _mask_secret(cfg["smtp_password"]),
         "has_resend_api_key": bool(cfg["resend_api_key"]),
         "masked_resend_api_key": _mask_secret(cfg["resend_api_key"]),
@@ -714,10 +733,21 @@ def save_mail_sender_config(payload: dict) -> dict:
 
     smtp_user = _HEADER_UNSAFE_RE.sub("", str(payload.get("smtp_user") if "smtp_user" in payload else prev.get("smtp_user") or "")).strip()
     raw_smtp_pass = str(payload.get("smtp_password") or "").strip()
-    # Gmail App Passwords are often copied as "abcd efgh ijkl mnop" with spaces
-    if raw_smtp_pass and "gmail.com" in smtp_host.lower() and len(raw_smtp_pass.replace(" ", "")) == 16:
-        raw_smtp_pass = raw_smtp_pass.replace(" ", "")
-    smtp_password = raw_smtp_pass or prev.get("smtp_password") or ""
+    is_gmail_host = "gmail.com" in smtp_host.lower()
+    if provider == "smtp" and is_gmail_host and raw_smtp_pass:
+        if _APPLE_KEYCHAIN_PW_RE.fullmatch(raw_smtp_pass):
+            return {
+                "ok": False,
+                "error": "Safari（iCloudキーチェーン）の自動生成パスワード（xxxxxx-xxxxxx-xxxxxx）が入力されています。Googleの『アプリパスワード発行ページ』（https://myaccount.google.com/apppasswords）で作成した16文字の英字コードを貼り付けてください。",
+            }
+        stripped_gmail_pass = re.sub(r"\s+", "", raw_smtp_pass)
+        if not _GMAIL_APP_PW_RE.fullmatch(stripped_gmail_pass):
+            return {
+                "ok": False,
+                "error": "Gmail SMTPには通常のログインパスワードではなく、Googleアカウントで発行した16文字の英字『アプリパスワード』（例: abcd efgh ijkl mnop）を入力してください。",
+            }
+        raw_smtp_pass = stripped_gmail_pass
+    smtp_password = raw_smtp_pass or ("" if prev.get("invalid_gmail_pw") else (prev.get("smtp_password") or ""))
 
     raw_resend_key = _HEADER_UNSAFE_RE.sub("", str(payload.get("resend_api_key") or "")).strip()
     resend_api_key = raw_resend_key or prev.get("resend_api_key") or ""
@@ -850,10 +880,15 @@ def send_email_message(to_email: str, subject: str, body: str, config: dict = No
             "provider": "smtp",
             "message_id": str(msg["Message-ID"] or ""),
         }
-    except smtplib.SMTPAuthenticationError:
+    except (smtplib.SMTPAuthenticationError, smtplib.SMTPServerDisconnected) as auth_err:
+        if "gmail.com" in host.lower():
+            return {
+                "ok": False,
+                "error": "Gmail SMTP認証で切断されました。通常のパスワードやSafari自動生成パスワードではなく、Googleの2段階認証を有効にしたうえで『アプリパスワード』（16文字の英字）を発行して設定してください。",
+            }
         return {
             "ok": False,
-            "error": "SMTP認証に失敗しました。Gmailの場合は通常のログインパスワードではなく「Googleアプリパスワード（16文字）」を指定してください。",
+            "error": f"SMTP認証・接続切断エラー: {str(auth_err)[:160]}",
         }
     except Exception as e:
         return {"ok": False, "error": f"SMTP送信エラー: {str(e)[:180]}"}
