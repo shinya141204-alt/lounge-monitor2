@@ -2746,6 +2746,12 @@ def guide_holiday_lounge_strategy():
     return _render_scheduled_guide('holiday-lounge-strategy')
 
 
+@portal_bp.route('/guide/oriental-lounge-vs-jis')
+def guide_oriental_lounge_vs_jis():
+    """Scheduled editorial comparison of Oriental Lounge vs JIS across 5 competing cities (12 stores)."""
+    return _render_scheduled_guide('oriental-lounge-vs-jis')
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""

@@ -524,6 +524,30 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "oriental-lounge-vs-jis",
+        "path": "/guide/oriental-lounge-vs-jis",
+        "template": "guide_oriental_lounge_vs_jis.html",
+        "publish_at": "2026-12-26 19:00:00",
+        "publish_at_ja": "2026年12月26日(土) 19:00",
+        "lastmod": "2026-12-26",
+        "eyecatch_jpg": "/static/eyecatch-oriental-lounge-vs-jis.jpg",
+        "eyecatch_webp": "/static/eyecatch-oriental-lounge-vs-jis.webp",
+        "badge": "5エリア12店舗比較",
+        "read_time": "約8分で読める",
+        "tag_primary": ("tag-pink", "23営業日20,054件実測"),
+        "tag_secondary": ("tag-cyan", "オリエンタルラウンジvsJIS"),
+        "title": "オリエンタルラウンジとJIS（ジス）、どっちに入る？｜新宿・梅田・難波・大宮・福岡の12店舗実測比較",
+        "short_title": "オリエンタルラウンジとJIS（ジス）の5エリア12店舗実測比較",
+        "desc": "同じ街にオリエンタルラウンジとJIS（ジス）が並ぶ新宿・梅田・難波・大宮・福岡の12店舗を直近30日集計と23営業日20,054件の同時刻ログで比較。難波の0.1名差と週末男＞女率1.1%対10.8%、梅田の平日vs週末逆転、1名入店と料金差までまとめました。",
+        "x_title": "オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗比較",
+        "x_main_text": (
+            "オリエンタルラウンジ 難波（43.8名）とJIS（ジス）難波（43.7名）は直近30日の女性平均が0.1名差。\n\n"
+            "でも週末の男＞女率は1.1%対10.8%。新宿・福岡はJISが約2倍、梅田は平日と週末で多いほうが逆転。\n\n"
+            "5エリア12店舗の同時刻比較はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 

@@ -393,10 +393,16 @@ TIPS_LIST = [
         "「祝前日は金曜くらい」「祝日は日曜と同じで少ない」は逆。着席49店の実測では日曜祝前の20〜23時台女性平均は52.5名で土曜（53.7名）並み。\n"
         "月曜祝日は23.5名と比較日曜（13.3名）の約1.8倍・水曜超えだが、23時半にかけ急に引く。"
     ),
+    # 87: 同じ街のオリエンタルラウンジ vs JIS（ジス）5エリア12店舗実測比較
+    (
+        "同じ街でオリエンタルラウンジとJIS（ジス）が並ぶと、街ごとに答えが変わる。\n"
+        "新宿・福岡はJISの女性人数が約2倍、難波は女性平均43名台で互角だが週末の男＞女率は1.1%対10.8%。梅田は平日大阪駅前・週末JIS梅田へ入れ替わる。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗実測比較", "/guide/oriental-lounge-vs-jis"),
     ("祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日は比較日曜の約1.8倍", "/guide/holiday-lounge-strategy"),
     ("京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転", "/guide/kyoto-kobe-sannomiya"),
     ("深夜2時〜翌5時の相席ラウンジは誰がいるのか｜0時台の男余りと4時台の再逆転", "/guide/late-night-first-train"),
@@ -609,6 +615,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("holiday-lounge-strategy"):
             return ("祝日・祝前日の相席ラウンジはいつ行く？｜49店舗実測", "/guide/holiday-lounge-strategy")
         return ("日曜日の相席ラウンジは行くべきか？｜21時半の撤退急落と、月曜休みの隠れ狙い目", "/guide/sunday-lounge-strategy")
+    if idx == 87:
+        import scheduled_articles
+        if scheduled_articles.is_published("oriental-lounge-vs-jis"):
+            return ("オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗実測比較", "/guide/oriental-lounge-vs-jis")
+        return ("オリエンタルラウンジ・ag（アグ）・JIS（ジス）の違いは？", "/guide/brand-comparison")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -880,6 +891,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "late_night_first_train", "lens": "『深夜ほど終電を逃した男ばかり』というイメージとは逆に、男余りのピークは0時台で、翌4時台は深夜単価と帰宅判断で男性の減り方が大きくなり女性比率61.0%へ上がる始発前の再逆転", "related_path": "/guide/late-night-first-train"},
     {"key": "kyoto_kobe_sannomiya", "lens": "京都（河原町）と神戸（三宮）は20〜22時なら大阪駅前より安く女性比も約7割あるのに、23時台の2軒目男性流入で7〜8割が男余りへ傾く『時計で使い分ける京阪神の夜』", "related_path": "/guide/kyoto-kobe-sannomiya"},
     {"key": "holiday_lounge_strategy", "lens": "『祝前日は金曜並み・祝日は日曜並み』の思い込みとは逆に、日曜祝前は土曜並みの人波で0時台男＞女率42.0%、月曜祝日は比較日曜の約1.8倍・水曜超えで日〜木料金に戻る連休の時計", "related_path": "/guide/holiday-lounge-strategy"},
+    {"key": "oriental_lounge_vs_jis", "lens": "同じ街にオリエンタルラウンジとJIS（ジス）が並ぶ新宿・梅田・難波・大宮・福岡で、人数規模の差・難波の0.1名差と男＞女率の開き・梅田の平日vs週末逆転・1名入店ルールの違い", "related_path": "/guide/oriental-lounge-vs-jis"},
 )
 
 
