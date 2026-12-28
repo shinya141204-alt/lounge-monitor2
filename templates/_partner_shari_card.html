@@ -387,7 +387,7 @@
     }
 </style>
 {% if _shari_slim %}
-<aside id="top-partner-shari-card" class="partner-shari-card partner-shari-card--slim" data-nosnippet aria-label="公式提携スポット｜新宿・相席寿司 SHARI のご案内（PR）">
+<aside id="top-partner-shari-card" class="partner-shari-card partner-shari-card--slim" data-shari-imp-surface="{{ _shari_surface }}" data-nosnippet aria-label="公式提携スポット｜新宿・相席寿司 SHARI のご案内（PR）">
     <div class="partner-shari-slim-row">
         <div class="partner-shari-slim-lead">
             <a href="/guide/aiseki-sushi-shari" class="partner-shari-slim-thumb"
@@ -419,7 +419,7 @@
     </div>
 </aside>
 {% else %}
-<aside class="partner-shari-card" data-nosnippet aria-label="新宿エリアの事前マッチング制・本格寿司相席のご案内（PR）">
+<aside class="partner-shari-card" data-shari-imp-surface="{{ _shari_surface }}" data-nosnippet aria-label="新宿エリアの事前マッチング制・本格寿司相席のご案内（PR）">
     <div class="partner-shari-top">
         <span class="partner-shari-kicker">事前マッチング制・女性完全審査制｜東急歌舞伎町タワー 5F</span>
         <span class="partner-shari-pr">PR・提携特集</span>
@@ -463,6 +463,57 @@
 {% endif %}
 <script>
 (function () {
+    function sendShariBeacon(evName, lbl) {
+        if (!evName || !lbl) return;
+        if (document.body && document.body.classList.contains('staff-mode')) return;
+        var body = JSON.stringify({ event: evName, label: lbl });
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
+        } else {
+            fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
+        }
+    }
+    function isShariCardRenderable(el) {
+        if (!el || !document.body || document.body.classList.contains('staff-mode')) return false;
+        if (el.classList.contains('is-region-hidden')) return false;
+        if (el.offsetWidth <= 0 || el.offsetHeight <= 0) return false;
+        var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+        return true;
+    }
+    function bindShariCardImpressions() {
+        if (!('IntersectionObserver' in window)) return;
+        var cards = document.querySelectorAll('aside.partner-shari-card[data-shari-imp-surface]');
+        if (!cards || !cards.length) return;
+        if (!window.__shariImpObserver) {
+            window.__shariImpObserver = new IntersectionObserver(function (entries) {
+                for (var i = 0; i < entries.length; i++) {
+                    var entry = entries[i];
+                    if (!entry.isIntersecting || entry.intersectionRatio < 0.35) continue;
+                    (function (cardEl) {
+                        if (cardEl.getAttribute('data-shari-imp-sent') === '1') return;
+                        if (!isShariCardRenderable(cardEl)) return;
+                        setTimeout(function () {
+                            if (cardEl.getAttribute('data-shari-imp-sent') === '1') return;
+                            if (!isShariCardRenderable(cardEl)) return;
+                            var rect = cardEl.getBoundingClientRect();
+                            var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+                            if (vh > 0 && (rect.bottom <= 0 || rect.top >= vh)) return;
+                            cardEl.setAttribute('data-shari-imp-sent', '1');
+                            var surf = cardEl.getAttribute('data-shari-imp-surface') || '/';
+                            sendShariBeacon('partner_impression', 'partner_shari @ ' + surf);
+                        }, 220);
+                    })(entry.target);
+                }
+            }, { threshold: [0.35, 0.6] });
+        }
+        for (var c = 0; c < cards.length; c++) {
+            if (!cards[c].getAttribute('data-shari-imp-observed')) {
+                cards[c].setAttribute('data-shari-imp-observed', '1');
+                window.__shariImpObserver.observe(cards[c]);
+            }
+        }
+    }
     function syncTopShariRegion() {
         var topCard = document.getElementById('top-partner-shari-card');
         if (!topCard) return;
@@ -483,16 +534,13 @@
                 if (!t) return;
                 var evName = t.getAttribute('data-shari-track-event');
                 var lbl = t.getAttribute('data-shari-track-label') || '';
-                if (!evName || !lbl) return;
-                var body = JSON.stringify({ event: evName, label: lbl });
-                if (navigator.sendBeacon) {
-                    navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
-                } else {
-                    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
-                }
+                sendShariBeacon(evName, lbl);
             } catch (e) {}
         });
     }
-    setTimeout(syncTopShariRegion, 0);
+    setTimeout(function () {
+        syncTopShariRegion();
+        bindShariCardImpressions();
+    }, 0);
 })();
 </script>

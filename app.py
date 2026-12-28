@@ -1781,7 +1781,7 @@ def track_page_views(response):
 
 
 _BEACON_ALLOWED_EVENTS = frozenset({
-    'human_pv', 'affiliate_impression', 'cushion_click', 'store_open', 'map_cafe', 'map_bar',
+    'human_pv', 'affiliate_impression', 'partner_impression', 'cushion_click', 'store_open', 'map_cafe', 'map_bar',
     'official_click', 'sns_click', 'share', 'vote', 'hashigo_intent',
     'co_view', 'sister_bridge_impression', 'sister_bridge_click',
 })
@@ -1820,7 +1820,7 @@ def track_event():
     if ev_name == 'cushion_click':
         analytics.track_sns_cushion_attribution(clean_lbl, request.cookies.get('an_src'))
     resp = app.response_class('', status=204)
-    if ev_name not in ('affiliate_impression', 'sister_bridge_impression', 'co_view'):
+    if ev_name not in ('affiliate_impression', 'partner_impression', 'sister_bridge_impression', 'co_view'):
         if request.cookies.get('an_hp') != '1':
             resp.set_cookie('an_hp', '1', max_age=2592000, path='/', samesite='Lax', secure=bool(request.is_secure))
         if not verify_human_proof_cookie(str(app.secret_key), request.cookies.get('an_hp_sig', '')):

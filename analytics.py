@@ -30,7 +30,8 @@ ALLOWED_EVENTS = {
     'human_pv',              # JS実行済みの実ブラウザページ閲覧（非JSクローラ分離用ベースライン）
     'affiliate_click',       # /link/<id> 経由のアフィリエイトクリック（サーバー側で記録）
     'affiliate_impression',  # 画面内（IntersectionObserver）に表示されたPR枠インプレッション
-    'cushion_click',         # コラム・診断等から2ステップ内部クッション（/grooming・/for-women）への遷移
+    'partner_impression',    # 公式提携PRカード（相席寿司 SHARI 等）の画面内表示インプレッション
+    'cushion_click',         # コラム・診断等から2ステップ内部クッション（/grooming・/for-women・提携特集）への遷移
     'store_open',            # 店舗詳細モーダルを開いた
     'map_cafe',              # 2軒目: 夜カフェのマップ検索
     'map_bar',               # 2軒目: バー・バルのマップ検索
@@ -194,11 +195,32 @@ def normalize_affiliate_impression_label(raw_label: str) -> str:
     return f"{cid} @ {surface}"
 
 
+_VALID_PARTNER_IDS = frozenset({'partner_shari'})
+
+
+def normalize_partner_impression_label(raw_label: str) -> str:
+    """Validate direct partner card impression '<partner_id> @ <internal_path>' without mixing into ASP slots."""
+    raw = sanitize_generic_track_label(raw_label)
+    if not raw:
+        return ''
+    if '@' in raw:
+        pid_part, path_part = [x.strip() for x in raw.split('@', 1)]
+    else:
+        pid_part, path_part = raw, '/'
+    pid = pid_part.lower()
+    if pid not in _VALID_PARTNER_IDS:
+        return ''
+    clean_path = normalize_human_pv_label(path_part)
+    if not clean_path or clean_path.startswith('/staff'):
+        return ''
+    return f"{pid} @ {clean_path}"
+
+
 def normalize_cushion_click_label(raw_label: str) -> str:
     """
     Validate and normalize 2-step internal cushion transitions (`<target_hub[#anchor]> @ <source_path>`).
-    Accepts `/grooming`, `/for-women`, `/concierge`, `/price-comparison`, and `/store/<slug>` as targets,
-    and rejects self-page anchor jumps or external paths.
+    Accepts `/grooming`, `/for-women`, `/concierge`, `/price-comparison`, `/guide/aiseki-sushi-shari`,
+    and `/store/<slug>` as targets, and rejects self-page anchor jumps or external paths.
     """
     import re
     raw = str(raw_label or '').strip()
@@ -213,7 +235,9 @@ def normalize_cushion_click_label(raw_label: str) -> str:
     else:
         t_path, t_frag = t_no_q, ''
     t_path = t_path.rstrip('/') if t_path != '/' else '/'
-    is_valid_hub = t_path in ('/grooming', '/for-women', '/concierge', '/price-comparison')
+    is_valid_hub = t_path in (
+        '/grooming', '/for-women', '/concierge', '/price-comparison', '/guide/aiseki-sushi-shari'
+    )
     is_valid_store = bool(re.fullmatch(r'/store/[A-Za-z0-9_-]{1,64}', t_path))
     if not (is_valid_hub or is_valid_store):
         return ''
@@ -574,6 +598,8 @@ def classify_hourly_bucket(event: str, norm_label: str) -> str:
         return f"aff_clk:{cid}" if cid else 'aff_clk:other'
     if ev == 'affiliate_impression':
         return 'aff_imp'
+    if ev == 'partner_impression':
+        return 'partner_imp'
     if ev == 'store_open':
         return 'store_open'
     if ev == 'cushion_click':
@@ -631,6 +657,11 @@ def track(event, label='', _now_jst=None):
         label = norm_lbl
     elif event == 'affiliate_impression':
         norm_lbl = normalize_affiliate_impression_label(label)
+        if not norm_lbl:
+            return False
+        label = norm_lbl
+    elif event == 'partner_impression':
+        norm_lbl = normalize_partner_impression_label(label)
         if not norm_lbl:
             return False
         label = norm_lbl
@@ -1313,6 +1344,19 @@ def describe_label(event, raw_label):
         prefix = '表示面' if event == 'affiliate_impression' else 'クリック元'
         return {'title': item_title, 'sub': f'{prefix}: {ref_title}', 'href': ''}
 
+    if event == 'partner_impression':
+        if '@' in label:
+            pid_key, ref_path = [p.strip() for p in label.split('@', 1)]
+        else:
+            pid_key, ref_path = label.strip(), '/'
+        ref_title = _PAGE_TITLES.get(ref_path) or _CTA_SURFACE_LABELS.get(ref_path) or ref_path
+        partner_ja = '相席寿司 SHARI 公式PRカード' if pid_key == 'partner_shari' else pid_key
+        return {
+            'title': f'提携PR枠表示：{partner_ja}',
+            'sub': f'表示面: {ref_title}',
+            'href': ref_path if ref_path.startswith('/') else '',
+        }
+
     if event == 'official_click' and label.startswith('partner_shari_'):
         if '@' in label:
             kind_key, ref_path = [p.strip() for p in label.split('@', 1)]
@@ -1402,6 +1446,182 @@ def describe_label(event, raw_label):
 
 
 _WEEKDAY_JA = ('月', '火', '水', '木', '金', '土', '日')
+
+_SHARI_PARTNER_SURFACES = (
+    ('/guide/aiseki-sushi-shari', '特集記事｜相席寿司 SHARI・新宿比較［PR］', 'feature'),
+    ('/', 'トップページ｜ランキング直下スリムPR枠', 'card'),
+    ('/area/shinjuku', '新宿エリア｜リアルタイム人数一覧', 'card'),
+    ('/price-comparison', '全国・新宿｜料金＆イベント横断比較ボード', 'card'),
+    ('/guide/shinjuku', '新宿4店舗｜30日実測データ比較ガイド', 'card'),
+    ('/store/jis-shinjuku', '店舗個別｜JIS（ジス）新宿', 'card'),
+    ('/store/oriental-lounge-shinjuku', '店舗個別｜オリエンタルラウンジ 新宿', 'card'),
+    ('/store/jis-nishishinjuku', '店舗個別｜JIS（ジス）西新宿', 'card'),
+    ('/store/asobibar-shinjuku', '店舗個別｜ASOBIBAR（アソビバー）新宿', 'card'),
+)
+
+
+def _build_partner_shari_summary(totals: dict, by_label: dict, start: str, today_str: str) -> dict:
+    """Build dedicated funnel & surface breakdown for IBJ '相席寿司 SHARI' official trial."""
+    pv_map = by_label.get('page_view', {})
+    hpv_map = by_label.get('human_pv', {})
+    feature_path = '/guide/aiseki-sushi-shari'
+    feature_raw_pv = int(pv_map.get(feature_path, 0) or 0)
+    feature_human_pv = int(hpv_map.get(feature_path, 0) or 0)
+    feature_pv_display = feature_human_pv if feature_human_pv > 0 else feature_raw_pv
+
+    imp_by_surf = defaultdict(int)
+    for raw_lbl, cnt in by_label.get('partner_impression', {}).items():
+        s_lbl = str(raw_lbl or '').strip()
+        if not s_lbl.startswith('partner_shari'):
+            continue
+        surf = s_lbl.split('@', 1)[1].strip() if '@' in s_lbl else '/'
+        imp_by_surf[surf] += int(cnt or 0)
+
+    cush_by_surf = defaultdict(int)
+    for raw_lbl, cnt in by_label.get('cushion_click', {}).items():
+        s_lbl = str(raw_lbl or '').strip()
+        if '@' not in s_lbl:
+            continue
+        tgt_p, src_p = [x.strip() for x in s_lbl.split('@', 1)]
+        if tgt_p.split('#', 1)[0] == feature_path and src_p:
+            cush_by_surf[src_p] += int(cnt or 0)
+
+    line_by_surf = defaultdict(int)
+    web_by_surf = defaultdict(int)
+    for raw_lbl, cnt in by_label.get('official_click', {}).items():
+        s_lbl = str(raw_lbl or '').strip()
+        if not s_lbl.startswith('partner_shari_'):
+            continue
+        kind_p, src_p = ([x.strip() for x in s_lbl.split('@', 1)] if '@' in s_lbl else (s_lbl, feature_path))
+        src_key = src_p or feature_path
+        if 'line' in kind_p:
+            line_by_surf[src_key] += int(cnt or 0)
+        else:
+            web_by_surf[src_key] += int(cnt or 0)
+
+    card_impressions_total = sum(imp_by_surf.values())
+    cushion_clicks_total = sum(cush_by_surf.values())
+    line_clicks_total = sum(line_by_surf.values())
+    web_clicks_total = sum(web_by_surf.values())
+    outbound_total = line_clicks_total + web_clicks_total
+
+    card_line_clicks = sum(v for k, v in line_by_surf.items() if k != feature_path)
+    card_web_clicks = sum(v for k, v in web_by_surf.items() if k != feature_path)
+    card_actions_total = cushion_clicks_total + card_line_clicks + card_web_clicks
+    card_ctr_pct = round((card_actions_total / card_impressions_total) * 100, 2) if card_impressions_total > 0 else None
+
+    feature_line_clicks = int(line_by_surf.get(feature_path, 0) or 0)
+    feature_web_clicks = int(web_by_surf.get(feature_path, 0) or 0)
+    feature_line_cvr_pct = (
+        round((feature_line_clicks / feature_pv_display) * 100, 2) if feature_pv_display > 0 else None
+    )
+
+    known_paths = {p for p, _lbl, _k in _SHARI_PARTNER_SURFACES}
+    extra_paths = sorted(
+        (set(imp_by_surf.keys()) | set(cush_by_surf.keys()) | set(line_by_surf.keys()) | set(web_by_surf.keys()))
+        - known_paths
+    )
+    surface_specs = list(_SHARI_PARTNER_SURFACES) + [
+        (ep, _PAGE_TITLES.get(ep) or ep, 'card') for ep in extra_paths
+    ]
+
+    surfaces = []
+    for s_path, s_label, s_kind in surface_specs:
+        s_raw_pv = int(pv_map.get(s_path, 0) or 0)
+        s_human_pv = int(hpv_map.get(s_path, 0) or 0)
+        s_page_pv = s_human_pv if s_human_pv > 0 else s_raw_pv
+        s_imp = int(imp_by_surf.get(s_path, 0) or 0)
+        s_cush = int(cush_by_surf.get(s_path, 0) or 0)
+        s_line = int(line_by_surf.get(s_path, 0) or 0)
+        s_web = int(web_by_surf.get(s_path, 0) or 0)
+        s_actions = s_cush + s_line + s_web
+        denom = s_page_pv if s_kind == 'feature' else (s_imp if s_imp > 0 else 0)
+        s_rate = round(((s_line if s_kind == 'feature' else s_actions) / denom) * 100, 2) if denom > 0 else None
+        surfaces.append({
+            'path': s_path,
+            'label': s_label,
+            'kind': s_kind,
+            'page_pv': s_page_pv,
+            'raw_pv': s_raw_pv,
+            'human_pv': s_human_pv,
+            'impressions': s_imp,
+            'cushion_clicks': s_cush,
+            'line_clicks': s_line,
+            'web_clicks': s_web,
+            'actions_total': s_actions,
+            'rate_pct': s_rate,
+        })
+
+    # Per-day SHARI series within selected window (from trial launch 2026-12-28 onward)
+    day_floor = max(start, '2026-12-28')
+    daily_buckets = defaultdict(lambda: {'card_imp': 0, 'feature_raw_pv': 0, 'feature_human_pv': 0, 'cushion': 0, 'line': 0, 'web': 0})
+    for (d, e, l), cnt in totals.items():
+        if d < day_floor or d > today_str:
+            continue
+        c_val = int(cnt or 0)
+        if c_val <= 0:
+            continue
+        s_l = str(l or '').strip()
+        if e == 'page_view' and s_l == feature_path:
+            daily_buckets[d]['feature_raw_pv'] += c_val
+        elif e == 'human_pv' and s_l == feature_path:
+            daily_buckets[d]['feature_human_pv'] += c_val
+        elif e == 'partner_impression' and s_l.startswith('partner_shari'):
+            daily_buckets[d]['card_imp'] += c_val
+        elif e == 'cushion_click' and '@' in s_l and s_l.split('@', 1)[0].strip().split('#', 1)[0] == feature_path:
+            daily_buckets[d]['cushion'] += c_val
+        elif e == 'official_click' and s_l.startswith('partner_shari_'):
+            if 'line' in s_l.split('@', 1)[0]:
+                daily_buckets[d]['line'] += c_val
+            else:
+                daily_buckets[d]['web'] += c_val
+
+    daily_rows = []
+    for d in sorted(daily_buckets.keys(), reverse=True):
+        db = daily_buckets[d]
+        fpv = db['feature_human_pv'] if db['feature_human_pv'] > 0 else db['feature_raw_pv']
+        try:
+            wd_ja = _WEEKDAY_JA[datetime.date.fromisoformat(d).weekday()]
+        except ValueError:
+            wd_ja = ''
+        daily_rows.append({
+            'date': d,
+            'short_date': d[5:].replace('-', '/'),
+            'weekday_ja': wd_ja,
+            'is_today': d == today_str,
+            'card_imp': db['card_imp'],
+            'feature_pv': fpv,
+            'feature_raw_pv': db['feature_raw_pv'],
+            'feature_human_pv': db['feature_human_pv'],
+            'cushion_clicks': db['cushion'],
+            'line_clicks': db['line'],
+            'web_clicks': db['web'],
+            'outbound_total': db['line'] + db['web'],
+        })
+
+    return {
+        'partner_id': 'partner_shari',
+        'partner_name': '相席寿司 SHARI（株式会社IBJ）',
+        'trial_period_label': '2026/12/28 先行公開 〜 2027/01/31',
+        'card_impressions_total': card_impressions_total,
+        'feature_raw_pv': feature_raw_pv,
+        'feature_human_pv': feature_human_pv,
+        'feature_pv_display': feature_pv_display,
+        'cushion_clicks_total': cushion_clicks_total,
+        'line_clicks_total': line_clicks_total,
+        'web_clicks_total': web_clicks_total,
+        'outbound_total': outbound_total,
+        'feature_line_clicks': feature_line_clicks,
+        'feature_web_clicks': feature_web_clicks,
+        'feature_line_cvr_pct': feature_line_cvr_pct,
+        'card_actions_total': card_actions_total,
+        'card_ctr_pct': card_ctr_pct,
+        'has_any_activity': bool(
+            card_impressions_total or feature_raw_pv or feature_human_pv or cushion_clicks_total or outbound_total
+        ),
+        'surfaces': surfaces,
+        'daily': daily_rows,
+    }
 
 
 _HOURLY_PV_BUCKETS = (
@@ -2240,6 +2460,7 @@ def summary(days=7, allow_blocking=True):
         'revenue': revenue,
         'cta_surface_ctr': cta_surface_ctr,
         'cushion_by_source': dict(cushion_by_source),
+        'partner_shari': _build_partner_shari_summary(totals, by_label, start, today_str),
         'hourly': hourly_summary(days=days, allow_blocking=allow_blocking, _now_jst=now_jst),
     }
 

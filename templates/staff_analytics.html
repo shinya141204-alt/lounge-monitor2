@@ -1143,6 +1143,60 @@
             background: var(--rose-soft);
             color: var(--rose-ink);
         }
+        .partner-trial-panel {
+            border-color: var(--border-strong);
+            margin-bottom: 22px;
+        }
+        .partner-trial-kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .partner-trial-kpi {
+            background: var(--card-inner);
+            border: 1px solid var(--border);
+            border-radius: var(--r-inner, 13px);
+            padding: 12px 14px;
+            min-width: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .partner-trial-kpi .pt-k {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--sub);
+            margin-bottom: 4px;
+        }
+        .partner-trial-kpi .pt-v {
+            font-size: 1.48rem;
+            font-weight: 800;
+            line-height: 1.15;
+            color: var(--text);
+        }
+        .partner-trial-kpi .pt-v small {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--sub);
+            margin-left: 3px;
+        }
+        .partner-trial-kpi .pt-sub {
+            font-size: 0.73rem;
+            color: var(--sub);
+            margin-top: 5px;
+            line-height: 1.45;
+        }
+        .partner-trial-table th,
+        .partner-trial-table td {
+            font-variant-numeric: tabular-nums;
+        }
+        .partner-surface-link {
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .partner-surface-link:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -1190,6 +1244,7 @@
 
     {% set f = data.funnel %}
     {% set rev = data.revenue %}
+    {% set ps = data.get('partner_shari') or {} %}
 
     {% if ops_gov and ops_gov.unread_priority > 0 %}
     <div class="toast-notice" style="background:var(--rose-soft);border-color:var(--red);color:var(--rose-ink);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
@@ -1201,6 +1256,7 @@
     <div class="ws-bridge-bar" aria-label="主要流入・収益KPIとクイック移動">
         <div class="ws-bridge-metrics">
             <span class="ws-bridge-metric">実ブラウザPV<strong>{{ "{:,}".format(f.human_pv_total|default(0, true)) }}</strong> (参考生PV {{ "{:,}".format(f.pv_total) }})</span>
+            <span class="ws-bridge-metric">相席寿司SHARI<strong>記事 {{ "{:,}".format(ps.get('feature_pv_display', 0)) }} PV / LINE {{ "{:,}".format(ps.get('line_clicks_total', 0)) }} click</strong> (枠表示 {{ "{:,}".format(ps.get('card_impressions_total', 0)) }})</span>
             <span class="ws-bridge-metric">アフィリエイトClick<strong>{{ "{:,}".format(f.aff_total) }}</strong>{% if (f.aff_impressions_total or 0) > 0 %} ({{ f.aff_slot_ctr_pct }}%){% endif %}</span>
             {% set _bridge_yen = (rev.est_confirmed_total_yen if rev.est_confirmed_total_yen is defined and rev.est_confirmed_total_yen is not none else (rev.est_total_yen if rev.est_total_yen is defined and rev.est_total_yen is not none else none)) %}
             <span class="ws-bridge-metric">ASP収益<strong>{% if f.aff_total == 0 %}クリック0件{% elif _bridge_yen is not none %}仮定EPC試算 ¥{{ "{:,}".format(_bridge_yen|int) }}{% else %}集計中{% endif %}</strong> (ASP確定値未連携)</span>
@@ -1209,6 +1265,7 @@
             {% endif %}
         </div>
         <div class="ws-bridge-links">
+            <a href="#sec-partner-shari" class="ws-bridge-link">相席寿司SHARI計測 ↓</a>
             <a href="/staff/pdca?days={{ days if days in (7, 14, 30) else 14 }}" class="ws-bridge-link">PDCA参謀（流入勝ち筋TOP3）を開く →</a>
             {% if aff_status %}
             <button type="button" class="ws-bridge-link" data-ws-goto-tab="affiliate">アフィリエイト枠管理 ({{ aff_status.slots|length }}枠)</button>
@@ -1323,6 +1380,134 @@
         <div class="mini-kpi"><div class="k">X / note / Threads へ</div><div class="v">{{ f.sns_total }}</div></div>
         <div class="mini-kpi"><div class="k">LINE・Xで友達に共有</div><div class="v">{{ f.share_total }}</div></div>
         <div class="mini-kpi"><div class="k">現場レポート投票</div><div class="v">{{ f.vote_total }}</div></div>
+    </div>
+
+    <!-- IBJ Official Partner Trial Panel: 相席寿司 SHARI -->
+    <div class="panel partner-trial-panel" id="sec-partner-shari">
+        <h2>
+            <span>公式提携トライアル計測｜相席寿司 SHARI（株式会社IBJ・2027年1月度）</span>
+            <div class="daily-summary-pills">
+                <span class="daily-stat-pill">期間 <strong>直近{{ days }}日間</strong></span>
+                <span class="daily-stat-pill">公開範囲 <strong>特集1記事＋送客カード8画面</strong></span>
+                <a href="/guide/aiseki-sushi-shari?staff_test=1" target="_blank" rel="noopener noreferrer" class="ops-btn secondary" style="padding:4px 10px;font-size:0.73rem;">特集ページを確認 ↗</a>
+            </div>
+        </h2>
+        <p class="panel-sub">
+            スタッフ閲覧・ボット巡回を除いた一般ユーザーの実測ファネル（ランキング順位に関係なく常時表示・1月末のIBJ実績レポート作成用）。
+        </p>
+
+        <div class="partner-trial-kpis">
+            <div class="partner-trial-kpi">
+                <div class="pt-k">1. PRカード画面表示 (Imp)</div>
+                <div class="pt-v">{{ "{:,}".format(ps.get('card_impressions_total', 0)) }}<small>回表示</small></div>
+                <div class="pt-sub">トップ＋新宿7画面でユーザーの画面内にPRカードが映った実測回数</div>
+            </div>
+            <div class="partner-trial-kpi">
+                <div class="pt-k">2. 特集記事 閲覧数 (PV)</div>
+                <div class="pt-v">{{ "{:,}".format(ps.get('feature_pv_display', 0)) }}<small>回閲覧</small></div>
+                <div class="pt-sub">
+                    実ブラウザ <strong>{{ "{:,}".format(ps.get('feature_human_pv', 0)) }}</strong> ／ 生PV {{ "{:,}".format(ps.get('feature_raw_pv', 0)) }}
+                    （カードから記事遷移 <strong>{{ "{:,}".format(ps.get('cushion_clicks_total', 0)) }}</strong>）
+                </div>
+            </div>
+            <div class="partner-trial-kpi">
+                <div class="pt-k">3. 公式LINE 送客クリック</div>
+                <div class="pt-v" style="color: var(--gold);">{{ "{:,}".format(ps.get('line_clicks_total', 0)) }}<small>click</small></div>
+                <div class="pt-sub">
+                    専用エルメ計測URLへの遷移{% if ps.get('feature_line_cvr_pct') is not none %}（記事閲覧対比 <strong>{{ ps.get('feature_line_cvr_pct') }}%</strong>）{% endif %}
+                </div>
+            </div>
+            <div class="partner-trial-kpi">
+                <div class="pt-k">4. 公式HP遷移・IBJ総送客</div>
+                <div class="pt-v">{{ "{:,}".format(ps.get('outbound_total', 0)) }}<small>回送客</small></div>
+                <div class="pt-sub">
+                    LINE <strong>{{ "{:,}".format(ps.get('line_clicks_total', 0)) }}</strong> ＋ 公式HP <strong>{{ "{:,}".format(ps.get('web_clicks_total', 0)) }}</strong>{% if ps.get('card_ctr_pct') is not none %}（カード反応率 {{ ps.get('card_ctr_pct') }}%）{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="table-scroll-wrap" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+            <table class="daily-table partner-trial-table">
+                <thead>
+                    <tr>
+                        <th>掲載ページ（全9画面）</th>
+                        <th class="n">ページ閲覧PV</th>
+                        <th class="n">PR枠表示 (Imp)</th>
+                        <th class="n">特集記事へ遷移</th>
+                        <th class="n">公式LINE送客</th>
+                        <th class="n">公式HP送客</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in ps.get('surfaces', []) %}
+                    <tr>
+                        <td>
+                            <a class="partner-surface-link" href="{{ s.path }}{% if '?' in s.path %}&amp;{% else %}?{% endif %}staff_test=1" target="_blank" rel="noopener noreferrer">{{ s.label }} ↗</a>
+                            <span style="display:block;font-size:0.71rem;color:var(--sub);">{{ s.path }}</span>
+                        </td>
+                        <td class="n">
+                            <strong>{{ "{:,}".format(s.page_pv) }}</strong>
+                            {% if s.human_pv > 0 and s.raw_pv != s.human_pv %}
+                            <span style="color:var(--sub);font-size:0.7rem;">(生{{ "{:,}".format(s.raw_pv) }})</span>
+                            {% endif %}
+                        </td>
+                        <td class="n">{% if s.kind == 'feature' %}<span style="color:var(--sub);">記事本体</span>{% else %}{{ "{:,}".format(s.impressions) }}{% endif %}</td>
+                        <td class="n">{% if s.kind == 'feature' %}<span style="color:var(--sub);">-</span>{% else %}{{ "{:,}".format(s.cushion_clicks) }}{% endif %}</td>
+                        <td class="n" style="font-weight:700;{% if s.line_clicks > 0 %}color:var(--gold);{% endif %}">{{ "{:,}".format(s.line_clicks) }}</td>
+                        <td class="n">{{ "{:,}".format(s.web_clicks) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td>直近{{ days }}日間 合計（全9画面）</td>
+                        <td class="n">記事 {{ "{:,}".format(ps.get('feature_pv_display', 0)) }}</td>
+                        <td class="n">{{ "{:,}".format(ps.get('card_impressions_total', 0)) }}</td>
+                        <td class="n">{{ "{:,}".format(ps.get('cushion_clicks_total', 0)) }}</td>
+                        <td class="n">{{ "{:,}".format(ps.get('line_clicks_total', 0)) }}</td>
+                        <td class="n">{{ "{:,}".format(ps.get('web_clicks_total', 0)) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        {% if ps.get('daily') %}
+        <details class="hourly-details" style="margin-top: 10px;">
+            <summary class="hourly-details-summary">
+                <span>相席寿司 SHARI｜日別推移ログ（{{ ps.get('daily')|length }}日分：12/28先行公開〜）</span>
+            </summary>
+            <div class="table-scroll-wrap">
+                <table class="daily-table partner-trial-table">
+                    <thead>
+                        <tr>
+                            <th>日付</th>
+                            <th class="n">PR枠表示 (Imp)</th>
+                            <th class="n">特集記事PV</th>
+                            <th class="n">記事へ遷移</th>
+                            <th class="n">公式LINE送客</th>
+                            <th class="n">公式HP送客</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dr in ps.get('daily', []) %}
+                        <tr>
+                            <td>
+                                <strong>{{ dr.date }}</strong>
+                                {% if dr.weekday_ja %}<span class="wd-badge">{{ dr.weekday_ja }}</span>{% endif %}
+                                {% if dr.is_today %}<span class="day-tag">今日</span>{% endif %}
+                            </td>
+                            <td class="n">{{ "{:,}".format(dr.card_imp) }}</td>
+                            <td class="n"><strong>{{ "{:,}".format(dr.feature_pv) }}</strong></td>
+                            <td class="n">{{ "{:,}".format(dr.cushion_clicks) }}</td>
+                            <td class="n" style="font-weight:700;{% if dr.line_clicks > 0 %}color:var(--gold);{% endif %}">{{ "{:,}".format(dr.line_clicks) }}</td>
+                            <td class="n">{{ "{:,}".format(dr.web_clicks) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        {% endif %}
     </div>
 
     <!-- Daily Trend Chart & Table -->

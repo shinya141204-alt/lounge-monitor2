@@ -98,6 +98,8 @@ class IbjAisekiSushiPartnerTests(unittest.TestCase):
 
     def test_analytics_describes_shari_partner_clicks_and_page_title(self):
         self.assertIn('/guide/aiseki-sushi-shari', analytics._PAGE_TITLES)
+        d_imp = analytics.describe_label('partner_impression', 'partner_shari @ /area/shinjuku')
+        self.assertIn('相席寿司 SHARI', d_imp['title'])
         d_line = analytics.describe_label('official_click', 'partner_shari_line @ /area/shinjuku')
         self.assertIn('相席寿司 SHARI', d_line['title'])
         self.assertIn('LINE', d_line['title'])
@@ -105,6 +107,59 @@ class IbjAisekiSushiPartnerTests(unittest.TestCase):
         self.assertIn('公式ホームページ', d_web['title'])
         d_cush = analytics.describe_label('cushion_click', '/guide/aiseki-sushi-shari @ /store/jis-shinjuku')
         self.assertIn('相席寿司 SHARI', d_cush['title'])
+
+    def test_partner_shari_funnel_tracking_and_staff_analytics_panel(self):
+        """Verify SHARI card impressions, cushion transitions, LINE clicks, and dedicated /staff/analytics panel."""
+        analytics.reset_for_tests()
+        try:
+            # 1) Simulate real user beacons & page views (without staff_test=1)
+            ua = {'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'}
+            r_pv = self.client.get('/guide/aiseki-sushi-shari', headers=ua)
+            self.assertEqual(r_pv.status_code, 200)
+
+            beacons = [
+                ('human_pv', '/guide/aiseki-sushi-shari'),
+                ('partner_impression', 'partner_shari @ /'),
+                ('partner_impression', 'partner_shari @ /area/shinjuku'),
+                ('partner_impression', 'partner_shari @ /area/shinjuku'),
+                ('cushion_click', '/guide/aiseki-sushi-shari @ /area/shinjuku'),
+                ('official_click', 'partner_shari_line @ /area/shinjuku'),
+                ('official_click', 'partner_shari_line @ /guide/aiseki-sushi-shari'),
+                ('official_click', 'partner_shari_web @ /guide/aiseki-sushi-shari'),
+            ]
+            for ev, lbl in beacons:
+                res = self.client.post('/api/track', json={'event': ev, 'label': lbl}, headers=ua)
+                self.assertEqual(res.status_code, 204)
+
+            data = analytics.summary(days=7, allow_blocking=False)
+            ps = data.get('partner_shari')
+            self.assertIsNotNone(ps)
+            self.assertEqual(ps['card_impressions_total'], 3)
+            self.assertEqual(ps['feature_raw_pv'], 1)
+            self.assertEqual(ps['feature_human_pv'], 1)
+            self.assertEqual(ps['feature_pv_display'], 1)
+            self.assertEqual(ps['cushion_clicks_total'], 1)
+            self.assertEqual(ps['line_clicks_total'], 2)
+            self.assertEqual(ps['web_clicks_total'], 1)
+            self.assertEqual(ps['outbound_total'], 3)
+            # Must NOT pollute ASP affiliate slot impressions or clicks
+            self.assertEqual(data['funnel']['aff_impressions_total'], 0)
+            self.assertEqual(data['funnel']['aff_total'], 0)
+
+            # 2) Verify /staff/analytics renders the dedicated SHARI trial panel for master session
+            with self.client.session_transaction() as sess:
+                sess['is_master'] = True
+                sess['is_staff'] = True
+            staff_res = self.client.get('/staff/analytics?days=7')
+            self.assertEqual(staff_res.status_code, 200)
+            shtml = staff_res.data.decode('utf-8')
+            self.assertIn('id="sec-partner-shari"', shtml)
+            self.assertIn('公式提携トライアル計測｜相席寿司 SHARI（株式会社IBJ・2027年1月度）', shtml)
+            self.assertIn('専用エルメ計測URLへの遷移', shtml)
+        finally:
+            with self.client.session_transaction() as sess:
+                sess.clear()
+            analytics.reset_for_tests()
 
     def test_shari_cta_buttons_wcag_contrast_dark_and_light(self):
         """Guard against global .article-body a !important rules turning SHARI CTA buttons blank white/black."""
