@@ -204,55 +204,79 @@
             flex-wrap: wrap;
             gap: 10px;
         }
-        .shari-btn-main {
+        #shari-feature-main .shari-cta-panel a.shari-btn-main,
+        #shari-feature-main .shari-cta-panel a.shari-btn-main:link,
+        #shari-feature-main .shari-cta-panel a.shari-btn-main:visited {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             min-height: 44px;
             padding: 11px 20px;
             border-radius: 10px;
-            background: #f4f4f5;
+            background: #f4f4f5 !important;
+            border: 1px solid rgba(24, 24, 27, 0.08) !important;
             color: #111113 !important;
+            -webkit-text-fill-color: #111113 !important;
             font-size: 0.86rem;
             font-weight: 800;
             text-decoration: none !important;
             transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
         }
-        .shari-btn-main:hover {
+        #shari-feature-main .shari-cta-panel a.shari-btn-main:hover {
             opacity: 0.92;
         }
-        .shari-btn-main:active {
+        #shari-feature-main .shari-cta-panel a.shari-btn-main:active {
             transform: scale(0.97);
         }
-        body.theme-light .shari-btn-main {
-            background: #18181b;
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-main,
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-main:link,
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-main:visited,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-main,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-main:link,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-main:visited {
+            background: #18181b !important;
+            border-color: #18181b !important;
             color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
         }
-        .shari-btn-sub {
+        #shari-feature-main .shari-cta-panel a.shari-btn-sub,
+        #shari-feature-main .shari-cta-panel a.shari-btn-sub:link,
+        #shari-feature-main .shari-cta-panel a.shari-btn-sub:visited {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             min-height: 44px;
             padding: 11px 16px;
             border-radius: 10px;
-            background: #232329;
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #232329 !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
             color: #f4f4f5 !important;
+            -webkit-text-fill-color: #f4f4f5 !important;
             font-size: 0.84rem;
             font-weight: 700;
             text-decoration: none !important;
             transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
         }
-        .shari-btn-sub:hover {
-            background: #2c2c33;
+        #shari-feature-main .shari-cta-panel a.shari-btn-sub:hover {
+            background: #2c2c33 !important;
         }
-        .shari-btn-sub:active {
+        #shari-feature-main .shari-cta-panel a.shari-btn-sub:active {
             transform: scale(0.97);
         }
-        body.theme-light .shari-btn-sub {
-            background: #f4f4f5;
-            border-color: rgba(24, 24, 27, 0.16);
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub,
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub:link,
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub:visited,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub:link,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub:visited {
+            background: #f4f4f5 !important;
+            border-color: rgba(24, 24, 27, 0.16) !important;
             color: #18181b !important;
+            -webkit-text-fill-color: #18181b !important;
+        }
+        html.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub:hover,
+        body.theme-light #shari-feature-main .shari-cta-panel a.shari-btn-sub:hover {
+            background: #e4e4e7 !important;
         }
         @media (max-width: 640px) {
             .shari-photo-grid {
@@ -288,7 +312,7 @@
         {% set nav_active = 'columns' %}
         {% include '_portal_nav.html' %}
 
-        <main>
+        <main id="shari-feature-main">
         <nav class="breadcrumb" aria-label="Breadcrumb">
             <a href="/">ホーム</a><span>›</span>
             <a href="/columns">コラム一覧</a><span>›</span>
