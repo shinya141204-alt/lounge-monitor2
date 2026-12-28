@@ -42,6 +42,19 @@ class IbjAisekiSushiPartnerTests(unittest.TestCase):
         self.assertIn('rel="nofollow sponsored noopener"', html)
         self.assertNotIn('/link/', html)
 
+    def test_top_page_includes_unobtrusive_slim_partner_card_outside_ranking_list(self):
+        resp = self.client.get('/?staff_test=1')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode('utf-8')
+        self.assertIn('id="top-partner-shari-card"', html)
+        self.assertIn('partner-shari-card--slim', html)
+        self.assertIn(SHARI_LINE_URL, html)
+        self.assertIn('PR・新宿公式提携', html)
+        # Ensure it sits strictly BELOW #ranking-neutrality-note and never inside #ranking-list
+        note_pos = html.index('id="ranking-neutrality-note"')
+        shari_pos = html.index('id="top-partner-shari-card"')
+        self.assertGreater(shari_pos, note_pos)
+
     def test_shinjuku_7_pages_include_partner_card_and_non_shinjuku_excludes_it(self):
         shinjuku_pages = (
             '/area/shinjuku',
