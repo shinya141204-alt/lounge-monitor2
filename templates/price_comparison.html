@@ -1113,6 +1113,10 @@
                 <p class="apple-spec-footnote">
                     ※共通ルール：定額デイパス・チケット制店舗を除き、相席していない単独待機・休憩中も10分ごとに上記待機料金（飲み放題込）が発生します。
                 </p>
+                {% if cl.id == 'shinjuku' %}
+                {% set shari_surface = '/price-comparison' %}
+                {% include '_partner_shari_card.html' %}
+                {% endif %}
                 {% if cl.id != selected_area %}</template>{% endif %}
             </div>
             {% endfor %}

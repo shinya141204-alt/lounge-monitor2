@@ -904,6 +904,11 @@
                 {% endfor %}
             </div>
 
+            {% if selected_area.slug == 'shinjuku' %}
+            {% set shari_surface = '/area/shinjuku' %}
+            {% include '_partner_shari_card.html' %}
+            {% endif %}
+
             {% if selected_area.info.sub_areas %}
             <div class="subarea-crossbar">
                 <span class="subarea-crossbar-label">都市別ピンポイント深掘りガイド：</span>

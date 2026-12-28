@@ -979,6 +979,7 @@ _PAGE_TITLES = {
     '/guide/kyoto-kobe-sannomiya': '📖 京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転と大阪梅田との使い分け',
     '/guide/holiday-lounge-strategy': '📖 祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日は比較日曜の約1.8倍',
     '/guide/oriental-lounge-vs-jis': '📖 オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗実測比較',
+    '/guide/aiseki-sushi-shari': '📖 相席寿司 SHARI（東急歌舞伎町タワー5F）特集・新宿比較［PR］',
     '/for-women': '💄 女子のための相席ラウンジ完全ガイド＆待ちゼロ店舗ボード',
     '/privacy': '⚖️ 運営者情報・プライバシーポリシー',
 }
@@ -1312,6 +1313,19 @@ def describe_label(event, raw_label):
         prefix = '表示面' if event == 'affiliate_impression' else 'クリック元'
         return {'title': item_title, 'sub': f'{prefix}: {ref_title}', 'href': ''}
 
+    if event == 'official_click' and label.startswith('partner_shari_'):
+        if '@' in label:
+            kind_key, ref_path = [p.strip() for p in label.split('@', 1)]
+        else:
+            kind_key, ref_path = label.strip(), '-'
+        dest_ja = '男性公式LINE予約窓口' if 'line' in kind_key else '公式ホームページ'
+        ref_title = _PAGE_TITLES.get(ref_path) or _CTA_SURFACE_LABELS.get(ref_path) or ref_path
+        return {
+            'title': f'🍣 提携送客：相席寿司 SHARI（{dest_ja}）',
+            'sub': f'クリック元: {ref_title}',
+            'href': ref_path if ref_path.startswith('/') else '/guide/aiseki-sushi-shari',
+        }
+
     if event in _STORE_TRACK_EVENTS:
         sname = label.split(':', 1)[0].strip() if ':' in label else label
         vtype = label.split(':', 1)[1].strip() if (event in _STORE_SUFFIX_EVENTS and ':' in label) else ''
@@ -1355,6 +1369,7 @@ def describe_label(event, raw_label):
             '/for-women': '女性向け特設ガイド (/for-women)',
             '/concierge': '相席コンシェルジュ診断 (/concierge)',
             '/price-comparison': '全店料金・イベント比較 (/price-comparison)',
+            '/guide/aiseki-sushi-shari': '相席寿司 SHARI 提携特集 (/guide/aiseki-sushi-shari)',
         }
         if tgt_base in _cushion_hub_titles:
             tgt_ja = _cushion_hub_titles[tgt_base]

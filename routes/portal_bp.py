@@ -2752,6 +2752,15 @@ def guide_oriental_lounge_vs_jis():
     return _render_scheduled_guide('oriental-lounge-vs-jis')
 
 
+@portal_bp.route('/guide/aiseki-sushi-shari')
+def guide_aiseki_sushi_shari():
+    """Official partner feature comparing pre-matched Aiseki Sushi SHARI (Tokyu Kabukicho Tower 5F) with Shinjuku lounges."""
+    return core._get_cached_html_or_render(
+        'guide_aiseki_sushi_shari',
+        lambda: render_template('guide_aiseki_sushi_shari.html'),
+    )
+
+
 @portal_bp.route('/guide/<slug>')
 def guide_dynamic_scheduled(slug):
     """Dynamic route serving scheduled or live columns published from the Column Editorial Room."""

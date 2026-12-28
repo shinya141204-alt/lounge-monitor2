@@ -100,6 +100,7 @@ RESERVED_STATIC_SLUGS = {
     "monday-tuesday-lounge",
     "late-night-first-train",
     "kyoto-kobe-sannomiya",
+    "aiseki-sushi-shari",
 }
 
 COLUMN_AI_CLICHES = (
@@ -465,6 +466,7 @@ THEME_ARCHETYPES = {
 }
 
 EXISTING_STATIC_COLUMNS = [
+    {"slug": "aiseki-sushi-shari", "path": "/guide/aiseki-sushi-shari", "template": "guide_aiseki_sushi_shari.html", "title": "相席寿司 SHARI（東急歌舞伎町タワー5F）とは？｜飛び込み相席ラウンジとの違い・一律10,000円の料金体系・予約の流れ［PR］"},
     {"slug": "oriental-lounge-vip-app", "path": "/guide/oriental-lounge-vip-app", "template": "guide_oriental_lounge_vip_app.html", "title": "オリエンタルラウンジVIP席の料金は公式非公開｜店に聞く3点とチャージ550円が0円になる公式アプリ『SOLOTTE!』"},
     {"slug": "shibuya-ebisu-comparison", "path": "/guide/shibuya-ebisu-comparison", "template": "guide_shibuya_ebisu_comparison.html", "title": "渋谷・恵比寿の相席ラウンジ・回遊バー5店舗比較｜山手線1駅で変わる年齢層・料金・時間波形の実測検証"},
     {"slug": "ueno-kinshicho-machida", "path": "/guide/ueno-kinshicho-machida", "template": "guide_ueno_kinshicho_machida.html", "title": "上野・錦糸町・町田・柏の相席ラウンジ5店舗比較｜仲町通りの隣接2店と沿線ターミナルの実測データ検証"},

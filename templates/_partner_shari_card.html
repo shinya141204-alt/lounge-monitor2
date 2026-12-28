@@ -1,0 +1,278 @@
+{# 相席寿司 SHARI（株式会社IBJ提携・PR）新宿エリア共通送客カード #}
+{% set _shari_surface = shari_surface | default(request.path if request is defined else '/area/shinjuku') %}
+{% set _shari_line_url = 'https://s.lmes.jp/landing-qr/2008165540-jOK0YZND?uLand=5SgVoR' %}
+{% set _shari_web_url = 'https://xplace.tokyo/aisekisushi/?utm_source=aiseki-navi&utm_medium=referral&utm_campaign=jan2027_trial' %}
+<style>
+    .partner-shari-card {
+        margin: 18px 0 22px;
+        padding: 16px;
+        border-radius: 18px;
+        background: #18181c;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        color: #f4f4f5;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+    }
+    .partner-shari-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .partner-shari-kicker {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #d4d4d8;
+        letter-spacing: 0.01em;
+    }
+    .partner-shari-pr {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #d4d4d8;
+        background: #242429;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .partner-shari-grid {
+        display: grid;
+        grid-template-columns: 164px minmax(0, 1fr);
+        gap: 16px;
+        align-items: center;
+    }
+    .partner-shari-thumb {
+        display: block;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #232329;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .partner-shari-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .partner-shari-title {
+        font-size: 1.02rem;
+        font-weight: 800;
+        line-height: 1.42;
+        letter-spacing: -0.01em;
+        color: #f4f4f5;
+        margin: 0 0 6px;
+    }
+    .partner-shari-desc {
+        font-size: 0.83rem;
+        line-height: 1.62;
+        color: #b4b4be;
+        margin: 0 0 10px;
+    }
+    .partner-shari-specs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+    .partner-shari-chip {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: #e4e4e7;
+        background: #232329;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 3px 9px;
+        border-radius: 7px;
+    }
+    .partner-shari-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+    }
+    .partner-shari-btn-line {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        background: #f4f4f5;
+        color: #111113 !important;
+        font-size: 0.84rem;
+        font-weight: 800;
+        text-decoration: none !important;
+        transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .partner-shari-btn-line:hover {
+        opacity: 0.92;
+    }
+    .partner-shari-btn-line:active {
+        transform: scale(0.97);
+    }
+    .partner-shari-btn-guide {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 15px;
+        border-radius: 10px;
+        background: #232329;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f4f5 !important;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none !important;
+        transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .partner-shari-btn-guide:hover {
+        background: #2c2c33;
+    }
+    .partner-shari-btn-guide:active {
+        transform: scale(0.97);
+    }
+    .partner-shari-ext {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 6px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #b4b4be !important;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    body.theme-light .partner-shari-card {
+        background: #ffffff;
+        border-color: rgba(24, 24, 27, 0.12);
+        color: #18181b;
+    }
+    body.theme-light .partner-shari-kicker {
+        color: #3f3f46;
+    }
+    body.theme-light .partner-shari-pr {
+        background: #f4f4f5;
+        color: #3f3f46;
+        border-color: rgba(24, 24, 27, 0.14);
+    }
+    body.theme-light .partner-shari-thumb {
+        background: #f2f2f5;
+        border-color: rgba(24, 24, 27, 0.08);
+    }
+    body.theme-light .partner-shari-title {
+        color: #18181b;
+    }
+    body.theme-light .partner-shari-desc {
+        color: #52525b;
+    }
+    body.theme-light .partner-shari-chip {
+        background: #f2f2f5;
+        color: #27272a;
+        border-color: rgba(24, 24, 27, 0.09);
+    }
+    body.theme-light .partner-shari-btn-line {
+        background: #18181b;
+        color: #ffffff !important;
+    }
+    body.theme-light .partner-shari-btn-guide {
+        background: #f4f4f5;
+        border-color: rgba(24, 24, 27, 0.15);
+        color: #18181b !important;
+    }
+    body.theme-light .partner-shari-btn-guide:hover {
+        background: #e4e4e7;
+    }
+    body.theme-light .partner-shari-ext {
+        color: #52525b !important;
+    }
+    @media (max-width: 640px) {
+        .partner-shari-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        .partner-shari-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .partner-shari-btn-line,
+        .partner-shari-btn-guide {
+            width: 100%;
+        }
+        .partner-shari-ext {
+            justify-content: center;
+            min-height: 38px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .partner-shari-btn-line,
+        .partner-shari-btn-guide {
+            transition: none !important;
+        }
+    }
+</style>
+<aside class="partner-shari-card" data-nosnippet aria-label="新宿エリアの事前マッチング制・本格寿司相席のご案内（PR）">
+    <div class="partner-shari-top">
+        <span class="partner-shari-kicker">事前マッチング制・女性完全審査制｜東急歌舞伎町タワー 5F</span>
+        <span class="partner-shari-pr">PR・提携特集</span>
+    </div>
+    <div class="partner-shari-grid">
+        <a href="/guide/aiseki-sushi-shari" class="partner-shari-thumb"
+           data-shari-track-event="cushion_click"
+           data-shari-track-label="/guide/aiseki-sushi-shari @ {{ _shari_surface }}">
+            <img src="/static/partners/shari/counter-chef-pair.webp" alt="東急歌舞伎町タワー5F 相席寿司 SHARI の職人カウンター相席風景" width="870" height="580" loading="lazy" decoding="async">
+        </a>
+        <div>
+            <div class="partner-shari-title">相席寿司 SHARI｜店内の待ち時間ゼロ・職人握り寿司で会える大人の予約制相席</div>
+            <p class="partner-shari-desc">
+                週末夜の入店待機や男性1名制限を避けたい夜に。来店前にマッチングを確定するため店内での待機時間がなく、審査を通過した女性とカウンターの本格寿司を囲めます（男性は審査なし）。
+            </p>
+            <div class="partner-shari-specs">
+                <span class="partner-shari-chip">東急歌舞伎町タワー 5F</span>
+                <span class="partner-shari-chip">店内待機 0分（事前調整）</span>
+                <span class="partner-shari-chip">男性マッチング費 一律10,000円（税込・飲食代別）</span>
+            </div>
+            <div class="partner-shari-actions">
+                <a href="{{ _shari_line_url }}" target="_blank" rel="nofollow sponsored noopener" class="partner-shari-btn-line"
+                   data-shari-track-event="official_click"
+                   data-shari-track-label="partner_shari_line @ {{ _shari_surface }}">
+                    男性予約・公式LINEで日程を見る&nbsp;›
+                </a>
+                <a href="/guide/aiseki-sushi-shari" class="partner-shari-btn-guide"
+                   data-shari-track-event="cushion_click"
+                   data-shari-track-label="/guide/aiseki-sushi-shari @ {{ _shari_surface }}">
+                    新宿ラウンジとの比較・料金解説&nbsp;›
+                </a>
+                <a href="{{ _shari_web_url }}" target="_blank" rel="nofollow sponsored noopener" class="partner-shari-ext"
+                   data-shari-track-event="official_click"
+                   data-shari-track-label="partner_shari_web @ {{ _shari_surface }}">
+                    公式サイト
+                </a>
+            </div>
+        </div>
+    </div>
+</aside>
+<script>
+(function () {
+    if (window.__shariTrackBound) return;
+    window.__shariTrackBound = true;
+    document.addEventListener('click', function (ev) {
+        try {
+            var t = ev.target && ev.target.closest ? ev.target.closest('[data-shari-track-event]') : null;
+            if (!t) return;
+            var evName = t.getAttribute('data-shari-track-event');
+            var lbl = t.getAttribute('data-shari-track-label') || '';
+            if (!evName || !lbl) return;
+            var body = JSON.stringify({ event: evName, label: lbl });
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
+            } else {
+                fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
+            }
+        } catch (e) {}
+    });
+})();
+</script>

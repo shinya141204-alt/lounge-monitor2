@@ -1012,6 +1012,7 @@ def _assemble_llms_bundle(
 - [相席ラウンジ vs 審査制1対1デート徹底比較 (/guide/lounge-vs-screened-date)](https://aiseki-navi.com/guide/lounge-vs-screened-date): 実測ログに基づく時間帯別の相席ラウンジ効率と、メッセージ不要の1対1デート・恋活アプリの男女別使い分け基準
 - [相席ラウンジの服装・ドレスコード基準と70cmソファ席の清潔感 (/guide/dress-code-cleanliness)](https://aiseki-navi.com/guide/dress-code-cleanliness): オリエンタルラウンジほか5大ブランドの入店NG服装・ドレスコード一覧と、70cmソファ席・2700K間接照明の下で損しない身だしなみ設計
 - [オリエンタルラウンジVIP席の料金ルールと公式アプリ『SOLOTTE!』・相席ナビの使い分け (/guide/oriental-lounge-vip-app)](https://aiseki-navi.com/guide/oriental-lounge-vip-app): 公式非公開のVIP席で確認すべき3点、男性チャージ550円が0円になる公式アプリ『SOLOTTE!』の仕様、国内29店舗の30日実測に基づく通常席の時間帯別予算
+- [相席寿司 SHARI（東急歌舞伎町タワー5F）とは？飛び込み相席ラウンジとの違い・料金・予約の流れ［PR］ (/guide/aiseki-sushi-shari)](https://aiseki-navi.com/guide/aiseki-sushi-shari): 女性完全審査制・男性審査なしの事前マッチング制で店内待機0分、東急歌舞伎町タワー5Fで職人が握る本格寿司と2026年12月改定の一律10,000円（税込・飲食代別）を新宿4店舗の実測データと比較
 - [5大ブランドの時間波形と男女で真逆になる店選びデータ検証 (/guide/brand-waveform-asymmetry)](https://aiseki-navi.com/guide/brand-waveform-asymmetry): オリエンタルラウンジ・ag・JIS・ヤタコイ・ASOBIBARの時間帯クロスオーバーと男女の本音非対称を解明
 - [金土22時の群衆殺到パラドックスと70%バッファの法則 (/guide/crowd-rush-paradox)](https://aiseki-navi.com/guide/crowd-rush-paradox): 金土22時発で29.8%が男余りへ転落する逆転現象と回避プロトコル
 - [23時20分の終電崖と深夜0時30分の第2波データ検証 (/guide/last-train-cliff)](https://aiseki-navi.com/guide/last-train-cliff): 終電前40分間の退店波と23時前後で主役が入れ替わる街別の店選び
@@ -1424,6 +1425,7 @@ def sitemap_xml():
     lm_fukuoka_kyushu = _template_lastmod('guide_fukuoka_tenjin_kyushu.html', '2026-11-08')
     lm_chugoku_shikoku = _template_lastmod('guide_hiroshima_okayama_matsuyama.html', '2026-11-08')
     lm_sapporo_sendai = _template_lastmod('guide_sapporo_sendai_north.html', '2026-11-08')
+    lm_shari = _template_lastmod('guide_aiseki_sushi_shari.html', '2026-12-28')
     lm_privacy = _template_lastmod('privacy.html', '2026-10-30')
     lm_about = _template_lastmod('about.html', '2026-11-04')
     lm_contact = _template_lastmod('contact.html', '2026-11-04')
@@ -1467,6 +1469,7 @@ def sitemap_xml():
         lm_fukuoka_kyushu,
         lm_chugoku_shikoku,
         lm_sapporo_sendai,
+        lm_shari,
         lm_privacy,
         lm_about,
         lm_contact,
@@ -1755,6 +1758,12 @@ def sitemap_xml():
     <lastmod>{lm_sapporo_sendai}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://aiseki-navi.com/guide/aiseki-sushi-shari</loc>
+    <lastmod>{lm_shari}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
 {scheduled_urls}{area_urls}
 {store_urls}

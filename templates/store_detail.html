@@ -1879,6 +1879,11 @@
         </section>
         {% endif %}
 
+        {% if area_slug == 'shinjuku' %}
+        {% set shari_surface = '/store/' ~ store.slug %}
+        {% include '_partner_shari_card.html' %}
+        {% endif %}
+
         {% if nearby_stores %}
         <section class="section-card" data-sd-panel="rivals">
             <h2>徒歩圏内・同エリア店舗のリアルタイム人数比較（ハシゴ候補）</h2>
