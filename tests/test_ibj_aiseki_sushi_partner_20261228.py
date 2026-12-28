@@ -50,10 +50,12 @@ class IbjAisekiSushiPartnerTests(unittest.TestCase):
         self.assertIn('partner-shari-card--slim', html)
         self.assertIn(SHARI_LINE_URL, html)
         self.assertIn('PR・新宿公式提携', html)
-        # Ensure it sits strictly BELOW #ranking-neutrality-note and never inside #ranking-list
-        note_pos = html.index('id="ranking-neutrality-note"')
+        # Ensure it sits strictly AFTER #preopen-stores-details (outside #ranking-list) and inside .cm-pc-left-col
+        preopen_pos = html.index('id="preopen-stores-details"')
         shari_pos = html.index('id="top-partner-shari-card"')
-        self.assertGreater(shari_pos, note_pos)
+        inspector_pos = html.index('id="pc-store-inspector"')
+        self.assertGreater(shari_pos, preopen_pos)
+        self.assertLess(shari_pos, inspector_pos)
 
     def test_shinjuku_7_pages_include_partner_card_and_non_shinjuku_excludes_it(self):
         shinjuku_pages = (

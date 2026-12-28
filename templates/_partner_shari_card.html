@@ -11,6 +11,7 @@
         background: #18181c;
         border: 1px solid rgba(255, 255, 255, 0.11);
         color: #f4f4f5;
+        text-align: left;
         font-variant-numeric: tabular-nums;
         -webkit-font-smoothing: antialiased;
     }
@@ -171,7 +172,7 @@
         align-items: center;
         gap: 12px;
         min-width: 0;
-        flex: 1 1 320px;
+        flex: 1 1 0%;
     }
     .partner-shari-slim-thumb {
         flex: 0 0 96px;
@@ -297,9 +298,14 @@
             align-items: stretch;
             gap: 10px;
         }
+        .partner-shari-slim-lead {
+            flex: 0 0 auto;
+            align-items: flex-start;
+        }
         .partner-shari-slim-thumb {
-            flex: 0 0 76px;
-            width: 76px;
+            flex: 0 0 80px;
+            width: 80px;
+            margin-top: 2px;
         }
         .partner-shari-slim-ctas {
             display: grid;

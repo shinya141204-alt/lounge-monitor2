@@ -1010,6 +1010,9 @@
                             </summary>
                             <div id="preopen-ranking-list" class="ranking-list preopen-ranking-list"></div>
                         </details>
+                        {% set shari_surface = '/' %}
+                        {% set shari_variant = 'top_slim' %}
+                        {% include '_partner_shari_card.html' %}
                         {% endif %}
                     </div>
 
@@ -1628,12 +1631,6 @@
                 <p id="ranking-neutrality-note" class="ranking-neutrality-note">
                     ランキング順位はリアルタイムの人数データのみで自動決定しています。広告費や公式提携の有無による順位変動はありません（店舗名の「公式特典」「公式フェア」は各店舗公式Webの公開イベント情報であり、広告枠ではありません）。
                 </p>
-
-                {% if not is_staff %}
-                {% set shari_surface = '/' %}
-                {% set shari_variant = 'top_slim' %}
-                {% include '_partner_shari_card.html' %}
-                {% endif %}
 
                 {% if not session.get('is_staff') %}
                 {% set use_honest_1on1 = (bachelor_shares_instant is not defined) or bachelor_shares_instant %}
