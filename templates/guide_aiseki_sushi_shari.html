@@ -92,13 +92,19 @@
     <link rel="apple-touch-icon" href="/static/icon.png?v=3">
     <link rel="stylesheet" href="/static/portal.css?v=26">
     <link rel="stylesheet" href="/static/guide.css?v=4">
-    <link rel="stylesheet" href="/static/calm.css?v=77">
+    <link rel="stylesheet" href="/static/calm.css?v=78">
     {% if not is_staff and not session.get('is_staff') %}
     <meta name="google-adsense-account" content="ca-pub-3043764334238627">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3043764334238627"
          crossorigin="anonymous"></script>
     {% endif %}
     <style>
+        .shari-cta-panel,
+        .shari-cta-panel *,
+        .shari-photo-grid,
+        .shari-photo-grid * {
+            box-sizing: border-box;
+        }
         .shari-pr-note {
             margin: 0 0 18px;
             padding: 10px 14px;

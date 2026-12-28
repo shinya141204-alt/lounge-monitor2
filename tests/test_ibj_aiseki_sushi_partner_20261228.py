@@ -56,6 +56,11 @@ class IbjAisekiSushiPartnerTests(unittest.TestCase):
         inspector_pos = html.index('id="pc-store-inspector"')
         self.assertGreater(shari_pos, preopen_pos)
         self.assertLess(shari_pos, inspector_pos)
+        self.assertIn('box-sizing: border-box', html)
+
+        with open(os.path.join(ROOT, 'static', 'calm.css'), encoding='utf-8') as f:
+            calm_css = f.read()
+        self.assertIn('calc(6px + env(safe-area-inset-top, 0px))', calm_css)
 
     def test_shinjuku_7_pages_include_partner_card_and_non_shinjuku_excludes_it(self):
         shinjuku_pages = (

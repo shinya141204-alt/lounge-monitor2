@@ -8633,6 +8633,12 @@ body.theme-light .second-venue-reserve-title {
     color: #18181b;
 }
 
+.second-venue-reserve-bar,
+.second-venue-reserve-bar *,
+.second-venue-reserve-cta {
+    box-sizing: border-box;
+}
+
 .second-venue-reserve-cta {
     display: inline-flex;
     align-items: center;
@@ -17125,10 +17131,18 @@ body.theme-light:not(.staff-mode) .container > header {
 }
 
 @media (max-width: 768px) {
+    body:not(.staff-mode) {
+        padding-top: 0 !important;
+    }
+
     body:not(.staff-mode) .container > header {
-        padding-top: 6px !important;
+        padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important;
         padding-bottom: 6px !important;
         border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .store-subtab-bar.is-sticky-jump {
+        top: calc(8px + env(safe-area-inset-top, 0px)) !important;
     }
 
     body.theme-light:not(.staff-mode) .container > header {

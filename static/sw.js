@@ -1,5 +1,5 @@
 // Service Worker — Supersedes aiseki-navi-v47 .. (all generations older than CACHE_NAME below; purged automatically on activate)
-const CACHE_NAME = 'aiseki-navi-v150';
+const CACHE_NAME = 'aiseki-navi-v151';
 const SHELL_KEY = '/';
 const LIVE_FRESH_TTL_MS = 45000;
 const LIVE_MAX_STALE_MS = 600000; // Never serve live headcount HTML older than 10 minutes
@@ -36,7 +36,7 @@ const LIVE_SSR_PREFIXES = [
 ];
 const CORE_ASSETS = [
   '/static/style.css?v=20261222_2',
-  '/static/calm.css?v=77',
+  '/static/calm.css?v=78',
   '/static/portal.css?v=26',
   '/static/guide.css?v=4',
   '/static/store_detail.css?v=8',

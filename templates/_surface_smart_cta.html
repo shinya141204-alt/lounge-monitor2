@@ -1,5 +1,11 @@
 {% if surface_smart_cta and not is_staff and not session.get('is_staff') %}
 <style>
+    .surface-smart-cta,
+    .surface-smart-cta *,
+    .surface-smart-cta *::before,
+    .surface-smart-cta *::after {
+        box-sizing: border-box;
+    }
     .surface-smart-cta {
         margin: 18px 0 24px;
         border-radius: 14px;
