@@ -1010,6 +1010,7 @@ _PAGE_TITLES = {
     '/guide/kyoto-kobe-sannomiya': '📖 京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転と大阪梅田との使い分け',
     '/guide/holiday-lounge-strategy': '📖 祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日は比較日曜の約1.8倍',
     '/guide/oriental-lounge-vs-jis': '📖 オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗実測比較',
+    '/guide/oriental-lounge-vs-ag': '📖 オリエンタルラウンジとag（アグ）、どっちに入る？｜13店舗実測比較',
     '/guide/aiseki-sushi-shari': '📖 相席寿司 SHARI（東急歌舞伎町タワー5F）特集・新宿比較［PR］',
     '/for-women': '💄 女子のための相席ラウンジ完全ガイド＆待ちゼロ店舗ボード',
     '/privacy': '⚖️ 運営者情報・プライバシーポリシー',

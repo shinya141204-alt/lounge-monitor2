@@ -398,10 +398,16 @@ TIPS_LIST = [
         "同じ街でオリエンタルラウンジとJIS（ジス）が並ぶと、街ごとに答えが変わる。\n"
         "新宿・福岡はJISの女性人数が約2倍、難波は女性平均43名台で互角だが週末の男＞女率は1.1%対10.8%。梅田は平日大阪駅前・週末JIS梅田へ入れ替わる。"
     ),
+    # 88: 同じグループのオリエンタルラウンジ vs ag（アグ）13店舗実測比較
+    (
+        "同じ運営のオリエンタルラウンジとag（アグ）でも、街で主役が真逆になる。\n"
+        "上野は同額でagが女性約2倍なのに、梅田は大阪駅前が約3倍。渋谷は平日ag・週末本店・深夜0〜2時はagの男余り66.3%に注意したい。"
+    ),
 ]
 
 
 _FALLBACK_COLUMNS = [
+    ("オリエンタルラウンジとag（アグ）、どっちに入る？｜13店舗実測比較", "/guide/oriental-lounge-vs-ag"),
     ("オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗実測比較", "/guide/oriental-lounge-vs-jis"),
     ("祝日・祝前日の相席ラウンジはいつ行く？｜日曜祝前は土曜並み、月曜祝日は比較日曜の約1.8倍", "/guide/holiday-lounge-strategy"),
     ("京都・神戸（三宮）の相席ラウンジ3店舗比較｜23時台の逆転", "/guide/kyoto-kobe-sannomiya"),
@@ -619,6 +625,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         import scheduled_articles
         if scheduled_articles.is_published("oriental-lounge-vs-jis"):
             return ("オリエンタルラウンジとJIS（ジス）、どっちに入る？｜5エリア12店舗実測比較", "/guide/oriental-lounge-vs-jis")
+        return ("オリエンタルラウンジ・ag（アグ）・JIS（ジス）の違いは？", "/guide/brand-comparison")
+    if idx == 88:
+        import scheduled_articles
+        if scheduled_articles.is_published("oriental-lounge-vs-ag"):
+            return ("オリエンタルラウンジとag（アグ）、どっちに入る？｜13店舗実測比較", "/guide/oriental-lounge-vs-ag")
         return ("オリエンタルラウンジ・ag（アグ）・JIS（ジス）の違いは？", "/guide/brand-comparison")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
@@ -892,6 +903,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "kyoto_kobe_sannomiya", "lens": "京都（河原町）と神戸（三宮）は20〜22時なら大阪駅前より安く女性比も約7割あるのに、23時台の2軒目男性流入で7〜8割が男余りへ傾く『時計で使い分ける京阪神の夜』", "related_path": "/guide/kyoto-kobe-sannomiya"},
     {"key": "holiday_lounge_strategy", "lens": "『祝前日は金曜並み・祝日は日曜並み』の思い込みとは逆に、日曜祝前は土曜並みの人波で0時台男＞女率42.0%、月曜祝日は比較日曜の約1.8倍・水曜超えで日〜木料金に戻る連休の時計", "related_path": "/guide/holiday-lounge-strategy"},
     {"key": "oriental_lounge_vs_jis", "lens": "同じ街にオリエンタルラウンジとJIS（ジス）が並ぶ新宿・梅田・難波・大宮・福岡で、人数規模の差・難波の0.1名差と男＞女率の開き・梅田の平日vs週末逆転・1名入店ルールの違い", "related_path": "/guide/oriental-lounge-vs-jis"},
+    {"key": "oriental_lounge_vs_ag", "lens": "同じグループのオリエンタルラウンジとag（アグ）が並ぶ渋谷・上野・梅田・名古屋で、上野の同額2倍差と梅田の大阪駅前3倍、渋谷の平日vs週末逆転・深夜0〜2時台の男余り66.3%と1名入店ルールのねじれ", "related_path": "/guide/oriental-lounge-vs-ag"},
 )
 
 

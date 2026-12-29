@@ -548,6 +548,30 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "oriental-lounge-vs-ag",
+        "path": "/guide/oriental-lounge-vs-ag",
+        "template": "guide_oriental_lounge_vs_ag.html",
+        "publish_at": "2026-12-30 19:00:00",
+        "publish_at_ja": "2026年12月30日(水) 19:00",
+        "lastmod": "2026-12-30",
+        "eyecatch_jpg": "/static/eyecatch-oriental-lounge-vs-ag.jpg",
+        "eyecatch_webp": "/static/eyecatch-oriental-lounge-vs-ag.webp",
+        "badge": "4都市+単独4拠点比較",
+        "read_time": "約8分で読める",
+        "tag_primary": ("tag-pink", "30日+23営業日 13店舗実測"),
+        "tag_secondary": ("tag-cyan", "オリエンタルラウンジvs ag"),
+        "title": "オリエンタルラウンジとag（アグ）、どっちに入る？｜渋谷・上野・梅田・名古屋ほか13店舗の実測比較",
+        "short_title": "オリエンタルラウンジとag（アグ）の13店舗実測比較",
+        "desc": "同じグループで『SOLOTTE!』も共通のオリエンタルラウンジとag（アグ）。渋谷・上野・梅田・名古屋の競合9店とag単独4店を実測すると、上野は完全同額のままagが約2倍、梅田は逆に大阪駅前が約3倍、渋谷は平日ag・週末本店・深夜ag男余り66.3%と街ごとに答えが真逆でした。",
+        "x_title": "オリエンタルラウンジとag（アグ）、どっちに入る？｜13店舗実測比較",
+        "x_main_text": (
+            "同じ運営グループのオリエンタルラウンジとag（アグ）。\n\n"
+            "上野は料金同額のままagが女性平均約2倍（59.0名対29.2名）なのに、梅田は逆に大阪駅前が約3倍（65.3名対22.5名）。渋谷は平日ag・週末本店・深夜ag男余り66.3%。\n\n"
+            "13店舗とソロ規定のねじれはリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 

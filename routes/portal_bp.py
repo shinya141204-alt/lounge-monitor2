@@ -2752,6 +2752,12 @@ def guide_oriental_lounge_vs_jis():
     return _render_scheduled_guide('oriental-lounge-vs-jis')
 
 
+@portal_bp.route('/guide/oriental-lounge-vs-ag')
+def guide_oriental_lounge_vs_ag():
+    """Scheduled editorial comparison of Oriental Lounge vs ag across 4 competing cities and 4 solo cities (13 stores)."""
+    return _render_scheduled_guide('oriental-lounge-vs-ag')
+
+
 @portal_bp.route('/guide/aiseki-sushi-shari')
 def guide_aiseki_sushi_shari():
     """Official partner feature comparing pre-matched Aiseki Sushi SHARI (Tokyu Kabukicho Tower 5F) with Shinjuku lounges."""
