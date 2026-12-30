@@ -22,7 +22,7 @@ kill_timeout = "25s"
   TZ = "UTC"
 
 [processes]
-  app = "sh -c 'APP_ROLE=web exec gunicorn --workers 2 --threads 16 --timeout 60 --graceful-timeout 20 -b 0.0.0.0:8080 app:app'"
+  app = "sh -c 'APP_ROLE=web exec gunicorn --workers 1 --threads 24 --timeout 60 --graceful-timeout 20 -b 0.0.0.0:8080 app:app'"
   worker = "sh -c 'APP_ROLE=worker exec python3 worker.py'"
 
 [[statics]]
