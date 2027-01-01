@@ -47,11 +47,8 @@ class SnsOption1PivotTests(unittest.TestCase):
         for active_id in (
             "x_data_law_1915",
             "x_search_2200",
-            "threads_conv_2115",
             "x_weekly_sun",
-            "ig_reel_2000",
-            "ig_reel_2250",
-            "tiktok_inbox_2035",
+            "note_rss_check",
         ):
             self.assertIn(active_id, jobs_by_id)
 
@@ -63,12 +60,17 @@ class SnsOption1PivotTests(unittest.TestCase):
             "bonus_alert_10m",
             "threads_daily_2200",
             "threads_ladies_1930",
+            "threads_conv_2115",
+            "ig_reel_2000",
+            "ig_reel_2250",
+            "tiktok_inbox_2035",
+            "web_push_watch_2m",
+            "sns_insights_sync",
         ):
             self.assertNotIn(retired_id, jobs_by_id)
 
         self.assertIn("day_of_week='mon,tue,wed,thu,fri'", str(jobs_by_id["x_data_law_1915"].trigger))
         self.assertIn("day_of_week='fri,sat'", str(jobs_by_id["x_search_2200"].trigger))
-        self.assertIn("day_of_week='tue,thu,fri,sun'", str(jobs_by_id["threads_conv_2115"].trigger))
 
         pacing = sns_editorial.get_sns_human_pacing_summary()
         self.assertIn("データ法則", pacing["x_cadence_ja"])

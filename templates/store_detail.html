@@ -1210,49 +1210,8 @@
         {% endif %}
 
         {% if 'ソウル' not in store.name %}
-        {% set _mn_area_id = (
-            'ebisu' if '恵比寿' in store.name else
-            'yokohama' if '横浜' in store.name else
-            'shinjuku' if ('新宿' in store.name or area_slug == 'shinjuku') else
-            'shibuya' if ('渋谷' in store.name or area_slug == 'shibuya') else
-            'namba' if ('難波' in store.name or '心斎橋' in store.name or '道頓堀' in store.name or 'NAMBA' in store.name) else
-            'umeda' if ('梅田' in store.name or '茶屋町' in store.name or '天満' in store.name) else
-            'nagoya_sakae' if ('名古屋' in store.name or '栄' in store.name or area_slug == 'nagoya') else
-            'fukuoka_tenjin' if ('福岡' in store.name or '天神' in store.name or '小倉' in store.name or area_slug == 'fukuoka') else
-            ''
-        ) %}
-        <aside id="sister-machinavi-bridge"
-               data-nosnippet
-               data-mn-area="{{ _mn_area_id }}"
-               data-store-slug="{{ store.slug }}"
-               data-is-open="{{ '1' if store.is_open_now else '0' }}"
-               data-trigger-mode="{{ store_smart_cta.mode if store_smart_cta else 'store_detail' }}"
-               style="display:none; margin: 0 0 18px; padding: 14px 16px; border-radius: 10px; background: var(--card-elevated, rgba(255,255,255,0.03)); border: 1px solid var(--border-subtle);"
-               aria-label="姉妹サイト・マチナビ（街コン・婚活パーティー残席＆コスパ比較）への案内">
-            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-                <div style="flex:1 1 260px;">
-                    <div style="font-size:0.71rem; font-weight:700; color:var(--accent-text); margin-bottom:2px;">姉妹サイト「マチナビ」｜事前予約制・1対1着席の選択肢</div>
-                    <div id="sister-machinavi-title" style="font-size:0.86rem; font-weight:700; color:var(--text-main);">
-                        {% if store_smart_cta and store_smart_cta.mode == 'men_glut' %}
-                        男性先行・待機発生中｜次回は男女比規定ありの街コン・個室婚活と実質コスパを比較
-                        {% elif not store.is_open_now %}
-                        営業時間外｜昼〜夕開催の街コン・婚活パーティーの公開残席と1対話あたり実質コストを確認
-                        {% else %}
-                        飛び込み相席と予約制イベントの「1対話あたり実質期待コスト」を条件別に比較
-                        {% endif %}
-                    </div>
-                </div>
-                <a id="sister-machinavi-link"
-                   href="https://machinavi-data.com/{% if _mn_area_id %}area/{{ _mn_area_id }}/{% endif %}?s=an_store_{{ store.slug }}"
-                   target="_blank"
-                   rel="noopener"
-                   style="display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 14px; border-radius:7px; font-size:0.78rem; font-weight:700; color:var(--text-main); background:var(--card-bg); border:1px solid var(--border-subtle); text-decoration:none; white-space:nowrap;">
-                    マチナビで残席・コスパを見る ›
-                </a>
-            </div>
-        </aside>
         <script>
-        (function initCoViewAndSisterBridge() {
+        (function initStoreCoView() {
             var isStaffSession = {{ ('true' if (is_staff or session.get('is_staff')) else 'false') }};
             var qsRaw = String(window.location.search || '').toLowerCase();
             var isStaffProbe = isStaffSession || /(?:^|[?&])staff_test=(?:1|true)(?:&|$)/i.test(qsRaw);
@@ -1272,48 +1231,6 @@
                     }
                 }
                 sessionStorage.setItem('an_last_store_slug', curSlug);
-            } catch (e) {}
-
-            try {
-                var bridge = document.getElementById('sister-machinavi-bridge');
-                if (!bridge) return;
-                var ref = String(document.referrer || '').toLowerCase();
-                var qs = qsRaw;
-                if (ref.indexOf('machinavi-data.com') !== -1 || qs.indexOf('s=mn_') !== -1 || qs.indexOf('from=machinavi') !== -1) {
-                    return;
-                }
-                var trig = bridge.getAttribute('data-trigger-mode') || 'store_detail';
-                var isOpenFlag = bridge.getAttribute('data-is-open') === '1';
-                var mnArea = bridge.getAttribute('data-mn-area') || 'all';
-                if (trig === 'men_glut' || trig === 'off_or_low') {
-                    bridge.style.display = 'block';
-                    var aud = 'men';
-                    try {
-                        if (localStorage.getItem('aiseki_audience_mode') === 'women') aud = 'women';
-                    } catch (e) {}
-                    var reasonTag = trig === 'men_glut' ? 'men_glut' : (isOpenFlag ? 'open_low' : 'closed');
-                    var lbl = mnArea + ':' + reasonTag + ':' + aud;
-                    if (!isStaffProbe && !sessionStorage.getItem('an_sbr_imp_' + lbl)) {
-                        sessionStorage.setItem('an_sbr_imp_' + lbl, '1');
-                        fetch('/api/track', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ event: 'sister_bridge_impression', label: lbl }),
-                            keepalive: true
-                        }).catch(function () {});
-                    }
-                    var lk = document.getElementById('sister-machinavi-link');
-                    if (lk && !isStaffProbe) {
-                        lk.addEventListener('click', function () {
-                            fetch('/api/track', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ event: 'sister_bridge_click', label: lbl }),
-                                keepalive: true
-                            }).catch(function () {});
-                        });
-                    }
-                }
             } catch (e) {}
         })();
         </script>

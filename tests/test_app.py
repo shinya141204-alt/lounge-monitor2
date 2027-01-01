@@ -4391,9 +4391,7 @@ class TurboArchitectureTests(unittest.TestCase):
             'live_scrape_1m',
             'x_data_law_1915',
             'x_search_2200',
-            'threads_conv_2115',
-            'ig_reel_2000',
-            'ig_reel_2250',
+            'note_rss_check',
             'daily_token_db_maint',
         ):
             self.assertIn(expected_id, job_ids)
@@ -4408,6 +4406,12 @@ class TurboArchitectureTests(unittest.TestCase):
             'ig_tuesun_2145',
             'ig_ladies_1945',
             'ig_reel_2115',
+            'ig_reel_2000',
+            'ig_reel_2250',
+            'tiktok_inbox_2035',
+            'threads_conv_2115',
+            'web_push_watch_2m',
+            'sns_insights_sync',
             'x_post_2000',
             'x_post_2200',
             'x_post_0000',

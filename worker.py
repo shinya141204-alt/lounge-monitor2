@@ -390,18 +390,19 @@ def _stats_cache_prewarm_job():
 def _daily_token_and_db_maintenance_job():
     if not turbo_store.acquire_distributed_lock("cron:daily_maint", ttl_sec=300):
         return
-    try:
-        import instagram_poster
-        import threads_poster
-        import tiktok_poster
-        if hasattr(threads_poster, "refresh_threads_token_if_needed"):
-            threads_poster.refresh_threads_token_if_needed(force=False)
-        if hasattr(instagram_poster, "refresh_ig_token_if_needed"):
-            instagram_poster.refresh_ig_token_if_needed(force=False)
-        if hasattr(tiktok_poster, "refresh_tiktok_token_if_needed"):
-            tiktok_poster.refresh_tiktok_token_if_needed(force=False)
-    except Exception as err:
-        logger.warning(f"[worker] Daily Meta/TikTok token auto-refresh check warning: {err}")
+    if os.environ.get("ENABLE_META_TOKEN_AUTOREFRESH") == "1":
+        try:
+            import instagram_poster
+            import threads_poster
+            import tiktok_poster
+            if hasattr(threads_poster, "refresh_threads_token_if_needed"):
+                threads_poster.refresh_threads_token_if_needed(force=False)
+            if hasattr(instagram_poster, "refresh_ig_token_if_needed"):
+                instagram_poster.refresh_ig_token_if_needed(force=False)
+            if hasattr(tiktok_poster, "refresh_tiktok_token_if_needed"):
+                tiktok_poster.refresh_tiktok_token_if_needed(force=False)
+        except Exception as err:
+            logger.warning(f"[worker] Daily Meta/TikTok token auto-refresh check warning: {err}")
     try:
         import arena_calendar
         arena_calendar.get_arena_schedule_events(allow_blocking=True, force_refresh=True)
@@ -519,34 +520,24 @@ def build_worker_scheduler() -> BackgroundScheduler:
     )
     # Check note RSS during calm midday (12:20 JST) and mid-afternoon (15:20 JST) windows
     scheduler.add_job(id="note_rss_check", func=_note_check_job, trigger="cron", hour="3,6", minute=20, jitter=240, executor="sns_ai")
-    scheduler.add_job(
-        id="threads_conv_2115",
-        func=_threads_conv_job,
-        trigger="cron",
-        day_of_week="tue,thu,fri,sun",
-        hour=12,
-        minute="18,22,26,30,34,39,43",
-        jitter=60,
-        args=["21:15"],
-        executor="sns_ai",
-    )
-    scheduler.add_job(id="ig_reel_2000", func=_ig_reel_scheduled_job, trigger="cron", hour=11, minute="4,10,16,22,28,34,40", jitter=50, args=["20:00"], executor="sns_ai")
-    scheduler.add_job(
-        id="ig_reel_2250",
-        func=_ig_reel_scheduled_job,
-        trigger=OrTrigger([
-            CronTrigger(hour=13, minute="54", jitter=45, timezone="UTC"),
-            CronTrigger(hour=14, minute="0,6,12,18,24,30", jitter=50, timezone="UTC"),
-        ]),
-        args=["22:50"],
-        executor="sns_ai",
-    )
-    scheduler.add_job(id="tiktok_inbox_2035", func=_tiktok_inbox_scheduled_job, trigger="cron", day_of_week="wed,fri,sat", hour=11, minute="39,45,51,57", jitter=50, args=["20:35"], executor="sns_ai")
+    # Note (2027-01-02): Retired zero-inflow / idle background jobs (`web_push_watch_2m`, `threads_conv_2115`,
+    # `ig_reel_2000`, `ig_reel_2250`, `tiktok_inbox_2035`, `sns_insights_sync`) by default.
+    if os.environ.get("ENABLE_IDLE_SHORT_VIDEO_CRONS") == "1":
+        scheduler.add_job(id="ig_reel_2000", func=_ig_reel_scheduled_job, trigger="cron", hour=11, minute="4,10,16,22,28,34,40", jitter=50, args=["20:00"], executor="sns_ai")
+        scheduler.add_job(
+            id="ig_reel_2250",
+            func=_ig_reel_scheduled_job,
+            trigger=OrTrigger([
+                CronTrigger(hour=13, minute="54", jitter=45, timezone="UTC"),
+                CronTrigger(hour=14, minute="0,6,12,18,24,30", jitter=50, timezone="UTC"),
+            ]),
+            args=["22:50"],
+            executor="sns_ai",
+        )
+        scheduler.add_job(id="tiktok_inbox_2035", func=_tiktok_inbox_scheduled_job, trigger="cron", day_of_week="wed,fri,sat", hour=11, minute="39,45,51,57", jitter=50, args=["20:35"], executor="sns_ai")
     scheduler.add_job(id="events_crawl", func=_crawl_events_job, trigger="cron", hour="1,8,20", minute=0)
     scheduler.add_job(id="scheduled_articles_15m", func=_scheduled_articles_release_job, trigger="interval", minutes=15, executor="sns_ai")
-    scheduler.add_job(id="web_push_watch_2m", func=_web_push_watch_job, trigger="interval", minutes=2)
     scheduler.add_job(id="x_weekly_sun", func=_x_weekly_sun_job, trigger="cron", day_of_week="sun", hour=11, minute="7,12,18,24,30", jitter=60, executor="sns_ai")
-    scheduler.add_job(id="sns_insights_sync", func=_sns_insights_sync_job, trigger="cron", hour="8,18", minute=25, jitter=90, executor="sns_ai")
     scheduler.add_job(id="pdca_cycle", func=_pdca_autonomous_job, trigger="cron", hour="8,18", minute=35, jitter=120, executor="sns_ai")
     scheduler.add_job(id="sheets_retention", func=_sheets_retention_job, trigger="cron", hour=21, minute=20, jitter=120)
     scheduler.add_job(id="daily_token_db_maint", func=_daily_token_and_db_maintenance_job, trigger="cron", hour=21, minute=35, jitter=120, executor="sns_ai")

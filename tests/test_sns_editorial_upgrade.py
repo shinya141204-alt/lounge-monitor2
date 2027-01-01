@@ -750,16 +750,11 @@ class SnsEditorialUpgradeTests(unittest.TestCase):
 
         sched = worker_module.build_worker_scheduler()
         jobs_by_id = {j.id: j for j in sched.get_jobs()}
-        self.assertIn("ig_reel_2000", jobs_by_id)
-        self.assertIn("ig_reel_2250", jobs_by_id)
-        self.assertIn("tiktok_inbox_2035", jobs_by_id)
-        for retired_ig in ("ig_fri_1845", "ig_tuesun_2145", "ig_ladies_1945", "ig_reel_2115"):
+        for retired_ig in (
+            "ig_fri_1845", "ig_tuesun_2145", "ig_ladies_1945", "ig_reel_2115",
+            "ig_reel_2000", "ig_reel_2250", "tiktok_inbox_2035",
+        ):
             self.assertNotIn(retired_ig, jobs_by_id)
-        reel_2000_trig_str = str(jobs_by_id["ig_reel_2000"].trigger)
-        reel_2250_trig_str = str(jobs_by_id["ig_reel_2250"].trigger)
-        self.assertIn("hour='11'", reel_2000_trig_str)
-        self.assertIn("hour='13'", reel_2250_trig_str)
-        self.assertIn("hour='14'", reel_2250_trig_str)
         pacing_info = sns_editorial.get_sns_human_pacing_summary()
         self.assertEqual(pacing_info["ig_reels_weekly"], 14)
 

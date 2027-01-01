@@ -107,7 +107,7 @@ class TestCrossSiteBridgeAndFableStrategy(unittest.TestCase):
         self.assertEqual(r_pc.status_code, 200)
         pc_body = r_pc.get_data(as_text=True)
         self.assertIn("/concierge", pc_body)
-        self.assertIn("https://machinavi-data.com/?from=aiseki#diagnose", pc_body)
+        self.assertNotIn("https://machinavi-data.com/?from=aiseki#diagnose", pc_body)
 
     def test_reel_bgm_synthesis_hook_spotlight_and_grid_protection(self):
         import array

@@ -1257,7 +1257,7 @@ class M4FixesRegressionTests(unittest.TestCase):
                         def _run_probe(path_qs):
                             tracked_events = []
                             ctx = browser.new_context(viewport={"width": 1280, "height": 800}, service_workers="block")
-                            ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false });")
+                            ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { sessionStorage.setItem('an_last_store_slug', 'jis-shinjuku'); } catch (e) {}")
 
                             def _handle_route(route):
                                 u = urlsplit(route.request.url)
@@ -1288,8 +1288,8 @@ class M4FixesRegressionTests(unittest.TestCase):
 
                         ev_normal = _run_probe("/store/oriental-lounge-shinjuku")
                         self.assertTrue(
-                            any(e.get("event") == "sister_bridge_impression" for e in ev_normal),
-                            f"Positive control failed: expected sister_bridge_impression without staff_test, got {ev_normal}",
+                            any(e.get("event") == "co_view" for e in ev_normal),
+                            f"Positive control failed: expected co_view without staff_test, got {ev_normal}",
                         )
                     finally:
                         browser.close()
