@@ -403,6 +403,11 @@ TIPS_LIST = [
         "同じ運営のオリエンタルラウンジとag（アグ）でも、街で主役が真逆になる。\n"
         "上野は同額でagが女性約2倍なのに、梅田は大阪駅前が約3倍。渋谷は平日ag・週末本店・深夜0〜2時はagの男余り66.3%に注意したい。"
     ),
+    # 89: オリエンタルラウンジ vs ASOBIBAR（アソビバー）8エリア19店舗実測比較
+    (
+        "福岡のオリエンタルラウンジとASOBIBAR（アソビバー）は女性ピーク平均が0.4名差。でも21〜23時台の男性超過は29%対82%。\n"
+        "0時以降の人数比や全10店1名OKの差など、8エリアで時計が違う。"
+    ),
 ]
 
 
@@ -631,6 +636,11 @@ def _column_for_tip_index(idx: int) -> tuple:
         if scheduled_articles.is_published("oriental-lounge-vs-ag"):
             return ("オリエンタルラウンジとag（アグ）、どっちに入る？｜13店舗実測比較", "/guide/oriental-lounge-vs-ag")
         return ("オリエンタルラウンジ・ag（アグ）・JIS（ジス）の違いは？", "/guide/brand-comparison")
+    if idx == 89:
+        import scheduled_articles
+        if scheduled_articles.is_published("oriental-lounge-vs-asobibar"):
+            return ("オリエンタルラウンジとASOBIBAR（アソビバー）、どっちに入る？｜8エリア19店舗比較", "/guide/oriental-lounge-vs-asobibar")
+        return ("相席ラウンジとは？4業態の仕組みと着席vs立ち飲み実測比較", "/guide/lounge-vs-aisekiya-bar")
     return ("相席ラウンジ実践コラム・記事一覧", "/columns")
 
 
@@ -904,6 +914,7 @@ HUMAN_OBSERVATION_SEEDS = (
     {"key": "holiday_lounge_strategy", "lens": "『祝前日は金曜並み・祝日は日曜並み』の思い込みとは逆に、日曜祝前は土曜並みの人波で0時台男＞女率42.0%、月曜祝日は比較日曜の約1.8倍・水曜超えで日〜木料金に戻る連休の時計", "related_path": "/guide/holiday-lounge-strategy"},
     {"key": "oriental_lounge_vs_jis", "lens": "同じ街にオリエンタルラウンジとJIS（ジス）が並ぶ新宿・梅田・難波・大宮・福岡で、人数規模の差・難波の0.1名差と男＞女率の開き・梅田の平日vs週末逆転・1名入店ルールの違い", "related_path": "/guide/oriental-lounge-vs-jis"},
     {"key": "oriental_lounge_vs_ag", "lens": "同じグループのオリエンタルラウンジとag（アグ）が並ぶ渋谷・上野・梅田・名古屋で、上野の同額2倍差と梅田の大阪駅前3倍、渋谷の平日vs週末逆転・深夜0〜2時台の男余り66.3%と1名入店ルールのねじれ", "related_path": "/guide/oriental-lounge-vs-ag"},
+    {"key": "oriental_lounge_vs_asobibar", "lens": "着席型のオリエンタルラウンジ9店舗と立ち飲み回遊型のASOBIBAR（アソビバー）10店舗が並ぶ8エリアで、21〜23時台の男性超過割合の差・深夜0時以降の女性人数比・定額時間無制限と10分従量制・全10店1名入店の違い", "related_path": "/guide/oriental-lounge-vs-asobibar"},
 )
 
 

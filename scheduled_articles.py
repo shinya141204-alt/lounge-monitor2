@@ -572,6 +572,30 @@ SCHEDULED_ARTICLES = [
             "#相席ラウンジ #相席ナビ"
         ),
     },
+    {
+        "slug": "oriental-lounge-vs-asobibar",
+        "path": "/guide/oriental-lounge-vs-asobibar",
+        "template": "guide_oriental_lounge_vs_asobibar.html",
+        "publish_at": "2027-01-02 19:00:00",
+        "publish_at_ja": "2027年1月2日(土) 19:00",
+        "lastmod": "2027-01-02",
+        "eyecatch_jpg": "/static/eyecatch-oriental-lounge-vs-asobibar.jpg",
+        "eyecatch_webp": "/static/eyecatch-oriental-lounge-vs-asobibar.webp",
+        "badge": "8エリア19店舗比較",
+        "read_time": "約8分で読める",
+        "tag_primary": ("tag-pink", "30日+28営業日 19店舗実測"),
+        "tag_secondary": ("tag-cyan", "オリエンタルラウンジvs ASOBIBAR"),
+        "title": "オリエンタルラウンジとASOBIBAR（アソビバー）、どっちに入る？8エリア19店舗の人数と料金を比較",
+        "short_title": "オリエンタルラウンジとASOBIBAR（アソビバー）の8エリア19店舗比較",
+        "desc": "着席型のオリエンタルラウンジ9店舗と立ち飲み回遊型のASOBIBAR（アソビバー）10店舗が並ぶ8エリア19店舗を比較。21〜23時台の男性超過割合（26〜48%対50〜91%）、0〜1時台の女性在店人数比、定額制と10分従量制、1名入店の違いをまとめました。",
+        "x_title": "オリエンタルラウンジとASOBIBAR（アソビバー）、どっちに入る？｜8エリア19店舗比較",
+        "x_main_text": (
+            "福岡・天神で直線約100mのオリエンタルラウンジとASOBIBAR（アソビバー）。\n\n"
+            "女性ピーク平均は46.9名と46.5名で0.4名差なのに、21〜23時台の男性超過割合は29%と82%でした。\n\n"
+            "8エリア19店舗の比較はリプ欄へ。\n"
+            "#相席ラウンジ #相席ナビ"
+        ),
+    },
 ]
 
 
